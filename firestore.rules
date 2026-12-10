@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /loginCodes/{token} {
+      allow get: if resource.data.expiresAt > request.time;
+      allow list: if false;
+      allow create: if token.size() >= 32
+        && request.resource.data.keys().hasOnly(['status','createdAt','expiresAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt < request.time + duration.value(15, 'm');
+      allow update: if resource.data.status == 'pending'
+        && request.resource.data.status in ['confirmed', 'rejected']
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status','telegramId','firstName','username','confirmedAt','expiresAt']);
+      allow delete: if resource.data.status in ['confirmed', 'rejected']
+        || resource.data.expiresAt <= request.time;
+    }
+  }
+}

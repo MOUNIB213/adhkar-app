@@ -14,18 +14,18 @@ library;
 import 'package:firebase_core/firebase_core.dart';
 
 /// هل رُبط Firebase فعليًا؟ يبقى false حتى تستبدل القيم أدناه.
-const bool firebaseConfigured = false;
+const bool firebaseConfigured = true;
 
 /// معرّف مشروع Firebase (يُستعمل أيضًا في جسر تيليجرام عبر REST).
-const String firebaseProjectId = '';
+const String firebaseProjectId = 'adhkar-app-mounib213';
 
 /// مفتاح API العام (يُستعمل في قراءة loginCodes عبر REST).
-const String firebaseApiKey = '';
+const String firebaseApiKey = 'AIzaSyBaXLe8CLZFXj2GP2rIcU5pJnQotOIIvPY';
 
 /// خيارات placeholder — لا تُستعمل إلا بعد ضبط [firebaseConfigured].
 const FirebaseOptions firebaseOptionsPlaceholder = FirebaseOptions(
-  apiKey: 'PLACEHOLDER_API_KEY',
-  appId: '1:000000000000:android:0000000000000000000000',
-  messagingSenderId: '000000000000',
-  projectId: 'PLACEHOLDER_PROJECT_ID',
+  apiKey: 'AIzaSyBaXLe8CLZFXj2GP2rIcU5pJnQotOIIvPY',
+  appId: '1:60477481285:android:e2a455cd0b9ed01495de2c',
+  messagingSenderId: '60477481285',
+  projectId: 'adhkar-app-mounib213',
 );
