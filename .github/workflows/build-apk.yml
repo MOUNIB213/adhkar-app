@@ -1,0 +1,96 @@
+name: Build Adhkar Android APK
+
+# أذكار ومواقيت (com.adhkar.app) — CI على نمط Qismi.
+# 1. حارس أسرار: يفشل إن تتبّع git ملفًا يشبه سرًا.
+# 2. Java 21 + Flutter stable، dart format check، analyze، test.
+# 3. كاش debug keystore حتى يبقى SHA-1 ثابتًا لتسجيله في Firebase
+#    (دخول غوغل). البناء موقّع بمفتاح debug حاليًا — قبل أي توزيع
+#    عام أنشئ release keystore وسجّل SHA-1 الخاص به.
+# 4. بناء APK release مع إعادة محاولة (Maven 429 أحيانًا).
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Guard — fail if secret files are tracked
+        run: |
+          set -eu
+          bad=$(git ls-files | grep -Ei '(\.keystore$|\.jks$|key\.properties$|service-account.*\.json$|\.env$|google-services\.json$|GoogleService-Info\.plist$)' || true)
+          if [ -n "$bad" ]; then
+            echo "Secret-looking files tracked in git:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "No secret files tracked."
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Cache debug keystore (stable SHA-1 for Google sign-in)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android
+          key: android-debug-keystore-adhkar-v1
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build release APK (debug-signed for now)
+        run: |
+          set -eu
+          for attempt in 1 2 3; do
+            if flutter build apk --release; then
+              exit 0
+            fi
+            echo "Build attempt $attempt failed; retrying in 30s..."
+            sleep 30
+          done
+          exit 1
+
+      - name: Print signing SHA-1 (register in Firebase console)
+        run: |
+          keytool -list -v -keystore ~/.android/debug.keystore \
+            -alias androiddebugkey -storepass android -keypass android \
+            | grep -E 'SHA1|SHA256' || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Adhkar-APK
+          path: build/app/outputs/flutter-apk/app-release.apk

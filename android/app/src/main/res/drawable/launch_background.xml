@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Washi paper splash. The item contains a rectangle SHAPE drawable;
+     a raw color here breaks AAPT resource linking (Qismi v5 lesson). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FAF7F0"/>
+        </shape>
+    </item>
+</layer-list>
