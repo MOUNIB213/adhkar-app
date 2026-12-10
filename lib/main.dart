@@ -19,6 +19,7 @@ import 'screens/login_screen.dart';
 import 'screens/quran_screen.dart';
 import 'screens/settings_support.dart';
 import 'theme.dart';
+import 'update_check.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -74,6 +75,15 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // فحص تحديثات صامت بعد أول إطار — لا يعطّل الإقلاع أبدًا.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeCheckForUpdateOnStart(context);
+    });
+  }
 
   static const _destinations = [
     ('assets/icons/mosque.png', 'الرئيسية'),

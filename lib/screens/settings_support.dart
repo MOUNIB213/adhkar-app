@@ -10,6 +10,7 @@ import '../auth.dart';
 import '../config.dart';
 import '../prayer.dart';
 import '../theme.dart';
+import '../update_check.dart';
 
 Future<void> openExternal(BuildContext context, String url) async {
   final ok = await launchUrl(
@@ -230,6 +231,43 @@ class SettingsScreen extends StatelessWidget {
                 onPressed: () => openExternal(context, botUrl!),
                 icon: const FluentIcon('assets/icons/bell.png', size: 24),
                 label: const Text('فتح بوت الأذكار @$botUsername'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        // التحديثات
+        WashiCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const FluentIcon('assets/icons/sparkles.png', size: 38),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'التحديثات',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(
+                          'إصدارك الحالي $appVersion — يتحقق التطبيق '
+                          'تلقائيًا عند كل فتح',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => checkForUpdateManually(context),
+                icon: const Icon(Icons.system_update),
+                label: const Text('التحقق من التحديثات'),
               ),
             ],
           ),

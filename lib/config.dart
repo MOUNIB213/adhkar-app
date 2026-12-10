@@ -29,4 +29,6 @@ const String supportEmail = 'khaldimounib1@gmail.com';
 
 /// اسم العرض.
 const String appDisplayName = 'أذكار ومواقيت';
-const String appVersion = '1.0.0';
+
+/// يجب أن يطابق version في pubspec.yaml (دون رقم البناء بعد +).
+const String appVersion = '1.1.0';

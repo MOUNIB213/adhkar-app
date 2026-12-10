@@ -1,7 +1,7 @@
 name: adhkar_app
 description: "أذكار ومواقيت — تطبيق أذكار ومواقيت صلاة جزائري بتصميم ياباني وأيقونات Fluent 3D (Adhkar & prayer times)."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.14.0
