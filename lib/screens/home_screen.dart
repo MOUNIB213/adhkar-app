@@ -9,6 +9,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../adhkar_data.dart';
 import '../app_state.dart';
+import '../notifications.dart';
+import '../features.dart';
+import 'more_screen.dart';
 import '../prayer.dart';
 import '../theme.dart';
 
@@ -98,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 18),
         // الصلاة القادمة داخل إنسو
         WashiCard(
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
           child: Column(
             children: [
               Row(
@@ -117,63 +120,69 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 8),
               SizedBox(
-                width: 228,
-                height: 228,
+                width: 190,
+                height: 190,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     CustomPaint(
-                      size: const Size(228, 228),
+                      size: const Size(190, 190),
                       painter: EnsoPainter(
                         color: dark ? JColors.nightText : JColors.ai,
                       ),
                     ),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FluentIcon(next.info.icon, size: 54),
-                        const SizedBox(height: 4),
-                        Text(
-                          next.info.isPrayer
-                              ? 'الصلاة القادمة: ${next.info.name}'
-                              : 'القادم: ${next.info.name}',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(
-                          next.timeText,
-                          style: const TextStyle(
-                            fontFamily: 'Tajawal',
-                            fontWeight: FontWeight.w800,
-                            fontSize: 34,
-                            height: 1.1,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FluentIcon(next.info.icon, size: 38),
+                          const SizedBox(height: 4),
+                          Text(
+                            next.info.isPrayer
+                                ? 'الصلاة القادمة: ${next.info.name}'
+                                : 'القادم: ${next.info.name}',
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
-                        ),
-                        Text(
-                          'بعد ${_countdown(next.at.difference(_now))}',
-                          style: TextStyle(
-                            color: dark ? JColors.sakura : JColors.shu,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                          Text(
+                            next.timeText,
+                            style: const TextStyle(
+                              fontFamily: 'Tajawal',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 30,
+                              height: 1.1,
+                            ),
                           ),
-                        ),
-                      ],
+                          Text(
+                            'بعد ${_countdown(next.at.difference(_now))}',
+                            style: const TextStyle(
+                              color: JColors.gold,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 10),
+              _DailyDhikrQuote(dhikr: dailyDhikrFor(_now)),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Text('مواقيت اليوم', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 0.78,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 1.05,
           children: [
             for (final e in events)
               _PrayerTile(
@@ -183,6 +192,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
           ],
         ),
+        const SizedBox(height: 16),
+        _StreakCard(app: app),
         const SizedBox(height: 20),
         Text('اختصارات', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 10),
@@ -200,19 +211,19 @@ class _HomeScreenState extends State<HomeScreen> {
               () => widget.onOpenTab(1),
             ),
             _Shortcut(
-              'assets/icons/tasbih.png',
-              'المسبحة',
+              'assets/icons/book.png',
+              'المصحف',
               () => widget.onOpenTab(2),
             ),
             _Shortcut(
-              'assets/icons/book.png',
-              'المصحف',
+              'assets/icons/tasbih.png',
+              'المسبحة',
               () => widget.onOpenTab(3),
             ),
             _Shortcut(
-              'assets/icons/mosque.png',
+              'assets/icons/clock.png',
               'المواقيت',
-              () => widget.onOpenTab(4),
+              () => widget.onOpenTab(MorePages.prayer),
             ),
           ],
         ),
@@ -264,6 +275,161 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+/// ذكر/آية اليوم أسفل الإنسو في بطاقة البطل.
+class _DailyDhikrQuote extends StatelessWidget {
+  const _DailyDhikrQuote({required this.dhikr});
+  final DailyDhikr dhikr;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: JColors.gold.withValues(alpha: dark ? 0.14 : 0.1),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: JColors.gold.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const FluentIcon('assets/icons/sparkles.png', size: 20),
+              const SizedBox(width: 6),
+              Text(
+                'ذكر اليوم',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: JColors.gold,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            dhikr.text,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Amiri',
+              fontSize: 17,
+              height: 1.5,
+              fontWeight: FontWeight.w700,
+              color: dark ? JColors.nightText : JColors.ink,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            dhikr.source,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// بطاقة سلسلة الأيام: إكمال أذكار الصباح والمساء أيامًا متتالية.
+class _StreakCard extends StatelessWidget {
+  const _StreakCard({required this.app});
+  final AppController app;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final streak = app.streakCount;
+    final dots = app.last7Days;
+    final today = DateTime.now();
+    return WashiCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const FluentIcon('assets/icons/heart.png', size: 40),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'سلسلة الأيام 🔥 $streak',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(
+                      app.todayComplete
+                          ? 'أحسنت! أكملت أذكار الصباح والمساء اليوم'
+                          : 'أكمل أذكار الصباح والمساء لتمتدّ السلسلة',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var i = 0; i < 7; i++)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: dots[i] ? JColors.gold : Colors.transparent,
+                        border: Border.all(
+                          color: dots[i]
+                              ? JColors.gold
+                              : (dark ? JColors.nightLine : JColors.paperLine),
+                          width: 1.6,
+                        ),
+                      ),
+                      child: dots[i]
+                          ? const Icon(
+                              Icons.check,
+                              size: 16,
+                              color: Colors.white,
+                            )
+                          : null,
+                    ),
+                    const SizedBox(height: 3),
+                    SizedBox(
+                      width: 34,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          arabicWeekdays[today
+                                  .subtract(Duration(days: 6 - i))
+                                  .weekday -
+                              1],
+                          maxLines: 1,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                fontSize: 10,
+                                fontWeight: i == 6
+                                    ? FontWeight.w800
+                                    : FontWeight.w400,
+                              ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PrayerTile extends StatelessWidget {
   const _PrayerTile({
     required this.event,
@@ -280,40 +446,86 @@ class _PrayerTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: isNext
-            ? JColors.ai.withValues(alpha: dark ? 0.45 : 0.1)
+            ? JColors.gold.withValues(alpha: dark ? 0.22 : 0.14)
             : (dark ? JColors.sumiCard : JColors.washiCard),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isNext
-              ? JColors.shu
+              ? JColors.gold
               : (dark ? JColors.nightLine : JColors.paperLine),
-          width: isNext ? 1.8 : 1,
+          width: isNext ? 2.2 : 1,
         ),
+        boxShadow: isNext
+            ? [
+                BoxShadow(
+                  color: JColors.gold.withValues(alpha: 0.45),
+                  blurRadius: 14,
+                  spreadRadius: 1,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
       ),
-      child: Opacity(
-        opacity: passed && !isNext ? 0.55 : 1,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              FluentIcon(event.info.icon, size: 32),
-              const SizedBox(height: 4),
-              Text(
-                event.info.name,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              Text(
-                event.timeText,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 17,
-                  fontFeatures: [FontFeature.tabularFigures()],
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Opacity(
+              opacity: passed && !isNext ? 0.55 : 1,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: EdgeInsets.only(top: isNext ? 14 : 0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      FluentIcon(event.info.icon, size: 26),
+                      const SizedBox(height: 3),
+                      Text(
+                        event.info.name,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        event.timeText,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+          if (isNext)
+            PositionedDirectional(
+              top: 5,
+              start: 0,
+              end: 0,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: JColors.gold,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'القادمة',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -332,13 +544,24 @@ class _Shortcut extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            FluentIcon(icon, size: 46),
-            const SizedBox(height: 6),
-            Text(label, style: Theme.of(context).textTheme.titleMedium),
-          ],
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FluentIcon(icon, size: 42),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -413,8 +636,10 @@ class PrayerScreen extends StatelessWidget {
                         child: Text('${w.code} — ${w.name}'),
                       ),
                   ],
-                  onChanged: (code) {
-                    if (code != null) app.setWilaya(code);
+                  onChanged: (code) async {
+                    if (code == null) return;
+                    await app.setWilaya(code);
+                    await PrayerNotificationService.instance.applySettings(app);
                   },
                 ),
               ),

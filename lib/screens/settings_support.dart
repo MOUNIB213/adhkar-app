@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../auth.dart';
 import '../config.dart';
+import '../notifications.dart';
 import '../prayer.dart';
 import '../theme.dart';
 import '../update_check.dart';
@@ -108,8 +109,10 @@ class SettingsScreen extends StatelessWidget {
                       child: Text('${w.code} — ${w.name}'),
                     ),
                 ],
-                onChanged: (v) {
-                  if (v != null) app.setWilaya(v);
+                onChanged: (v) async {
+                  if (v == null) return;
+                  await app.setWilaya(v);
+                  await PrayerNotificationService.instance.applySettings(app);
                 },
               ),
               const Divider(height: 26),
@@ -122,8 +125,10 @@ class SettingsScreen extends StatelessWidget {
                   for (final m in calcMethods)
                     DropdownMenuItem(value: m.key, child: Text(m.name)),
                 ],
-                onChanged: (v) {
-                  if (v != null) app.setMethod(v);
+                onChanged: (v) async {
+                  if (v == null) return;
+                  await app.setMethod(v);
+                  await PrayerNotificationService.instance.applySettings(app);
                 },
               ),
               const Divider(height: 26),
@@ -146,7 +151,10 @@ class SettingsScreen extends StatelessWidget {
                   ButtonSegment(value: 2, label: Text('الحنفية (×2)')),
                 ],
                 selected: {app.asrFactor},
-                onSelectionChanged: (s) => app.setAsrFactor(s.first),
+                onSelectionChanged: (s) async {
+                  await app.setAsrFactor(s.first);
+                  await PrayerNotificationService.instance.applySettings(app);
+                },
               ),
             ],
           ),
@@ -181,60 +189,8 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        // التذكيرات
-        WashiCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const FluentIcon('assets/icons/notifications.png', size: 38),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'تذكيرات الصلاة',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  Switch(
-                    value: app.remindersEnabled,
-                    onChanged: app.setRemindersEnabled,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final minutes in [0, 5, 10, 15, 30])
-                    ChoiceChip(
-                      label: Text(
-                        minutes == 0 ? 'عند الوقت فقط' : 'قبلها بـ$minutes د',
-                      ),
-                      selected: app.remindBefore == minutes,
-                      onSelected: app.remindersEnabled
-                          ? (_) => app.setRemindBefore(minutes)
-                          : null,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'بصدق: هذه الإعدادات محفوظة في التطبيق، لكن التذكيرات '
-                'الفعّالة حاليًا هي تذكيرات بوت تيليجرام @$botUsername '
-                '(رسالة عند الصلاة وقبلها). فعّلها من البوت بأمر '
-                '/reminders. تذكيرات داخل التطبيق تأتي في نسخة لاحقة.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () => openExternal(context, botUrl!),
-                icon: const FluentIcon('assets/icons/bell.png', size: 24),
-                label: const Text('فتح بوت الأذكار @$botUsername'),
-              ),
-            ],
-          ),
-        ),
+        // التذكيرات (تنبيهات محلية v1.2.0)
+        _ReminderCard(app: app),
         const SizedBox(height: 14),
         // التحديثات
         WashiCard(
@@ -309,6 +265,121 @@ class SettingsScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// بطاقة تذكيرات الصلاة: مفتاح رئيسي + «قبل» (مع الدقائق) + «عند».
+/// أي تغيير يعيد جدولة التنبيهات المحلية فورًا عبر
+/// [PrayerNotificationService.applySettings]، ويطلب إذن الإشعارات
+/// عند التفعيل فقط.
+class _ReminderCard extends StatefulWidget {
+  const _ReminderCard({required this.app});
+  final AppController app;
+
+  @override
+  State<_ReminderCard> createState() => _ReminderCardState();
+}
+
+class _ReminderCardState extends State<_ReminderCard> {
+  PrayerNotificationService get _service => PrayerNotificationService.instance;
+
+  Future<void> _apply({bool requestPermission = false}) async {
+    await _service.applySettings(
+      widget.app,
+      requestPermission: requestPermission,
+    );
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = widget.app;
+    final notifyBefore = _service.notifyBefore(app.prefs);
+    final notifyAt = _service.notifyAt(app.prefs);
+    final master = app.remindersEnabled;
+
+    return WashiCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const FluentIcon('assets/icons/notifications.png', size: 38),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'تذكيرات الصلاة',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              Switch(
+                value: master,
+                onChanged: (v) async {
+                  await app.setRemindersEnabled(v);
+                  await _apply(requestPermission: v);
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تنبيه قبل الصلاة'),
+            value: notifyBefore,
+            onChanged: master
+                ? (v) async {
+                    // «قبل بـ0» لا معنى له مع مفتاح مستقل: نرجع لـ10.
+                    if (v && app.remindBefore == 0) {
+                      await app.setRemindBefore(10);
+                    }
+                    await _service.setNotifyBefore(app.prefs, v);
+                    await _apply(requestPermission: v);
+                  }
+                : null,
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final minutes in [5, 10, 15, 30])
+                ChoiceChip(
+                  label: Text('قبلها بـ$minutes د'),
+                  selected: app.remindBefore == minutes,
+                  onSelected: master && notifyBefore
+                      ? (_) async {
+                          await app.setRemindBefore(minutes);
+                          await _apply();
+                        }
+                      : null,
+                ),
+            ],
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تنبيه عند دخول الوقت'),
+            value: notifyAt,
+            onChanged: master
+                ? (v) async {
+                    await _service.setNotifyAt(app.prefs, v);
+                    await _apply(requestPermission: v);
+                  }
+                : null,
+          ),
+          Text(
+            'التنبيهات تصل من التطبيق نفسه دون إنترنت، وتُجدَّد كلما '
+            'فتحت التطبيق. قد تتأخر دقائق قليلة في وضع توفير الطاقة. '
+            'وتبقى تذكيرات بوت تيليجرام @$botUsername متاحة أيضًا '
+            'بأمر /reminders.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => openExternal(context, botUrl!),
+            icon: const FluentIcon('assets/icons/bell.png', size: 24),
+            label: const Text('فتح بوت الأذكار @$botUsername'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -388,9 +459,11 @@ class SupportScreen extends StatelessWidget {
         const _Faq(
           question: 'كيف أفعّل تذكيرات الصلاة؟',
           answer:
-              'حاليًا عبر بوت تيليجرام @$botUsername: افتحه وأرسل '
-              '/reminders واختر ولايتك من التطبيق المصغّر، وستصلك '
-              'رسالة عند كل صلاة وقبلها.',
+              'من الإعدادات ← تذكيرات الصلاة: فعّل «تنبيه قبل الصلاة» '
+              'و/أو «تنبيه عند دخول الوقت» وسيصلك تنبيه من التطبيق '
+              'نفسه دون إنترنت (قد يتأخر دقائق في وضع توفير الطاقة). '
+              'ويمكنك أيضًا تفعيل تذكيرات بوت تيليجرام @$botUsername '
+              'بأمر /reminders لتصلك رسالة عند كل صلاة وقبلها.',
         ),
         const _Faq(
           question: 'كيف يعمل الدخول بتيليجرام؟',

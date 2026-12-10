@@ -264,6 +264,9 @@ void main() {
         final app = await controllerWithGuest();
         await tester.pumpWidget(AdhkarApp(controller: app));
         await tester.pump(const Duration(milliseconds: 300));
+        // على الشاشات الصغيرة قد يكون العنوان أسفل الطية (ListView كسول).
+        await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+        await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('مواقيت اليوم'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
@@ -300,14 +303,15 @@ void main() {
       await tester.pumpWidget(AdhkarApp(controller: app));
       await tester.pump(const Duration(milliseconds: 300));
 
-      for (final label in [
-        'الأذكار',
-        'المسبحة',
-        'المصحف',
-        'المواقيت',
-        'الدعم',
-        'الإعدادات',
-      ]) {
+      for (final label in ['الأذكار', 'المصحف', 'المسبحة']) {
+        await tester.tap(find.text(label).last);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.takeException(), isNull, reason: label);
+      }
+      // المواقيت/الدعم/الإعدادات تحت «المزيد» منذ v1.2.0.
+      for (final label in ['المواقيت', 'الدعم', 'الإعدادات']) {
+        await tester.tap(find.text('المزيد').last);
+        await tester.pump(const Duration(milliseconds: 300));
         await tester.tap(find.text(label).last);
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull, reason: label);

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adhkar_data.dart';
+import 'features.dart';
 import 'prayer.dart';
 
 enum SessionType { guest, email, google, telegram }
@@ -72,6 +73,7 @@ class AppController extends ChangeNotifier {
   static const _kQuranFont = 'adhkar:quran:fontSize';
   static const _kBookmark = 'adhkar:quran:bookmark';
   static const _kTasbih = 'adhkar:tasbih';
+  static const _kStreakDays = 'adhkar:streak:days';
 
   Session? get session {
     final raw = prefs.getString(_kSession);
@@ -172,6 +174,7 @@ class AppController extends ChangeNotifier {
       _progressKey(section.key, DateTime.now()),
       jsonEncode(remaining),
     );
+    await _recordStreakIfDayComplete();
     notifyListeners();
   }
 
@@ -179,10 +182,48 @@ class AppController extends ChangeNotifier {
       saveRemaining(section, [for (final i in section.items) i.count]);
 
   /// نسبة إنجاز قسم اليوم 0..1.
-  double sectionProgress(AdhkarSection section) {
-    final remaining = remainingFor(section);
+  double sectionProgress(AdhkarSection section) =>
+      sectionProgressForDay(section, DateTime.now());
+
+  /// نسبة إنجاز قسم في يوم معيّن 0..1 (من مفاتيح التقدّم المحفوظة).
+  double sectionProgressForDay(AdhkarSection section, DateTime day) {
+    final remaining = remainingFor(section, day: day);
     final done = section.totalCount - remaining.fold(0, (a, b) => a + b);
     return section.totalCount == 0 ? 0 : done / section.totalCount;
+  }
+
+  // ---- سلسلة الأيام: يوم مكتمل = الصباح والمساء 100٪ ----
+
+  /// الأيام المكتملة المحفوظة (yyyy-mm-dd).
+  Set<DateTime> get completedDays {
+    final raw = prefs.getStringList(_kStreakDays) ?? const <String>[];
+    return {
+      for (final key in raw)
+        if (parseStreakDayKey(key) != null) parseStreakDayKey(key)!,
+    };
+  }
+
+  /// طول السلسلة الحالية (تنتهي اليوم أو أمس).
+  int get streakCount => computeStreak(completedDays, DateTime.now());
+
+  /// آخر 7 أيام من الأقدم إلى اليوم: هل اكتمل كل يوم؟
+  List<bool> get last7Days => weekDots(completedDays, DateTime.now());
+
+  /// هل اكتمل اليوم (الصباح والمساء معًا)؟
+  bool get todayComplete => completedDays.contains(dateOnly(DateTime.now()));
+
+  Future<void> _recordStreakIfDayComplete() async {
+    final morning = adhkarSectionByKey('morning');
+    final evening = adhkarSectionByKey('evening');
+    final complete =
+        sectionProgress(morning) >= 1 && sectionProgress(evening) >= 1;
+    if (!complete) return;
+    final todayKey = streakDayKey(DateTime.now());
+    final days = prefs.getStringList(_kStreakDays) ?? <String>[];
+    if (days.contains(todayKey)) return;
+    days.add(todayKey);
+    days.sort();
+    await prefs.setStringList(_kStreakDays, days);
   }
 
   // ---- المسبحة ----
