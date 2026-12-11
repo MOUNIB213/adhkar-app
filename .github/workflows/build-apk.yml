@@ -72,7 +72,32 @@ jobs:
       - name: Test
         run: flutter test
 
-      - name: Build release APK (debug-signed for now)
+      # توقيع الإصدار الرسمي للمتاجر: إن وُجدت الأسرار الأربعة
+      # (KEYSTORE_BASE64/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD)
+      # يُكتب keystore + key.properties فيوقَّع الـAPK بمفتاح الرفع
+      # الحقيقي؛ وإن غابت يبقى التوقيع debug كما كان — البناء لا ينكسر.
+      - name: Prepare release signing (if secrets present)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -eu
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "No KEYSTORE_BASE64 secret — debug signing (as before)."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF2
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF2
+          echo "Release signing prepared (upload keystore)."
+
+      - name: Build release APK
         run: |
           set -eu
           for attempt in 1 2 3; do
@@ -85,7 +110,17 @@ jobs:
           exit 1
 
       - name: Print signing SHA-1 (register in Firebase console)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
+          if [ -f android/app/upload-keystore.jks ]; then
+            echo "Release (upload) keystore:"
+            keytool -list -v -keystore android/app/upload-keystore.jks \
+              -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" \
+              | grep -E 'SHA1|SHA256' || true
+          fi
+          echo "Debug keystore:"
           keytool -list -v -keystore ~/.android/debug.keystore \
             -alias androiddebugkey -storepass android -keypass android \
             | grep -E 'SHA1|SHA256' || true
