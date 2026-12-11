@@ -369,6 +369,21 @@ class _ReminderCardState extends State<_ReminderCard> {
                   }
                 : null,
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('الآذان عند دخول الوقت'),
+            subtitle: const Text(
+              'يُسمَع الآذان كاملًا بدل نغمة التنبيه. قد يقطعه إلغاء '
+              'الإشعار، وقد يكتمه «عدم الإزعاج» حسب إعدادات الجهاز.',
+            ),
+            value: _service.adhanAtTime(app.prefs),
+            onChanged: master && notifyAt
+                ? (v) async {
+                    await _service.setAdhanAtTime(app.prefs, v);
+                    await _apply(requestPermission: v);
+                  }
+                : null,
+          ),
           const Divider(height: 26),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

@@ -3,11 +3,17 @@
 ///
 /// - التخطيط دالة نقية [planNotifications] قابلة للاختبار: 7 أيام،
 ///   الصلوات الخمس فقط (دون الشروق)، المستقبل فقط، معرّفات ثابتة.
-/// - الجدولة بـflutter_local_notifications بوضع
-///   [AndroidScheduleMode.inexactAllowWhileIdle]: لا يحتاج إذن
-///   المنبّهات الدقيقة (SCHEDULE_EXACT_ALARM) الذي تقيّده أندرويد 14+،
-///   مقابل احتمال تأخّر التنبيه دقائق قليلة في وضع توفير الطاقة.
-///   هذا مقصود وموثّق هنا؛ التنبيه «قبل» يغطّي هامش التأخّر عمليًا.
+/// - الجدولة بـflutter_local_notifications: تنبيهات «قبل» والكهف
+///   والأذكار غير دقيقة ([AndroidScheduleMode.inexactAllowWhileIdle])
+///   وقد تتأخر دقائق في توفير الطاقة. أما تنبيه «عند دخول الوقت»
+///   (v1.4.0) فيُجدول دقيقًا ([AndroidScheduleMode.exactAllowWhileIdle])
+///   إن مُنح إذن SCHEDULE_EXACT_ALARM — يُطلب من الإعدادات فقط —
+///   وإلا رجع لغير الدقيق تلقائيًا دون كسر أي تنبيه.
+/// - الآذان (v1.4.0): قناة منفصلة بصوت آذان كامل
+///   (res/raw/adhan.mp3) واستعمال صوت «منبّه» (USAGE_ALARM) كي
+///   يُسمَع حتى في الوضع الصامت عادةً. حدوده: إلغاء الإشعار أو
+///   النقر عليه قد يقطع الصوت، و«عدم الإزعاج» قد يكتمه حسب
+///   إعدادات الجهاز، وبعض الشركات تقطع أصوات القنوات الطويلة.
 /// - مفتاحا «قبل/عند» محفوظان هنا مباشرة في SharedPreferences
 ///   (لا في app_state) بمفتاحين خاصين، افتراضيًا مفعّلان.
 /// - الودجت: قناة MethodChannel ترسل الصلاة القادمة للجانب الأصلي
@@ -124,6 +130,24 @@ List<PlannedNotification> planNotifications({
   }
   planned.sort((a, b) => a.at.compareTo(b.at));
   return planned;
+}
+
+/// نوع التنبيه عند الجدولة: عادي، أو «عند الوقت»، أو آذان كامل.
+enum NotificationKind { normal, atTime, adhan }
+
+/// تصنيف نقي قابل للاختبار: الآذان لتنبيه «عند دخول الوقت» فقط
+/// (لا «قبل» ولا الكهف/الأذكار) وإن كان مفتاحه مفعّلًا.
+NotificationKind notificationKindFor(
+  PlannedNotification n, {
+  required bool adhanEnabled,
+}) {
+  final isAtTimePrayer =
+      !n.isBefore &&
+      n.payload == n.prayerKey &&
+      n.prayerKey != kahfPayload &&
+      !n.prayerKey.startsWith('adhkar:');
+  if (!isAtTimePrayer) return NotificationKind.normal;
+  return adhanEnabled ? NotificationKind.adhan : NotificationKind.atTime;
 }
 
 /// حمولات نقر تذكيرات v1.3.0.
@@ -260,6 +284,7 @@ class PrayerNotificationService {
 
   static const String notifyBeforeKey = notifyBeforePrefKey;
   static const String notifyAtKey = notifyAtPrefKey;
+  static const String adhanKey = adhanAtTimePrefKey;
   static const String kahfKey = kahfReminderPrefKey;
   static const String adhkarMorningKey = adhkarMorningPrefKey;
   static const String adhkarEveningKey = adhkarEveningPrefKey;
@@ -288,6 +313,8 @@ class PrayerNotificationService {
 
   static const String _channelId = 'prayer_reminders';
   static const String _channelName = 'تذكيرات الصلاة';
+  static const String _adhanChannelId = 'adhan_at_time';
+  static const String _adhanChannelName = 'الآذان عند دخول الوقت';
 
   // ---- مفتاحا قبل/عند (افتراضيًا مفعّلان) ----
 
@@ -301,6 +328,12 @@ class PrayerNotificationService {
 
   Future<void> setNotifyAt(SharedPreferences prefs, bool value) =>
       _setToggle(prefs, notifyAtKey, value);
+
+  /// الآذان الكامل عند دخول الوقت (v1.4.0، افتراضيًا مفعّل).
+  bool adhanAtTime(SharedPreferences prefs) => prefs.getBool(adhanKey) ?? true;
+
+  Future<void> setAdhanAtTime(SharedPreferences prefs, bool value) =>
+      _setToggle(prefs, adhanKey, value);
 
   // ---- مفاتيح v1.3.0: الكهف وأذكار الصباح/المساء (افتراضيًا مفعّلة،
   // مستقلة عن مفتاح تذكيرات الصلاة الرئيسي) ----
@@ -375,6 +408,36 @@ class PrayerNotificationService {
     }
   }
 
+  /// هل يُسمح بالمنبّهات الدقيقة؟ (أندرويد 12+؛ قبلها دائمًا true
+  /// من النظام، وعلى غير أندرويد نرجع false فيُستخدم غير الدقيق.)
+  Future<bool> canScheduleExact() async {
+    try {
+      await initialize();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      return await android?.canScheduleExactNotifications() ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// فتح شاشة إذن المنبّهات الدقيقة في إعدادات النظام.
+  /// يُستدعى من الإعدادات فقط عند تفعيل الآذان/«عند الوقت».
+  Future<void> requestExactAlarmsPermission() async {
+    try {
+      await initialize();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await android?.requestExactAlarmsPermission();
+    } catch (e) {
+      debugPrint('PrayerNotificationService.requestExactAlarms: $e');
+    }
+  }
+
   // ---- الجدولة ----
 
   /// إلغاء الكل وإعادة الجدولة حسب إعدادات [app] الحالية،
@@ -420,6 +483,13 @@ class PrayerNotificationService {
         ),
       ];
       if (planned.isEmpty) return;
+      final adhanEnabled = adhanAtTime(app.prefs);
+      // إذن الدقة يُطلب فقط عند تفعيل «عند الوقت» من الإعدادات.
+      var exact = await canScheduleExact();
+      if (requestPermission && at && app.remindersEnabled && !exact) {
+        await requestExactAlarmsPermission();
+        exact = await canScheduleExact();
+      }
       // المواقيت وقت جداري جزائري: نبني TZDateTime من مكوّنات الجدار
       // في منطقة Africa/Algiers كي تصحّ اللحظة حتى لو منطقة الجهاز مختلفة.
       final algiers = tz.getLocation('Africa/Algiers');
@@ -432,7 +502,24 @@ class PrayerNotificationService {
           priority: Priority.high,
         ),
       );
+      // قناة الآذان: صوت كامل من res/raw، استعمال «منبّه» وأهمية
+      // قصوى. ملاحظة: إعدادات القناة تُثبَّت عند أول إنشاء على
+      // الجهاز؛ تغيير الصوت لاحقًا يحتاج معرّف قناة جديدًا.
+      const adhanDetails = NotificationDetails(
+        android: AndroidNotificationDetails(
+          _adhanChannelId,
+          _adhanChannelName,
+          channelDescription: 'يُسمَع الآذان كاملًا عند دخول وقت الصلاة',
+          importance: Importance.max,
+          priority: Priority.max,
+          category: AndroidNotificationCategory.alarm,
+          sound: RawResourceAndroidNotificationSound('adhan'),
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+          playSound: true,
+        ),
+      );
       for (final n in planned) {
+        final kind = notificationKindFor(n, adhanEnabled: adhanEnabled);
         await _plugin.zonedSchedule(
           id: n.id,
           title: n.title,
@@ -445,9 +532,13 @@ class PrayerNotificationService {
             n.at.hour,
             n.at.minute,
           ),
-          notificationDetails: details,
-          // غير دقيق عمدًا: بلا إذن منبّهات دقيقة (انظر ترويسة الملف).
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          notificationDetails: kind == NotificationKind.adhan
+              ? adhanDetails
+              : details,
+          // «عند الوقت»/الآذان دقيق إن مُنح الإذن، والباقي غير دقيق.
+          androidScheduleMode: kind != NotificationKind.normal && exact
+              ? AndroidScheduleMode.exactAllowWhileIdle
+              : AndroidScheduleMode.inexactAllowWhileIdle,
           payload: n.payload,
         );
       }

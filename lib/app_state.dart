@@ -16,6 +16,7 @@ enum SessionType { guest, email, google, telegram }
 /// مفاتيح تفضيلات مشتركة بين app_state وnotifications وsync.
 const String notifyBeforePrefKey = 'adhkar:notifyBefore';
 const String notifyAtPrefKey = 'adhkar:notifyAt';
+const String adhanAtTimePrefKey = 'adhkar:adhanAtTime';
 const String kahfReminderPrefKey = 'adhkar:kahfReminder';
 const String adhkarMorningPrefKey = 'adhkar:adhkarMorningReminder';
 const String adhkarEveningPrefKey = 'adhkar:adhkarEveningReminder';
@@ -325,6 +326,7 @@ class AppController extends ChangeNotifier {
         'quranFont': quranFontSize,
         'notifyBefore': prefs.getBool(notifyBeforePrefKey) ?? true,
         'notifyAt': prefs.getBool(notifyAtPrefKey) ?? true,
+        'adhanAtTime': prefs.getBool(adhanAtTimePrefKey) ?? true,
         'kahf': prefs.getBool(kahfReminderPrefKey) ?? true,
         'adhkarMorning': prefs.getBool(adhkarMorningPrefKey) ?? true,
         'adhkarEvening': prefs.getBool(adhkarEveningPrefKey) ?? true,
@@ -394,6 +396,7 @@ class AppController extends ChangeNotifier {
       const toggleKeys = {
         'notifyBefore': notifyBeforePrefKey,
         'notifyAt': notifyAtPrefKey,
+        'adhanAtTime': adhanAtTimePrefKey,
         'kahf': kahfReminderPrefKey,
         'adhkarMorning': adhkarMorningPrefKey,
         'adhkarEvening': adhkarEveningPrefKey,
