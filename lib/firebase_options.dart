@@ -25,7 +25,7 @@ const String firebaseApiKey = 'AIzaSyBaXLe8CLZFXj2GP2rIcU5pJnQotOIIvPY';
 /// خيارات placeholder — لا تُستعمل إلا بعد ضبط [firebaseConfigured].
 const FirebaseOptions firebaseOptionsPlaceholder = FirebaseOptions(
   apiKey: 'AIzaSyBaXLe8CLZFXj2GP2rIcU5pJnQotOIIvPY',
-  appId: '1:60477481285:android:e2a455cd0b9ed01495de2c',
+  appId: '1:60477481285:android:8bf25d22772fb03b95de2c',
   messagingSenderId: '60477481285',
   projectId: 'adhkar-app-mounib213',
 );
