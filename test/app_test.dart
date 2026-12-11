@@ -264,8 +264,13 @@ void main() {
         final app = await controllerWithGuest();
         await tester.pumpWidget(AdhkarApp(controller: app));
         await tester.pump(const Duration(milliseconds: 300));
-        // على الشاشات الصغيرة قد يكون العنوان أسفل الطية (ListView كسول).
-        await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+        // على الشاشات الصغيرة قد يكون العنوان أسفل الطية (ListView كسول)،
+        // وعلى الكبيرة ظاهر أصلًا — سحب ثابت قد يتجاوزه، فنمرّر حتى يظهر.
+        await tester.scrollUntilVisible(
+          find.text('مواقيت اليوم'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.text('مواقيت اليوم'), findsOneWidget);
         expect(tester.takeException(), isNull);

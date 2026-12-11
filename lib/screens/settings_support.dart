@@ -9,6 +9,7 @@ import '../app_state.dart';
 import '../auth.dart';
 import '../config.dart';
 import '../notifications.dart';
+import '../sync.dart';
 import '../prayer.dart';
 import '../theme.dart';
 import '../update_check.dart';
@@ -92,6 +93,9 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 14),
+        // مزامنة الحساب (v1.3.0)
+        _SyncCard(app: app),
         const SizedBox(height: 14),
         // الولاية والطريقة والمذهب
         WashiCard(
@@ -365,6 +369,37 @@ class _ReminderCardState extends State<_ReminderCard> {
                   }
                 : null,
           ),
+          const Divider(height: 26),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تذكير سورة الكهف — الجمعة 09:00'),
+            subtitle: const Text('النقر يفتح سورة الكهف في المصحف'),
+            value: _service.kahfReminder(app.prefs),
+            onChanged: (v) async {
+              await _service.setKahfReminder(app.prefs, v);
+              await _apply(requestPermission: v);
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تذكير أذكار الصباح'),
+            subtitle: const Text('بعد الفجر بـ30 دقيقة'),
+            value: _service.adhkarMorningReminder(app.prefs),
+            onChanged: (v) async {
+              await _service.setAdhkarMorningReminder(app.prefs, v);
+              await _apply(requestPermission: v);
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تذكير أذكار المساء'),
+            subtitle: const Text('بعد العصر بـ30 دقيقة'),
+            value: _service.adhkarEveningReminder(app.prefs),
+            onChanged: (v) async {
+              await _service.setAdhkarEveningReminder(app.prefs, v);
+              await _apply(requestPermission: v);
+            },
+          ),
           Text(
             'التنبيهات تصل من التطبيق نفسه دون إنترنت، وتُجدَّد كلما '
             'فتحت التطبيق. قد تتأخر دقائق قليلة في وضع توفير الطاقة. '
@@ -380,6 +415,101 @@ class _ReminderCardState extends State<_ReminderCard> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// بطاقة مزامنة الحساب (v1.3.0): للإيميل/غوغل فقط (Firebase Auth)،
+/// وتيليجرام/الضيف محليان — انظر تصميم الهوية في sync.dart.
+class _SyncCard extends StatelessWidget {
+  const _SyncCard({required this.app});
+  final AppController app;
+
+  @override
+  Widget build(BuildContext context) {
+    final service = AccountSyncService.instance;
+    return ListenableBuilder(
+      listenable: service,
+      builder: (context, _) {
+        final eligible = service.isEligible(app);
+        final lastSync = service.lastSyncAt(app);
+        return WashiCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const FluentIcon('assets/icons/sparkles.png', size: 38),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'مزامنة الحساب',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(
+                          eligible
+                              ? 'تقدّم الأذكار والسلسلة والإعدادات وعلامة '
+                                    'المصحف تُزامَن مع حسابك'
+                              : 'سجّل الدخول بالإيميل أو غوغل لتفعيل '
+                                    'المزامنة بين أجهزتك. الدخول بتيليجرام '
+                                    'ووضع الضيف يبقيان محليين على هذا '
+                                    'الجهاز فقط.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (eligible) ...[
+                const SizedBox(height: 10),
+                Text(
+                  service.isSyncing
+                      ? 'جارٍ المزامنة…'
+                      : lastSync == null
+                      ? 'لم تُزامَن بعد'
+                      : 'آخر مزامنة: '
+                            '${lastSync.day}/${lastSync.month} '
+                            '${lastSync.hour.toString().padLeft(2, '0')}:'
+                            '${lastSync.minute.toString().padLeft(2, '0')}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                if (service.lastError != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    service.lastError!,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: JColors.shu),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: service.isSyncing
+                      ? null
+                      : () async {
+                          final outcome = await service.syncNow(app);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                outcome == SyncOutcome.synced
+                                    ? 'تمت المزامنة بنجاح'
+                                    : 'تعذّرت المزامنة الآن',
+                              ),
+                            ),
+                          );
+                        },
+                  icon: const Icon(Icons.sync),
+                  label: const Text('مزامنة الآن'),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

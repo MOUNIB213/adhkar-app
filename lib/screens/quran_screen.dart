@@ -1,6 +1,6 @@
 /// المصحف: 114 سورة، نص عثماني عبر AlQuran Cloud API المجاني عند أول
-/// فتح ثم تخزين محلي، بحث بالاسم/الرقم، حجم خط، «أكمل من حيث توقفت».
-/// (التلاوة الصوتية مؤجلة في v1 — موجودة في بوت تيليجرام.)
+/// فتح ثم تخزين محلي، بحث بالاسم/الرقم، حجم خط، «أكمل من حيث توقفت»،
+/// وتلاوة آيةً آية بصوت العفاسي مع تخزين محلي (v1.3.0، recitation.dart).
 library;
 
 import 'dart:convert';
@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 
 import '../app_state.dart';
 import '../quran_data.dart';
+import '../recitation.dart';
 import '../theme.dart';
 
 const String _quranApi = 'https://api.alquran.cloud/v1/surah/';
@@ -140,19 +141,47 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   String? _error;
   final _scroll = ScrollController();
   final Map<int, GlobalKey> _keys = {};
+  final RecitationController _recitation = RecitationController();
+  int? _lastScrolledAyah;
 
   SurahMeta get _meta => surahs[widget.surah - 1];
 
   @override
   void initState() {
     super.initState();
+    _recitation.addListener(_onRecitationChanged);
     _load();
   }
 
   @override
   void dispose() {
+    _recitation.removeListener(_onRecitationChanged);
+    _recitation.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// تمرير تلقائي للآية الجارية عند تقدّم التلاوة.
+  void _onRecitationChanged() {
+    if (!mounted) return;
+    setState(() {});
+    final ayah = _recitation.ayah;
+    if (ayah == null || ayah == _lastScrolledAyah) return;
+    if (_recitation.status != RecitationStatus.playing &&
+        _recitation.status != RecitationStatus.loading) {
+      return;
+    }
+    _lastScrolledAyah = ayah;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _keys[ayah]?.currentContext;
+      if (ctx != null && mounted) {
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.2,
+          duration: const Duration(milliseconds: 350),
+        );
+      }
+    });
   }
 
   String get _cacheKey => 'adhkar:quran:surah:${widget.surah}';
@@ -238,6 +267,13 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
         title: Text('سورة ${_meta.name}'),
         actions: [
           IconButton(
+            tooltip: 'تلاوة من بداية السورة',
+            icon: const Icon(Icons.play_circle_outline),
+            onPressed: _ayahs == null
+                ? null
+                : () => _recitation.playFrom(widget.surah, 1),
+          ),
+          IconButton(
             tooltip: 'تصغير الخط',
             icon: const Icon(Icons.text_decrease),
             onPressed: () => app.setQuranFontSize(fontSize - 2),
@@ -298,7 +334,8 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                   ],
                   const SizedBox(height: 14),
                   Text(
-                    'المس أي آية لحفظ موضعك («أكمل من حيث توقفت»)',
+                    'المس أي آية لحفظ موضعك، واضغط ▶ لتلاوتها بصوت العفاسي '
+                    'من عندها (تُحفظ الآيات المنزَّلة للعمل دون اتصال)',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -311,72 +348,126 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                             bookmark != null &&
                             bookmark.surah == widget.surah &&
                             bookmark.ayah == ayahNumber;
-                        _keys[ayahNumber] = GlobalKey();
-                        return WashiCard(
-                          padding: EdgeInsets.zero,
-                          child: InkWell(
-                            key: _keys[ayahNumber],
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: () {
-                              app.saveBookmark(
-                                QuranBookmark(
-                                  surah: widget.surah,
-                                  ayah: ayahNumber,
-                                ),
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'حُفظ موضعك: سورة ${_meta.name}، '
-                                    'الآية $ayahNumber',
+                        final isReciting = _recitation.isCurrent(
+                          widget.surah,
+                          ayahNumber,
+                        );
+                        _keys.putIfAbsent(ayahNumber, GlobalKey.new);
+                        return Container(
+                          decoration: isReciting
+                              ? BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: JColors.gold,
+                                    width: 2,
                                   ),
-                                ),
-                              );
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                            color: JColors.gold,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            16,
-                                          ),
-                                        ),
-                                        child: Text('﴿$ayahNumber﴾'),
-                                      ),
-                                      if (isBookmarked) ...[
-                                        const SizedBox(width: 8),
-                                        const FluentIcon(
-                                          'assets/icons/check.png',
-                                          size: 22,
-                                        ),
-                                        const Text('موضعك المحفوظ'),
-                                      ],
-                                    ],
+                                  color: JColors.gold.withValues(alpha: 0.08),
+                                )
+                              : null,
+                          child: WashiCard(
+                            padding: EdgeInsets.zero,
+                            child: InkWell(
+                              key: _keys[ayahNumber],
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () {
+                                app.saveBookmark(
+                                  QuranBookmark(
+                                    surah: widget.surah,
+                                    ayah: ayahNumber,
                                   ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    i == 0
-                                        ? _stripBismillah(_ayahs![i])
-                                        : _ayahs![i],
-                                    style: TextStyle(
-                                      fontFamily: 'Amiri',
-                                      fontSize: fontSize,
-                                      height: 2,
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'حُفظ موضعك: سورة ${_meta.name}، '
+                                      'الآية $ayahNumber',
                                     ),
                                   ),
-                                ],
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            border: Border.all(
+                                              color: JColors.gold,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                          ),
+                                          child: Text('﴿$ayahNumber﴾'),
+                                        ),
+                                        if (isBookmarked) ...[
+                                          const SizedBox(width: 8),
+                                          const FluentIcon(
+                                            'assets/icons/check.png',
+                                            size: 22,
+                                          ),
+                                          const Text('موضعك المحفوظ'),
+                                        ],
+                                        const Spacer(),
+                                        IconButton(
+                                          tooltip:
+                                              isReciting &&
+                                                  _recitation.status ==
+                                                      RecitationStatus.playing
+                                              ? 'إيقاف مؤقت'
+                                              : 'تلاوة من هذه الآية',
+                                          visualDensity: VisualDensity.compact,
+                                          icon:
+                                              isReciting &&
+                                                  _recitation.status ==
+                                                      RecitationStatus.loading
+                                              ? const SizedBox(
+                                                  width: 20,
+                                                  height: 20,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 2.2,
+                                                      ),
+                                                )
+                                              : Icon(
+                                                  isReciting &&
+                                                          _recitation.status ==
+                                                              RecitationStatus
+                                                                  .playing
+                                                      ? Icons
+                                                            .pause_circle_filled
+                                                      : Icons
+                                                            .play_circle_outline,
+                                                  color: JColors.gold,
+                                                ),
+                                          onPressed: () =>
+                                              _recitation.toggleAyah(
+                                                widget.surah,
+                                                ayahNumber,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      i == 0
+                                          ? _stripBismillah(_ayahs![i])
+                                          : _ayahs![i],
+                                      style: TextStyle(
+                                        fontFamily: 'Amiri',
+                                        fontSize: fontSize,
+                                        height: 2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -387,6 +478,103 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                   ],
                 ],
               ),
+      ),
+      bottomNavigationBar: _recitation.isActive
+          ? _RecitationBar(controller: _recitation, surahName: _meta.name)
+          : null,
+    );
+  }
+}
+
+/// شريط التلاوة السفلي: الآية الجارية + تشغيل/إيقاف مؤقت + إيقاف،
+/// ورسالة الخطأ العربية مع إعادة المحاولة عند غياب الاتصال.
+class _RecitationBar extends StatelessWidget {
+  const _RecitationBar({required this.controller, required this.surahName});
+  final RecitationController controller;
+  final String surahName;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = controller.status;
+    final ayah = controller.ayah;
+    return SafeArea(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? JColors.nightLine
+                  : JColors.paperLine,
+            ),
+          ),
+        ),
+        child: Row(
+          children: [
+            const FluentIcon('assets/icons/book.png', size: 34),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    status == RecitationStatus.error
+                        ? 'تعذّرت التلاوة'
+                        : 'تلاوة العفاسي — سورة $surahName'
+                              '${ayah != null ? '، الآية $ayah' : ''}',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  Text(switch (status) {
+                    RecitationStatus.loading => 'جارٍ تحميل الآية…',
+                    RecitationStatus.playing => 'تُتلى الآن وتتقدّم تلقائيًا',
+                    RecitationStatus.paused => 'متوقفة مؤقتًا',
+                    RecitationStatus.error => controller.error ?? '',
+                    RecitationStatus.idle => '',
+                  }, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            if (status == RecitationStatus.loading)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                ),
+              )
+            else if (status == RecitationStatus.error)
+              IconButton(
+                tooltip: 'إعادة المحاولة',
+                icon: const Icon(Icons.refresh),
+                onPressed: ayah == null
+                    ? null
+                    : () => controller.playFrom(controller.surah!, ayah),
+              )
+            else
+              IconButton(
+                tooltip: status == RecitationStatus.playing
+                    ? 'إيقاف مؤقت'
+                    : 'استئناف',
+                icon: Icon(
+                  status == RecitationStatus.playing
+                      ? Icons.pause_circle_filled
+                      : Icons.play_circle_filled,
+                  size: 34,
+                ),
+                onPressed: status == RecitationStatus.playing
+                    ? controller.pause
+                    : controller.resume,
+              ),
+            IconButton(
+              tooltip: 'إيقاف التلاوة',
+              icon: const Icon(Icons.stop_circle_outlined),
+              onPressed: controller.stop,
+            ),
+          ],
+        ),
       ),
     );
   }

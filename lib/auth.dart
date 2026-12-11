@@ -183,6 +183,7 @@ class AuthService {
         type: SessionType.email,
         displayName: name.trim(),
         email: email.trim(),
+        uid: cred.user?.uid,
       );
     } on FirebaseAuthException catch (e) {
       throw AuthFailure(_arabicAuthError(e.code));
@@ -217,6 +218,7 @@ class AuthService {
       type: type,
       displayName: user?.displayName ?? user?.email ?? 'مستخدم',
       email: user?.email,
+      uid: user?.uid,
     );
   }
 

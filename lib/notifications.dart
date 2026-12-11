@@ -1,4 +1,5 @@
-/// تنبيهات الصلاة المحلية (v1.2.0) + تحديث ودجت الشاشة الرئيسية.
+/// تنبيهات الصلاة المحلية (v1.2.0) + تحديث ودجت الشاشة الرئيسية،
+/// وتذكيرات v1.3.0: سورة الكهف صباح الجمعة، وأذكار الصباح/المساء.
 ///
 /// - التخطيط دالة نقية [planNotifications] قابلة للاختبار: 7 أيام،
 ///   الصلوات الخمس فقط (دون الشروق)، المستقبل فقط، معرّفات ثابتة.
@@ -32,7 +33,8 @@ class PlannedNotification {
     required this.at,
     required this.prayerKey,
     required this.isBefore,
-  });
+    String? payload,
+  }) : payload = payload ?? prayerKey;
 
   /// معرّف ثابت: نفس الصلاة/اليوم/النوع ⇒ نفس المعرّف عبر إعادة الجدولة.
   final int id;
@@ -43,6 +45,10 @@ class PlannedNotification {
   final DateTime at;
   final String prayerKey;
   final bool isBefore;
+
+  /// حمولة النقر: مفتاح صلاة، أو `kahf`، أو `adhkar:morning` /
+  /// `adhkar:evening` (توجيهها في main.dart).
+  final String payload;
 
   @override
   String toString() => 'PlannedNotification($id, $at, $title)';
@@ -120,6 +126,96 @@ List<PlannedNotification> planNotifications({
   return planned;
 }
 
+/// حمولات نقر تذكيرات v1.3.0.
+const String kahfPayload = 'kahf';
+const String adhkarMorningPayload = 'adhkar:morning';
+const String adhkarEveningPayload = 'adhkar:evening';
+
+/// تخطيط نقي لتذكيرات الكهف والأذكار (v1.3.0).
+///
+/// - الكهف: الجمعة 09:00 وقتًا جداريًا محليًا؛ يُبحث عن أول جمعة
+///   قادمة ضمن [days]+1 يومًا كي توجد دائمًا واحدة مجدولة حتى لو
+///   كان اليوم جمعة بعد التاسعة (أفق الصلاة 7 أيام قد يفوّتها).
+/// - أذكار الصباح: الفجر +30 دقيقة؛ أذكار المساء: العصر +30 دقيقة،
+///   لكل يوم في الأفق، المستقبل فقط.
+/// - المعرّفات في خانات اليوم نفسها: الصلاة تستخدم 0..11، وهذه
+///   12 (كهف) و13 (صباح) و14 (مساء) — بلا تصادم.
+List<PlannedNotification> planExtraReminders({
+  required DateTime now,
+  required Wilaya wilaya,
+  String method = 'MWL',
+  int asrFactor = 1,
+  required bool kahf,
+  required bool morningAdhkar,
+  required bool eveningAdhkar,
+  int days = 7,
+}) {
+  final planned = <PlannedNotification>[];
+  final today = DateTime(now.year, now.month, now.day);
+
+  int dayNumberOf(DateTime date) => DateTime.utc(
+    date.year,
+    date.month,
+    date.day,
+  ).difference(DateTime.utc(1970)).inDays;
+
+  if (kahf) {
+    for (var offset = 0; offset <= days; offset++) {
+      final date = today.add(Duration(days: offset));
+      if (date.weekday != DateTime.friday) continue;
+      final at = DateTime(date.year, date.month, date.day, 9);
+      if (!at.isAfter(now)) continue;
+      planned.add(
+        PlannedNotification(
+          id: dayNumberOf(date) * 20 + 12,
+          title: 'سورة الكهف — نورٌ ما بين الجمعتين',
+          body: 'اقرأ سورة الكهف اليوم، واضغط لفتحها في المصحف',
+          at: at,
+          prayerKey: kahfPayload,
+          isBefore: false,
+          payload: kahfPayload,
+        ),
+      );
+      break; // أول جمعة قادمة فقط؛ تُجدَّد عند كل فتح للتطبيق.
+    }
+  }
+
+  if (morningAdhkar || eveningAdhkar) {
+    for (var offset = 0; offset < days; offset++) {
+      final date = today.add(Duration(days: offset));
+      final events = prayerEventsForDay(
+        date: date,
+        wilaya: wilaya,
+        method: method,
+        asrFactor: asrFactor,
+      );
+      for (final event in events) {
+        final isMorning = event.info.key == 'fajr' && morningAdhkar;
+        final isEvening = event.info.key == 'asr' && eveningAdhkar;
+        if (!isMorning && !isEvening) continue;
+        final at = event.at.add(const Duration(minutes: 30));
+        if (!at.isAfter(now)) continue;
+        planned.add(
+          PlannedNotification(
+            id: dayNumberOf(date) * 20 + (isMorning ? 13 : 14),
+            title: isMorning ? 'أذكار الصباح' : 'أذكار المساء',
+            body: isMorning
+                ? 'حصّن يومك بأذكار الصباح — اضغط للفتح'
+                : 'حصّن ليلتك بأذكار المساء — اضغط للفتح',
+            at: at,
+            prayerKey: isMorning ? adhkarMorningPayload : adhkarEveningPayload,
+            isBefore: false,
+            payload: isMorning ? adhkarMorningPayload : adhkarEveningPayload,
+          ),
+        );
+      }
+    }
+  }
+
+  planned.sort((a, b) => a.at.compareTo(b.at));
+  return planned;
+}
+
 /// الصلاة القادمة فعليًا (تخطّي الشروق) — للودجت.
 PrayerEvent nextActualPrayer({
   required DateTime now,
@@ -162,8 +258,34 @@ class PrayerNotificationService {
   final MethodChannel _widgetChannel;
   bool _initialized = false;
 
-  static const String notifyBeforeKey = 'adhkar:notifyBefore';
-  static const String notifyAtKey = 'adhkar:notifyAt';
+  static const String notifyBeforeKey = notifyBeforePrefKey;
+  static const String notifyAtKey = notifyAtPrefKey;
+  static const String kahfKey = kahfReminderPrefKey;
+  static const String adhkarMorningKey = adhkarMorningPrefKey;
+  static const String adhkarEveningKey = adhkarEveningPrefKey;
+
+  /// معالج نقر الإشعارات (يضبطه MainShell): يستقبل الحمولة ويوجّه
+  /// التبويب/الشاشة. إن نُقر قبل ضبطه تُحفظ الحمولة في [_pendingPayload].
+  static void Function(String payload)? onPayload;
+  static String? _pendingPayload;
+
+  /// حمولة نقر وصلت قبل جاهزية الواجهة (إقلاع بارد من إشعار).
+  static String? takePendingPayload() {
+    final payload = _pendingPayload;
+    _pendingPayload = null;
+    return payload;
+  }
+
+  static void _routePayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    final handler = onPayload;
+    if (handler != null) {
+      handler(payload);
+    } else {
+      _pendingPayload = payload;
+    }
+  }
+
   static const String _channelId = 'prayer_reminders';
   static const String _channelName = 'تذكيرات الصلاة';
 
@@ -175,10 +297,43 @@ class PrayerNotificationService {
   bool notifyAt(SharedPreferences prefs) => prefs.getBool(notifyAtKey) ?? true;
 
   Future<void> setNotifyBefore(SharedPreferences prefs, bool value) =>
-      prefs.setBool(notifyBeforeKey, value);
+      _setToggle(prefs, notifyBeforeKey, value);
 
   Future<void> setNotifyAt(SharedPreferences prefs, bool value) =>
-      prefs.setBool(notifyAtKey, value);
+      _setToggle(prefs, notifyAtKey, value);
+
+  // ---- مفاتيح v1.3.0: الكهف وأذكار الصباح/المساء (افتراضيًا مفعّلة،
+  // مستقلة عن مفتاح تذكيرات الصلاة الرئيسي) ----
+
+  bool kahfReminder(SharedPreferences prefs) => prefs.getBool(kahfKey) ?? true;
+
+  bool adhkarMorningReminder(SharedPreferences prefs) =>
+      prefs.getBool(adhkarMorningKey) ?? true;
+
+  bool adhkarEveningReminder(SharedPreferences prefs) =>
+      prefs.getBool(adhkarEveningKey) ?? true;
+
+  Future<void> setKahfReminder(SharedPreferences prefs, bool value) =>
+      _setToggle(prefs, kahfKey, value);
+
+  Future<void> setAdhkarMorningReminder(SharedPreferences prefs, bool value) =>
+      _setToggle(prefs, adhkarMorningKey, value);
+
+  Future<void> setAdhkarEveningReminder(SharedPreferences prefs, bool value) =>
+      _setToggle(prefs, adhkarEveningKey, value);
+
+  /// حفظ مفتاح + ختم وقت الإعدادات لمزامنة الحساب (الأحدث يفوز).
+  Future<void> _setToggle(
+    SharedPreferences prefs,
+    String key,
+    bool value,
+  ) async {
+    await prefs.setBool(key, value);
+    await prefs.setInt(
+      syncSettingsUpdatedAtKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+  }
 
   // ---- التهيئة والإذن ----
 
@@ -189,8 +344,19 @@ class PrayerNotificationService {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
+      onDidReceiveNotificationResponse: (response) =>
+          _routePayload(response.payload),
     );
     _initialized = true;
+    // إقلاع بارد بنقر إشعار: الحمولة تُوجَّه عند جاهزية الواجهة.
+    try {
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp ?? false) {
+        _routePayload(launch?.notificationResponse?.payload);
+      }
+    } catch (_) {
+      // منصة بلا دعم: لا حمولة إقلاع.
+    }
   }
 
   /// طلب إذن POST_NOTIFICATIONS (أندرويد 13+). يرجع true إن مُنح
@@ -229,16 +395,31 @@ class PrayerNotificationService {
       await _plugin.cancelAll();
       final before = notifyBefore(app.prefs);
       final at = notifyAt(app.prefs);
-      if (!app.remindersEnabled || (!before && !at)) return;
-      final planned = planNotifications(
-        now: now ?? DateTime.now(),
-        wilaya: app.wilaya,
-        method: app.method,
-        asrFactor: app.asrFactor,
-        remindBeforeMinutes: app.remindBefore,
-        atTime: at,
-        before: before,
-      );
+      final effectiveNow = now ?? DateTime.now();
+      final planned = <PlannedNotification>[
+        // تنبيهات الصلاة خلف مفتاحها الرئيسي كما في v1.2.0.
+        if (app.remindersEnabled && (before || at))
+          ...planNotifications(
+            now: effectiveNow,
+            wilaya: app.wilaya,
+            method: app.method,
+            asrFactor: app.asrFactor,
+            remindBeforeMinutes: app.remindBefore,
+            atTime: at,
+            before: before,
+          ),
+        // الكهف/الأذكار بمفاتيحها المستقلة (v1.3.0).
+        ...planExtraReminders(
+          now: effectiveNow,
+          wilaya: app.wilaya,
+          method: app.method,
+          asrFactor: app.asrFactor,
+          kahf: kahfReminder(app.prefs),
+          morningAdhkar: adhkarMorningReminder(app.prefs),
+          eveningAdhkar: adhkarEveningReminder(app.prefs),
+        ),
+      ];
+      if (planned.isEmpty) return;
       // المواقيت وقت جداري جزائري: نبني TZDateTime من مكوّنات الجدار
       // في منطقة Africa/Algiers كي تصحّ اللحظة حتى لو منطقة الجهاز مختلفة.
       final algiers = tz.getLocation('Africa/Algiers');
@@ -267,7 +448,7 @@ class PrayerNotificationService {
           notificationDetails: details,
           // غير دقيق عمدًا: بلا إذن منبّهات دقيقة (انظر ترويسة الملف).
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          payload: n.prayerKey,
+          payload: n.payload,
         );
       }
     } catch (e) {

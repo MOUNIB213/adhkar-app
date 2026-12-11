@@ -13,6 +13,16 @@ import 'prayer.dart';
 
 enum SessionType { guest, email, google, telegram }
 
+/// مفاتيح تفضيلات مشتركة بين app_state وnotifications وsync.
+const String notifyBeforePrefKey = 'adhkar:notifyBefore';
+const String notifyAtPrefKey = 'adhkar:notifyAt';
+const String kahfReminderPrefKey = 'adhkar:kahfReminder';
+const String adhkarMorningPrefKey = 'adhkar:adhkarMorningReminder';
+const String adhkarEveningPrefKey = 'adhkar:adhkarEveningReminder';
+const String syncSettingsUpdatedAtKey = 'adhkar:sync:settingsUpdatedAt';
+const String syncBookmarkUpdatedAtKey = 'adhkar:sync:bookmarkUpdatedAt';
+const String syncLastAtKey = 'adhkar:sync:lastAt';
+
 class Session {
   const Session({
     required this.type,
@@ -20,6 +30,7 @@ class Session {
     this.email,
     this.telegramId,
     this.telegramUsername,
+    this.uid,
   });
 
   final SessionType type;
@@ -27,6 +38,10 @@ class Session {
   final String? email;
   final int? telegramId;
   final String? telegramUsername;
+
+  /// معرّف Firebase Auth (إيميل/غوغل فقط) — أساس مزامنة الحساب.
+  /// جلسات تيليجرام/الضيف بلا uid وتبقى محلية (انظر sync.dart).
+  final String? uid;
 
   String get typeLabel => switch (type) {
     SessionType.guest => 'ضيف',
@@ -41,6 +56,7 @@ class Session {
     'email': email,
     'telegramId': telegramId,
     'telegramUsername': telegramUsername,
+    'uid': uid,
   };
 
   static Session? fromJson(Object? raw) {
@@ -54,6 +70,7 @@ class Session {
       email: raw['email'] as String?,
       telegramId: (raw['telegramId'] as num?)?.toInt(),
       telegramUsername: raw['telegramUsername'] as String?,
+      uid: raw['uid'] as String?,
     );
   }
 }
@@ -74,6 +91,16 @@ class AppController extends ChangeNotifier {
   static const _kBookmark = 'adhkar:quran:bookmark';
   static const _kTasbih = 'adhkar:tasbih';
   static const _kStreakDays = 'adhkar:streak:days';
+
+  /// ختم وقت آخر تغيير إعدادات/علامة (ميلي ثانية) لدمج المزامنة
+  /// «الأحدث يفوز». صفر يعني لم يتغيّر منذ ما قبل v1.3.0.
+  int get settingsUpdatedAt => prefs.getInt(syncSettingsUpdatedAtKey) ?? 0;
+  int get bookmarkUpdatedAt => prefs.getInt(syncBookmarkUpdatedAtKey) ?? 0;
+
+  Future<void> _stampSettings() => prefs.setInt(
+    syncSettingsUpdatedAtKey,
+    DateTime.now().millisecondsSinceEpoch,
+  );
 
   Session? get session {
     final raw = prefs.getString(_kSession);
@@ -99,18 +126,21 @@ class AppController extends ChangeNotifier {
   Wilaya get wilaya => wilayaByCode(prefs.getInt(_kWilaya) ?? 16);
   Future<void> setWilaya(int code) async {
     await prefs.setInt(_kWilaya, code);
+    await _stampSettings();
     notifyListeners();
   }
 
   String get method => prefs.getString(_kMethod) ?? 'MWL';
   Future<void> setMethod(String value) async {
     await prefs.setString(_kMethod, value);
+    await _stampSettings();
     notifyListeners();
   }
 
   int get asrFactor => prefs.getInt(_kAsr) ?? 1;
   Future<void> setAsrFactor(int value) async {
     await prefs.setInt(_kAsr, value);
+    await _stampSettings();
     notifyListeners();
   }
 
@@ -121,18 +151,21 @@ class AppController extends ChangeNotifier {
   };
   Future<void> setThemeMode(ThemeMode mode) async {
     await prefs.setString(_kTheme, mode.name);
+    await _stampSettings();
     notifyListeners();
   }
 
   bool get remindersEnabled => prefs.getBool(_kReminders) ?? true;
   Future<void> setRemindersEnabled(bool value) async {
     await prefs.setBool(_kReminders, value);
+    await _stampSettings();
     notifyListeners();
   }
 
   int get remindBefore => prefs.getInt(_kRemindBefore) ?? 10;
   Future<void> setRemindBefore(int value) async {
     await prefs.setInt(_kRemindBefore, value);
+    await _stampSettings();
     notifyListeners();
   }
 
@@ -140,6 +173,7 @@ class AppController extends ChangeNotifier {
       (prefs.getDouble(_kQuranFont) ?? 28).clamp(20, 40);
   Future<void> setQuranFontSize(double value) async {
     await prefs.setDouble(_kQuranFont, value.clamp(20, 40));
+    await _stampSettings();
     notifyListeners();
   }
 
@@ -257,6 +291,129 @@ class AppController extends ChangeNotifier {
 
   Future<void> saveBookmark(QuranBookmark value) async {
     await prefs.setString(_kBookmark, jsonEncode(value.toJson()));
+    await prefs.setInt(
+      syncBookmarkUpdatedAtKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    notifyListeners();
+  }
+
+  // ---- لقطة المزامنة (v1.3.0، انظر sync.dart) ----
+
+  /// لقطة قابلة للحفظ في Firestore `users/{uid}`: تقدّم أذكار اليوم،
+  /// أيام السلسلة، الإعدادات، علامة المصحف، وأختام الأحدث-يفوز.
+  Map<String, Object?> syncSnapshot({DateTime? now}) {
+    final today = now ?? DateTime.now();
+    return {
+      'progress': {
+        for (final section in adhkarSections)
+          section.key: {
+            'date': streakDayKey(today),
+            'remaining': remainingFor(section, day: today),
+          },
+      },
+      'streakDays':
+          (prefs.getStringList(_kStreakDays) ?? const <String>[]).toList()
+            ..sort(),
+      'settings': {
+        'wilaya': wilaya.code,
+        'method': method,
+        'asr': asrFactor,
+        'theme': themeMode.name,
+        'reminders': remindersEnabled,
+        'remindBefore': remindBefore,
+        'quranFont': quranFontSize,
+        'notifyBefore': prefs.getBool(notifyBeforePrefKey) ?? true,
+        'notifyAt': prefs.getBool(notifyAtPrefKey) ?? true,
+        'kahf': prefs.getBool(kahfReminderPrefKey) ?? true,
+        'adhkarMorning': prefs.getBool(adhkarMorningPrefKey) ?? true,
+        'adhkarEvening': prefs.getBool(adhkarEveningPrefKey) ?? true,
+      },
+      'settingsUpdatedAt': settingsUpdatedAt,
+      'bookmark': bookmark?.toJson(),
+      'bookmarkUpdatedAt': bookmarkUpdatedAt,
+    };
+  }
+
+  /// تطبيق لقطة مدموجة على التفضيلات المحلية دون إعادة ختم الأوقات
+  /// (الأختام تأتي من اللقطة نفسها كي لا يبدو المدموج أحدث زورًا).
+  Future<void> applySyncSnapshot(Map<String, Object?> snapshot) async {
+    final progress = snapshot['progress'];
+    if (progress is Map) {
+      for (final section in adhkarSections) {
+        final entry = progress[section.key];
+        if (entry is! Map) continue;
+        final date = parseStreakDayKey('${entry['date']}');
+        final remaining = entry['remaining'];
+        if (date == null || remaining is! List) continue;
+        if (remaining.length != section.items.length) continue;
+        await prefs.setString(
+          _progressKey(section.key, date),
+          jsonEncode([
+            for (var i = 0; i < remaining.length; i++)
+              (remaining[i] as num).toInt().clamp(0, section.items[i].count),
+          ]),
+        );
+      }
+    }
+    final streak = snapshot['streakDays'];
+    if (streak is List) {
+      final days = <String>{
+        for (final d in streak)
+          if (parseStreakDayKey('$d') != null) '$d',
+      }.toList()..sort();
+      await prefs.setStringList(_kStreakDays, days);
+    }
+    final settings = snapshot['settings'];
+    if (settings is Map) {
+      int? asInt(String k) => (settings[k] as num?)?.toInt();
+      bool? asBool(String k) =>
+          settings[k] is bool ? settings[k] as bool : null;
+      if (asInt('wilaya') != null) {
+        await prefs.setInt(_kWilaya, asInt('wilaya')!);
+      }
+      if (settings['method'] is String) {
+        await prefs.setString(_kMethod, settings['method'] as String);
+      }
+      if (asInt('asr') != null) await prefs.setInt(_kAsr, asInt('asr')!);
+      if (settings['theme'] is String) {
+        await prefs.setString(_kTheme, settings['theme'] as String);
+      }
+      if (asBool('reminders') != null) {
+        await prefs.setBool(_kReminders, asBool('reminders')!);
+      }
+      if (asInt('remindBefore') != null) {
+        await prefs.setInt(_kRemindBefore, asInt('remindBefore')!);
+      }
+      if (settings['quranFont'] is num) {
+        await prefs.setDouble(
+          _kQuranFont,
+          (settings['quranFont'] as num).toDouble().clamp(20, 40),
+        );
+      }
+      const toggleKeys = {
+        'notifyBefore': notifyBeforePrefKey,
+        'notifyAt': notifyAtPrefKey,
+        'kahf': kahfReminderPrefKey,
+        'adhkarMorning': adhkarMorningPrefKey,
+        'adhkarEvening': adhkarEveningPrefKey,
+      };
+      for (final e in toggleKeys.entries) {
+        if (asBool(e.key) != null) await prefs.setBool(e.value, asBool(e.key)!);
+      }
+    }
+    final settingsAt = (snapshot['settingsUpdatedAt'] as num?)?.toInt();
+    if (settingsAt != null) {
+      await prefs.setInt(syncSettingsUpdatedAtKey, settingsAt);
+    }
+    final mark = QuranBookmark.fromJson(snapshot['bookmark']);
+    if (mark != null) {
+      await prefs.setString(_kBookmark, jsonEncode(mark.toJson()));
+    }
+    final bookmarkAt = (snapshot['bookmarkUpdatedAt'] as num?)?.toInt();
+    if (bookmarkAt != null) {
+      await prefs.setInt(syncBookmarkUpdatedAtKey, bookmarkAt);
+    }
     notifyListeners();
   }
 }

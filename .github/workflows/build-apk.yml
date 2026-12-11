@@ -111,10 +111,20 @@ jobs:
             echo "Release $TAG already exists — skipping (no overwrite)."
             exit 0
           fi
-          NOTES=$(git log -1 --pretty=%B)
-          gh release create "$TAG" \
-            build/app/outputs/flutter-apk/app-release.apk \
-            --title "أذكار ومواقيت ${TAG}" \
-            --notes "$NOTES" \
-            --target "$GITHUB_SHA"
+          # ملاحظات الإصدار العربية من RELEASE_NOTES.md إن وُجد،
+          # وإلا رسالة آخر commit (سلوك ما قبل v1.3.0).
+          if [ -f RELEASE_NOTES.md ]; then
+            gh release create "$TAG" \
+              build/app/outputs/flutter-apk/app-release.apk \
+              --title "أذكار ومواقيت ${TAG}" \
+              --notes-file RELEASE_NOTES.md \
+              --target "$GITHUB_SHA"
+          else
+            NOTES=$(git log -1 --pretty=%B)
+            gh release create "$TAG" \
+              build/app/outputs/flutter-apk/app-release.apk \
+              --title "أذكار ومواقيت ${TAG}" \
+              --notes "$NOTES" \
+              --target "$GITHUB_SHA"
+          fi
           echo "Published release $TAG with APK attached."

@@ -10,14 +10,26 @@ import '../app_state.dart';
 import '../theme.dart';
 
 class AdhkarScreen extends StatefulWidget {
-  const AdhkarScreen({super.key});
+  const AdhkarScreen({super.key, this.initialSectionKey});
+
+  /// قسم يُفتح عليه (من نقر إشعار أذكار الصباح/المساء مثلًا).
+  final String? initialSectionKey;
 
   @override
   State<AdhkarScreen> createState() => _AdhkarScreenState();
 }
 
 class _AdhkarScreenState extends State<AdhkarScreen> {
-  String _sectionKey = _defaultSection();
+  late String _sectionKey = widget.initialSectionKey ?? _defaultSection();
+
+  @override
+  void didUpdateWidget(AdhkarScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final key = widget.initialSectionKey;
+    if (key != null && key != oldWidget.initialSectionKey) {
+      _sectionKey = key;
+    }
+  }
 
   static String _defaultSection() {
     final hour = DateTime.now().hour;

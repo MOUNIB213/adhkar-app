@@ -1,22 +1,84 @@
 /// شاشة القبلة: قرص بوصلة مرسوم (CustomPaint) بإبرة على زاوية
-/// القبلة من الشمال لولاية المستخدم.
+/// القبلة من الشمال لولاية المستخدم، وبوصلة حيّة (v1.3.0) تدير
+/// القرص مع اتجاه الجهاز فتشير الإبرة للقبلة نسبةً لأعلى الهاتف.
 ///
-/// ملاحظة صادقة: لا توجد إضافة حسّاس بوصلة في التطبيق، فالقرص
-/// يبيّن الزاوية من الشمال فقط، ويوجّه المستخدم هاتفه ببوصلة
-/// الجهاز ثم يديره بمقدار الزاوية.
+/// إن غاب حسّاس المغناطومتر أو أخطأ يبقى القرص اليدوي كما في
+/// v1.2.0: الزاوية من الشمال وتوجيه ببوصلة الجهاز.
 library;
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../compass.dart';
 import '../features.dart';
+import '../notifications.dart';
 import '../prayer.dart';
 import '../theme.dart';
 
-class QiblaScreen extends StatelessWidget {
-  const QiblaScreen({super.key});
+class QiblaScreen extends StatefulWidget {
+  const QiblaScreen({super.key, this.active = true});
+
+  /// هل الشاشة ظاهرة الآن؟ الحسّاسات تعمل فقط أثناء الظهور
+  /// (الشاشة داخل IndexedStack في الهيكل الرئيسي).
+  final bool active;
+
+  @override
+  State<QiblaScreen> createState() => _QiblaScreenState();
+}
+
+class _QiblaScreenState extends State<QiblaScreen> {
+  StreamSubscription<double>? _compassSub;
+  double? _heading;
+  bool _compassUnavailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _startCompass();
+  }
+
+  @override
+  void didUpdateWidget(QiblaScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      _startCompass();
+    } else if (!widget.active && oldWidget.active) {
+      _stopCompass();
+    }
+  }
+
+  void _startCompass() {
+    if (_compassSub != null) return;
+    _compassUnavailable = false;
+    _compassSub = compassHeadingStream().listen(
+      (heading) {
+        if (mounted) setState(() => _heading = heading);
+      },
+      onError: (_) {
+        // لا مغناطومتر/لا دعم: الوضع اليدوي يبقى معروضًا.
+        if (mounted) {
+          setState(() {
+            _compassUnavailable = true;
+            _heading = null;
+          });
+        }
+      },
+    );
+  }
+
+  void _stopCompass() {
+    unawaited(_compassSub?.cancel());
+    _compassSub = null;
+  }
+
+  @override
+  void dispose() {
+    _stopCompass();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,8 +135,10 @@ class QiblaScreen extends StatelessWidget {
                         child: Text('${w.code} — ${w.name}'),
                       ),
                   ],
-                  onChanged: (code) {
-                    if (code != null) app.setWilaya(code);
+                  onChanged: (code) async {
+                    if (code == null) return;
+                    await app.setWilaya(code);
+                    await PrayerNotificationService.instance.applySettings(app);
                   },
                 ),
               ),
@@ -87,12 +151,51 @@ class QiblaScreen extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 300),
             child: AspectRatio(
               aspectRatio: 1,
-              child: CustomPaint(
-                painter: QiblaDialPainter(bearing: bearing, dark: dark),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: QiblaDialPainter(
+                        bearing: bearing,
+                        dark: dark,
+                        heading: _heading,
+                      ),
+                    ),
+                  ),
+                  // علامة ثابتة أعلى القرص: اتجاه أعلى الهاتف.
+                  const Align(
+                    alignment: Alignment.topCenter,
+                    child: Icon(
+                      Icons.arrow_drop_down,
+                      size: 34,
+                      color: JColors.shu,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
+        if (_heading != null) ...[
+          const SizedBox(height: 10),
+          Center(
+            child: Text(
+              isFacingQibla(qiblaBearing: bearing, heading: _heading!)
+                  ? 'أنت تواجه القبلة الآن 🕋'
+                  : 'أدر الهاتف حتى تشير الإبرة الذهبية إلى الأعلى '
+                        '(اتجاهك الآن ${_heading!.round() % 360}°)',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Tajawal',
+                fontWeight: FontWeight.w800,
+                fontSize: 17,
+                color: isFacingQibla(qiblaBearing: bearing, heading: _heading!)
+                    ? JColors.shu
+                    : null,
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
         Center(
           child: Text(
@@ -117,20 +220,34 @@ class QiblaScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              Text(
-                '1. افتح تطبيق البوصلة في هاتفك ووجّه أعلى الهاتف '
-                'نحو الشمال تمامًا.\n'
-                '2. ثم أدر نفسك باتجاه عقارب الساعة بمقدار '
-                '$degrees° — هذا هو اتجاه القبلة من ${wilaya.name}.\n'
-                'الإبرة الذهبية في القرص تشير إلى القبلة، '
-                'والشمال في أعلى القرص.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
+              if (_heading != null)
+                Text(
+                  'البوصلة الحيّة تعمل: القرص يدور مع هاتفك. أمسك '
+                  'الهاتف مستويًا وأدر نفسك حتى تشير الإبرة الذهبية '
+                  'إلى العلامة الحمراء أعلى القرص — عندها تواجه '
+                  'القبلة من ${wilaya.name} ($degrees° من الشمال).',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                )
+              else
+                Text(
+                  '1. افتح تطبيق البوصلة في هاتفك ووجّه أعلى الهاتف '
+                  'نحو الشمال تمامًا.\n'
+                  '2. ثم أدر نفسك باتجاه عقارب الساعة بمقدار '
+                  '$degrees° — هذا هو اتجاه القبلة من ${wilaya.name}.\n'
+                  'الإبرة الذهبية في القرص تشير إلى القبلة، '
+                  'والشمال في أعلى القرص.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
               const SizedBox(height: 8),
               Text(
-                'ملاحظة: هذا القرص يحسب زاوية القبلة من الشمال '
-                'فقط ولا يقرأ بوصلة الهاتف تلقائيًا، لذا استعمل '
-                'بوصلة الجهاز لتحديد الشمال أولًا.',
+                _compassUnavailable
+                    ? 'تعذّرت قراءة بوصلة هذا الجهاز، لذا يعرض القرص '
+                          'زاوية القبلة من الشمال فقط — استعمل بوصلة '
+                          'الجهاز لتحديد الشمال أولًا.'
+                    : 'لمعايرة البوصلة: حرّك الهاتف في الهواء على شكل '
+                          'رقم 8 عدة مرات، وابتعد عن المعادن والمغناطيس. '
+                          'إن لم يدر القرص فجهازك بلا حسّاس بوصلة '
+                          'واستعمل الزاوية اليدوية أعلاه.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -145,11 +262,16 @@ class QiblaScreen extends StatelessWidget {
 /// وإبرة ذهبية/قرمزية على زاوية القبلة (الشمال في الأعلى،
 /// والشرق يمينًا كما في الخرائط مهما كانت جهة الواجهة).
 class QiblaDialPainter extends CustomPainter {
-  QiblaDialPainter({required this.bearing, required this.dark});
+  QiblaDialPainter({required this.bearing, required this.dark, this.heading});
 
   /// زاوية القبلة بالدرجات من الشمال باتجاه عقارب الساعة.
   final double bearing;
   final bool dark;
+
+  /// اتجاه الجهاز الحالي (بوصلة حيّة) أو null للوضع اليدوي.
+  /// عند وجوده يدور القرص كله بمقدار ‎-heading فتبقى الإبرة مشيرة
+  /// للقبلة نسبةً لأعلى الهاتف.
+  final double? heading;
 
   Offset _point(Offset center, double radius, double bearingDeg) {
     final a = (bearingDeg - 90) * math.pi / 180;
@@ -185,6 +307,12 @@ class QiblaDialPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
+    if (heading != null) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(-heading! * math.pi / 180);
+      canvas.translate(-center.dx, -center.dy);
+    }
     final radius = math.min(size.width, size.height) / 2 - 4;
     final ringColor = dark ? JColors.nightLine : JColors.paperLine;
     final inkColor = dark ? JColors.nightText : JColors.ai;
@@ -283,9 +411,10 @@ class QiblaDialPainter extends CustomPainter {
     );
     canvas.drawRRect(seal, Paint()..color = JColors.shu);
     _label(canvas, 'قبلة', center, 11, JColors.washi, weight: FontWeight.w800);
+    if (heading != null) canvas.restore();
   }
 
   @override
   bool shouldRepaint(QiblaDialPainter old) =>
-      old.bearing != bearing || old.dark != dark;
+      old.bearing != bearing || old.dark != dark || old.heading != heading;
 }

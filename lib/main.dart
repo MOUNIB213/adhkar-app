@@ -23,6 +23,7 @@ import 'screens/more_screen.dart';
 import 'screens/qibla_screen.dart';
 import 'screens/quran_screen.dart';
 import 'screens/settings_support.dart';
+import 'sync.dart';
 import 'theme.dart';
 import 'update_check.dart';
 
@@ -60,7 +61,14 @@ class AdhkarApp extends StatelessWidget {
             home: controller.isLoggedIn
                 ? const MainShell()
                 : LoginScreen(
-                    onSignedIn: (session) => controller.setSession(session),
+                    onSignedIn: (session) async {
+                      await controller.setSession(session);
+                      // مزامنة فورية عند الدخول بإيميل/غوغل (لا شيء
+                      // للضيف/تيليجرام — محليان بتصميم sync.dart).
+                      unawaited(
+                        AccountSyncService.instance.onSignedIn(controller),
+                      );
+                    },
                   ),
           );
         },
@@ -81,19 +89,58 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _tab = 0;
+  String? _adhkarSectionKey;
 
   @override
   void initState() {
     super.initState();
+    // توجيه نقر الإشعارات (كهف/أذكار/صلاة) إلى الشاشة المناسبة.
+    PrayerNotificationService.onPayload = _handleNotificationPayload;
     // فحص تحديثات صامت بعد أول إطار — لا يعطّل الإقلاع أبدًا.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       maybeCheckForUpdateOnStart(context);
+      final app = AppScope.of(context);
       // تجديد جدولة تنبيهات 7 أيام وتحديث الودجت عند كل فتح.
-      unawaited(
-        PrayerNotificationService.instance.applySettings(AppScope.of(context)),
-      );
+      unawaited(PrayerNotificationService.instance.applySettings(app));
+      // مزامنة حساب مؤهل مسجّل مسبقًا + دفع مؤجّل عند التغييرات.
+      unawaited(AccountSyncService.instance.onSignedIn(app));
+      // حمولة إقلاع بارد من نقر إشعار.
+      final pending = PrayerNotificationService.takePendingPayload();
+      if (pending != null) _handleNotificationPayload(pending);
     });
+  }
+
+  @override
+  void dispose() {
+    if (PrayerNotificationService.onPayload == _handleNotificationPayload) {
+      PrayerNotificationService.onPayload = null;
+    }
+    super.dispose();
+  }
+
+  void _handleNotificationPayload(String payload) {
+    if (!mounted) return;
+    switch (payload) {
+      case kahfPayload:
+        setState(() => _tab = 2);
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const SurahReaderScreen(surah: 18)),
+        );
+      case adhkarMorningPayload:
+        setState(() {
+          _adhkarSectionKey = 'morning';
+          _tab = 1;
+        });
+      case adhkarEveningPayload:
+        setState(() {
+          _adhkarSectionKey = 'evening';
+          _tab = 1;
+        });
+      default:
+        // تنبيه صلاة: الرئيسية.
+        setState(() => _tab = 0);
+    }
   }
 
   static const _destinations = [
@@ -127,12 +174,12 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final pages = [
       HomeScreen(onOpenTab: _open),
-      const AdhkarScreen(),
+      AdhkarScreen(initialSectionKey: _adhkarSectionKey),
       const QuranScreen(),
       const TasbihScreen(),
       MoreScreen(onOpenPage: _open),
       _hiddenPage(const PrayerScreen()),
-      _hiddenPage(const QiblaScreen()),
+      _hiddenPage(QiblaScreen(active: _tab == 6)),
       _hiddenPage(const SupportScreen()),
       _hiddenPage(SettingsScreen(onSignedOut: () => _open(0))),
     ];
