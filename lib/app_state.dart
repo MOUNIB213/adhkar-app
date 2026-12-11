@@ -92,9 +92,71 @@ class AppController extends ChangeNotifier {
   static const _kBookmark = 'adhkar:quran:bookmark';
   static const _kTasbih = 'adhkar:tasbih';
   static const _kStreakDays = 'adhkar:streak:days';
+  static const _kOffsets = 'adhkar:v2:prayerOffsets';
+  static const _kDisabledPrayers = 'adhkar:v2:disabledPrayerNotify';
+  static const _kSavedCities = 'adhkar:v2:savedCities';
+  static const _kOnboarded = 'adhkar:v2:onboarded';
 
   /// ختم وقت آخر تغيير إعدادات/علامة (ميلي ثانية) لدمج المزامنة
   /// «الأحدث يفوز». صفر يعني لم يتغيّر منذ ما قبل v1.3.0.
+  /// تعديل يدوي بالدقائق لكل صلاة (v2، مفتاح جديد فقط).
+  Map<String, int> get prayerOffsets {
+    try {
+      final raw = prefs.getString(_kOffsets);
+      if (raw == null) return const {};
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return decoded.map((k, v) => MapEntry(k, (v as num).toInt()));
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> setPrayerOffset(String key, int minutes) async {
+    final next = Map<String, int>.from(prayerOffsets);
+    if (minutes == 0) {
+      next.remove(key);
+    } else {
+      next[key] = minutes.clamp(-60, 60);
+    }
+    await prefs.setString(_kOffsets, jsonEncode(next));
+    await _stampSettings();
+    notifyListeners();
+  }
+
+  /// صلوات أوقف المستخدم تنبيهاتها فردياً (v2).
+  Set<String> get disabledPrayerNotify =>
+      (prefs.getStringList(_kDisabledPrayers) ?? const []).toSet();
+
+  Future<void> setPrayerNotifyEnabled(String key, bool enabled) async {
+    final next = disabledPrayerNotify;
+    enabled ? next.remove(key) : next.add(key);
+    await prefs.setStringList(_kDisabledPrayers, next.toList());
+    notifyListeners();
+  }
+
+  /// مدن/ولايات محفوظة للتبديل السريع ووضع السفر (رموز ولايات).
+  List<int> get savedCities => (prefs.getStringList(_kSavedCities) ?? const [])
+      .map(int.tryParse)
+      .whereType<int>()
+      .toList();
+
+  Future<void> toggleSavedCity(int code) async {
+    final next = savedCities;
+    next.contains(code) ? next.remove(code) : next.add(code);
+    await prefs.setStringList(_kSavedCities, next.map((e) => '$e').toList());
+    notifyListeners();
+  }
+
+  bool get onboarded => prefs.getBool(_kOnboarded) ?? false;
+  Future<void> setOnboarded() async {
+    await prefs.setBool(_kOnboarded, true);
+    notifyListeners();
+  }
+
+  /// هل توجد إعدادات سابقة؟ (مستخدم حالي لا يرى Onboarding)
+  bool get hasExistingSettings =>
+      prefs.containsKey(_kWilaya) || prefs.containsKey(_kSession);
+
   int get settingsUpdatedAt => prefs.getInt(syncSettingsUpdatedAtKey) ?? 0;
   int get bookmarkUpdatedAt => prefs.getInt(syncBookmarkUpdatedAtKey) ?? 0;
 

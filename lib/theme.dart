@@ -1,5 +1,6 @@
-/// التصميم الياباني: واشي، نيلي آي-إيرو، قرمزي شو-إيرو، ذهبي، ساكورا.
-/// عناصر مرسومة بـCustomPainter: إنسو، أمواج سيغايها، بتلات ساكورا، هانكو.
+/// هوية Adhkar & Mawaqit v2: أخضر مريمي/زمردي ناعم، أبيض عاجي،
+/// رمادي هادئ، بطاقات مستديرة وظلال خفيفة، داكن أخضر عميق.
+/// أسماء JColors محفوظة للتوافق مع الشاشات القائمة وقيمها جديدة.
 library;
 
 import 'dart:math' as math;
@@ -7,22 +8,40 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 class JColors {
-  static const washi = Color(0xFFFAF7F0);
-  static const washiCard = Color(0xFFFFFDF8);
-  static const ai = Color(0xFF1F3A5F); // نيلي آي-إيرو
-  static const aiSoft = Color(0xFF33567F);
-  static const shu = Color(0xFFD64533); // قرمزي شو-إيرو
-  static const gold = Color(0xFFC9A24B);
-  static const sakura = Color(0xFFF4C6D4);
-  static const sakuraDeep = Color(0xFFE89BB4);
-  static const sumi = Color(0xFF16130F); // حبر سومي (ليلي)
-  static const sumiCard = Color(0xFF221E18);
-  static const ink = Color(0xFF23201B);
-  static const inkSoft = Color(0xFF6B6459);
-  static const paperLine = Color(0xFFE7DFD2);
-  static const nightLine = Color(0xFF3A342A);
-  static const nightText = Color(0xFFF2EDE3);
-  static const nightSoft = Color(0xFFB8AE9D);
+  static const washi = Color(0xFFFAF9F4);
+  static const washiCard = Color(0xFFFFFFFF);
+  static const ai = Color(0xFF047857); // نيلي آي-إيرو
+  static const aiSoft = Color(0xFF10B981);
+  static const shu = Color(0xFF0E9F6E); // قرمزي شو-إيرو
+  static const gold = Color(0xFF84A98C);
+  static const sakura = Color(0xFFD9EAD3);
+  static const sakuraDeep = Color(0xFFA7C4A0);
+  static const sumi = Color(0xFF0B1F1A); // حبر سومي (ليلي)
+  static const sumiCard = Color(0xFF12312A);
+  static const ink = Color(0xFF1C2B26);
+  static const inkSoft = Color(0xFF66756E);
+  static const paperLine = Color(0xFFE3EAE2);
+  static const nightLine = Color(0xFF1E4038);
+  static const nightText = Color(0xFFEDF5EF);
+  static const nightSoft = Color(0xFF9DB8AC);
+}
+
+/// ألوان v2 الصريحة للبطاقات البارزة والتدرجات.
+class MColors {
+  static const emerald = Color(0xFF0E9F6E);
+  static const emeraldBright = Color(0xFF10B981);
+  static const emeraldDeep = Color(0xFF065F46);
+  static const emeraldDarkest = Color(0xFF04382A);
+  static const sage = Color(0xFF84A98C);
+  static const mint = Color(0xFFDFF2E4);
+  static const ivory = Color(0xFFFAF9F4);
+  static const darkBg = Color(0xFF0B1F1A);
+  static const darkCard = Color(0xFF12312A);
+  static const heroGradient = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFF10B981), Color(0xFF065F46)],
+  );
 }
 
 ThemeData buildTheme(Brightness brightness) {
@@ -30,7 +49,7 @@ ThemeData buildTheme(Brightness brightness) {
   final scheme = ColorScheme.fromSeed(
     seedColor: JColors.ai,
     brightness: brightness,
-    primary: dark ? const Color(0xFF9DB8D9) : JColors.ai,
+    primary: dark ? const Color(0xFF34D399) : JColors.ai,
     secondary: JColors.shu,
     surface: dark ? JColors.sumiCard : JColors.washiCard,
   );
@@ -68,7 +87,7 @@ ThemeData buildTheme(Brightness brightness) {
       color: dark ? JColors.sumiCard : JColors.washiCard,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         side: BorderSide(color: dark ? JColors.nightLine : JColors.paperLine),
       ),
       margin: EdgeInsets.zero,
@@ -86,10 +105,10 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: dark ? JColors.aiSoft : JColors.ai,
+        backgroundColor: const Color(0xFF0E9F6E),
         foregroundColor: Colors.white,
         minimumSize: const Size(0, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         textStyle: const TextStyle(
           fontFamily: 'Tajawal',
           fontWeight: FontWeight.w700,
@@ -102,7 +121,7 @@ ThemeData buildTheme(Brightness brightness) {
         foregroundColor: textColor,
         minimumSize: const Size(0, 52),
         side: BorderSide(color: dark ? JColors.nightLine : JColors.paperLine),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         textStyle: const TextStyle(
           fontFamily: 'Tajawal',
           fontWeight: FontWeight.w700,
@@ -112,27 +131,27 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? const Color(0xFF2A251D) : const Color(0xFFF3EEE3),
+      fillColor: dark ? const Color(0xFF16382F) : const Color(0xFFF1F5EE),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide(
           color: dark ? JColors.nightLine : JColors.paperLine,
         ),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide(
           color: dark ? JColors.nightLine : JColors.paperLine,
         ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         borderSide: const BorderSide(color: JColors.ai, width: 1.6),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: dark ? JColors.sumiCard : JColors.washiCard,
-      indicatorColor: JColors.shu.withValues(alpha: 0.14),
+      indicatorColor: JColors.shu.withValues(alpha: 0.16),
       labelTextStyle: WidgetStateProperty.all(
         const TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700),
       ),
@@ -426,7 +445,7 @@ class WashiCard extends StatelessWidget {
       padding: padding ?? const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: dark ? JColors.sumiCard : JColors.washiCard,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: dark ? JColors.nightLine : JColors.paperLine),
         boxShadow: [
           BoxShadow(

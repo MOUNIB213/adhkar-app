@@ -5,6 +5,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
 import '../adhkar_data.dart';
@@ -61,12 +62,14 @@ class _HomeScreenState extends State<HomeScreen> {
       wilaya: wilaya,
       method: app.method,
       asrFactor: app.asrFactor,
+      offsetsMinutes: app.prayerOffsets,
     );
     final next = nextPrayerEvent(
       now: _now,
       wilaya: wilaya,
       method: app.method,
       asrFactor: app.asrFactor,
+      offsetsMinutes: app.prayerOffsets,
     );
     final session = app.session;
 
@@ -75,104 +78,141 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Row(
           children: [
-            const HankoSeal(size: 46),
+            Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                gradient: MColors.heroGradient,
+                borderRadius: BorderRadius.all(Radius.circular(16)),
+              ),
+              child: const Icon(Icons.mosque, color: Colors.white, size: 28),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    session == null
-                        ? 'أهلًا بك'
-                        : 'أهلًا، ${session.displayName}',
-                    style: Theme.of(context).textTheme.titleLarge,
+                  const Text(
+                    'Adhkar & Mawaqit',
+                    style: TextStyle(
+                      fontFamily: 'Tajawal',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 21,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    hijriString(_now),
+                    session == null
+                        ? 'أذكار ومواقيت الصلاة'
+                        : 'أهلًا، ${session.displayName}',
                     style: Theme.of(context).textTheme.bodySmall,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
-            const VerticalJapanese(),
+            Flexible(
+              child: Chip(
+                avatar: const Icon(Icons.place, size: 16),
+                label: Text(
+                  wilaya.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _DateCard(
+                icon: Icons.calendar_month,
+                title: hijriString(_now),
+                subtitle: 'التاريخ الهجري',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _DateCard(
+                icon: Icons.today,
+                title:
+                    '${arabicWeekdays[_now.weekday - 1]} ${_now.day}/${_now.month}/${_now.year}',
+                subtitle: 'التاريخ الميلادي',
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 18),
-        // الصلاة القادمة داخل إنسو
-        WashiCard(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+        // بطاقة الصلاة القادمة بتدرج أخضر كما الصورة المرجعية
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 18),
+          decoration: BoxDecoration(
+            gradient: MColors.heroGradient,
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: [
+              BoxShadow(
+                color: MColors.emeraldDeep.withValues(alpha: 0.35),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
           child: Column(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const FluentIcon('assets/icons/pin.png', size: 22),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      '${wilaya.name} • ${methodByKey(app.method).name}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
+              Text(
+                '${wilaya.name} • ${methodByKey(app.method).name}',
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
               ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: 190,
-                height: 190,
-                child: Stack(
-                  alignment: Alignment.center,
+              const SizedBox(height: 6),
+              Text(
+                next.info.isPrayer
+                    ? 'الصلاة القادمة: ${next.info.name}'
+                    : 'القادم: ${next.info.name}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'Tajawal',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 24,
+                ),
+              ),
+              Text(
+                next.timeText,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'Tajawal',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 40,
+                  height: 1.15,
+                ),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CustomPaint(
-                      size: const Size(190, 190),
-                      painter: EnsoPainter(
-                        color: dark ? JColors.nightText : JColors.ai,
-                      ),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          FluentIcon(next.info.icon, size: 38),
-                          const SizedBox(height: 4),
-                          Text(
-                            next.info.isPrayer
-                                ? 'الصلاة القادمة: ${next.info.name}'
-                                : 'القادم: ${next.info.name}',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          Text(
-                            next.timeText,
-                            style: const TextStyle(
-                              fontFamily: 'Tajawal',
-                              fontWeight: FontWeight.w800,
-                              fontSize: 30,
-                              height: 1.1,
-                            ),
-                          ),
-                          Text(
-                            'بعد ${_countdown(next.at.difference(_now))}',
-                            style: const TextStyle(
-                              color: JColors.gold,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ],
+                    const Icon(Icons.schedule, color: Colors.white70, size: 18),
+                    const SizedBox(width: 6),
+                    Text(
+                      'بعد ${_countdown(next.at.difference(_now))}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
-              _DailyDhikrQuote(dhikr: dailyDhikrFor(_now)),
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        _DailyDhikrQuote(dhikr: dailyDhikrFor(_now)),
         const SizedBox(height: 14),
         Text('مواقيت اليوم', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
@@ -194,6 +234,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 16),
         _StreakCard(app: app),
+        const SizedBox(height: 12),
+        _ResumeReadingCard(app: app, onOpen: () => widget.onOpenTab(2)),
         const SizedBox(height: 20),
         Text('اختصارات', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 10),
@@ -324,6 +366,20 @@ class _DailyDhikrQuote extends StatelessWidget {
             dhikr.source,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
+          ),
+          TextButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(
+                ClipboardData(text: '${dhikr.text}\n— ${dhikr.source}'),
+              );
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('نُسخ ذكر اليوم للمشاركة')),
+                );
+              }
+            },
+            icon: const Icon(Icons.copy, size: 16),
+            label: const Text('نسخ / مشاركة'),
           ),
         ],
       ),
@@ -582,12 +638,14 @@ class PrayerScreen extends StatelessWidget {
       wilaya: app.wilaya,
       method: app.method,
       asrFactor: app.asrFactor,
+      offsetsMinutes: app.prayerOffsets,
     );
     final next = nextPrayerEvent(
       now: now,
       wilaya: app.wilaya,
       method: app.method,
       asrFactor: app.asrFactor,
+      offsetsMinutes: app.prayerOffsets,
     );
 
     return ListView(
@@ -701,6 +759,84 @@ class PrayerScreen extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
+    );
+  }
+}
+
+class _DateCard extends StatelessWidget {
+  const _DateCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  @override
+  Widget build(BuildContext context) {
+    return WashiCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        children: [
+          Icon(icon, color: MColors.emerald, size: 22),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+                Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// استكمال قراءة القرآن من آخر موضع محفوظ.
+class _ResumeReadingCard extends StatelessWidget {
+  const _ResumeReadingCard({required this.app, required this.onOpen});
+  final AppController app;
+  final VoidCallback onOpen;
+  @override
+  Widget build(BuildContext context) {
+    final mark = app.bookmark;
+    return WashiCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          const FluentIcon('assets/icons/book.png', size: 40),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'استكمال القراءة',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text(
+                  mark == null
+                      ? 'ابدأ قراءة المصحف وسنحفظ موضعك'
+                      : 'آخر موضع: سورة ${mark.surah} • الآية ${mark.ayah}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          FilledButton(onPressed: onOpen, child: const Text('فتح')),
+        ],
+      ),
     );
   }
 }

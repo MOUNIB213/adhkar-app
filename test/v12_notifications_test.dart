@@ -165,6 +165,8 @@ void main() {
         'prayerName': 'المغرب',
         'timeText': '17:45',
         'wilayaName': 'الجزائر العاصمة',
+        'timesLine': '',
+        'hijriLine': '',
       });
     });
 

@@ -13,9 +13,9 @@
         android:id="@+id/widget_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="أذكار ومواقيت • الصلاة القادمة"
+        android:text="Adhkar &amp; Mawaqit • الصلاة القادمة"
         android:textAlignment="viewStart"
-        android:textColor="#C9A24B"
+        android:textColor="#6EE7B7"
         android:textSize="13sp" />
 
     <LinearLayout
@@ -32,7 +32,7 @@
             android:layout_height="wrap_content"
             android:text="الصلاة القادمة"
             android:textAlignment="viewStart"
-            android:textColor="#F2EDE3"
+            android:textColor="#EDF5EF"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -43,7 +43,7 @@
             android:layout_marginStart="12dp"
             android:text="--:--"
             android:textAlignment="viewStart"
-            android:textColor="#F2EDE3"
+            android:textColor="#EDF5EF"
             android:textSize="22sp" />
     </LinearLayout>
 
@@ -54,6 +54,25 @@
         android:layout_marginTop="4dp"
         android:text="افتح التطبيق لتحديث المواقيت"
         android:textAlignment="viewStart"
-        android:textColor="#B8AE9D"
+        android:textColor="#9DB8AC"
         android:textSize="13sp" />
+    <TextView
+        android:id="@+id/widget_times"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text=""
+        android:textAlignment="viewStart"
+        android:textColor="#CDEBDB"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/widget_hijri"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text=""
+        android:textAlignment="viewStart"
+        android:textColor="#9DB8AC"
+        android:textSize="12sp" />
 </LinearLayout>

@@ -2,6 +2,9 @@
 /// بأيقونات Fluent 3D وروابط url_launcher.
 library;
 
+import 'dart:convert';
+
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -195,6 +198,10 @@ class SettingsScreen extends StatelessWidget {
         const SizedBox(height: 14),
         // التذكيرات (تنبيهات محلية v1.2.0)
         _ReminderCard(app: app),
+        const SizedBox(height: 14),
+        _V2PrayerCard(app: app),
+        const SizedBox(height: 14),
+        _V2DataCard(app: app),
         const SizedBox(height: 14),
         // التحديثات
         WashiCard(
@@ -670,6 +677,243 @@ class _Faq extends StatelessWidget {
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [Text(answer)],
         ),
+      ),
+    );
+  }
+}
+
+/// v2: تعديل دقائق كل صلاة، تنبيه لكل صلاة، مدن محفوظة/سفر.
+class _V2PrayerCard extends StatelessWidget {
+  const _V2PrayerCard({required this.app});
+  final AppController app;
+
+  Future<void> _reschedule() =>
+      PrayerNotificationService.instance.applySettings(app);
+
+  @override
+  Widget build(BuildContext context) {
+    final offsets = app.prayerOffsets;
+    final disabled = app.disabledPrayerNotify;
+    return WashiCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'تخصيص المواقيت والتنبيهات',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(
+            'عدّل دقائق كل صلاة (±) أو أوقف تنبيه صلاة بعينها',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          for (final p in prayers.where((e) => e.isPrayer))
+            Row(
+              children: [
+                Expanded(child: Text(p.name)),
+                IconButton(
+                  icon: const Icon(Icons.remove_circle_outline),
+                  onPressed: () async {
+                    await app.setPrayerOffset(p.key, (offsets[p.key] ?? 0) - 1);
+                    await _reschedule();
+                  },
+                ),
+                SizedBox(
+                  width: 52,
+                  child: Text(
+                    '${(offsets[p.key] ?? 0) >= 0 ? '+' : ''}${offsets[p.key] ?? 0} د',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add_circle_outline),
+                  onPressed: () async {
+                    await app.setPrayerOffset(p.key, (offsets[p.key] ?? 0) + 1);
+                    await _reschedule();
+                  },
+                ),
+                Switch(
+                  value: !disabled.contains(p.key),
+                  onChanged: (v) async {
+                    await app.setPrayerNotifyEnabled(p.key, v);
+                    await _reschedule();
+                  },
+                ),
+              ],
+            ),
+          const Divider(height: 24),
+          Text(
+            'مدن محفوظة — وضع السفر',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(
+            'احفظ ولايات تزورها وبدّل بينها بنقرة',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final code in app.savedCities)
+                InputChip(
+                  label: Text(wilayaByCode(code).name),
+                  selected: app.wilaya.code == code,
+                  onPressed: () async {
+                    await app.setWilaya(code);
+                    await _reschedule();
+                  },
+                  onDeleted: () => app.toggleSavedCity(code),
+                ),
+              ActionChip(
+                avatar: const Icon(Icons.add, size: 18),
+                label: Text('حفظ ${app.wilaya.name}'),
+                onPressed: () => app.toggleSavedCity(app.wilaya.code),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// v2: تصدير/استعادة/حذف البيانات محلياً (JSON عبر الحافظة).
+class _V2DataCard extends StatelessWidget {
+  const _V2DataCard({required this.app});
+  final AppController app;
+
+  Map<String, Object?> _exportMap() {
+    final out = <String, Object?>{};
+    for (final key in app.prefs.getKeys()) {
+      if (!key.startsWith('adhkar:')) continue;
+      if (key == 'adhkar:session') continue;
+      out[key] = app.prefs.get(key);
+    }
+    return {'app': 'adhkar-mawaqit', 'version': 2, 'data': out};
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return WashiCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'بياناتي والخصوصية',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(
+            'اللغة: العربية (الإنجليزية مرحلة قادمة) • لا إعلانات ولا تتبّع، '
+            'وبياناتك على جهازك ومزامنتك اختيارية',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                icon: const Icon(Icons.upload),
+                label: const Text('تصدير بياناتي'),
+                onPressed: () async {
+                  await Clipboard.setData(
+                    ClipboardData(text: jsonEncode(_exportMap())),
+                  );
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('نُسخ JSON بياناتك إلى الحافظة'),
+                      ),
+                    );
+                  }
+                },
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.download),
+                label: const Text('استعادة من الحافظة'),
+                onPressed: () async {
+                  final data = await Clipboard.getData('text/plain');
+                  try {
+                    final decoded =
+                        jsonDecode(data?.text ?? '') as Map<String, dynamic>;
+                    final map = decoded['data'] as Map<String, dynamic>;
+                    for (final e in map.entries) {
+                      if (!e.key.startsWith('adhkar:') ||
+                          e.key == 'adhkar:session') {
+                        continue;
+                      }
+                      final v = e.value;
+                      if (v is bool) await app.prefs.setBool(e.key, v);
+                      if (v is int) await app.prefs.setInt(e.key, v);
+                      if (v is double) await app.prefs.setDouble(e.key, v);
+                      if (v is String) await app.prefs.setString(e.key, v);
+                      if (v is List) {
+                        await app.prefs.setStringList(
+                          e.key,
+                          v.map((x) => '$x').toList(),
+                        );
+                      }
+                    }
+                    await PrayerNotificationService.instance.applySettings(app);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('تمت الاستعادة ✅')),
+                      );
+                    }
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('لا JSON صالح في الحافظة'),
+                        ),
+                      );
+                    }
+                  }
+                },
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('حذف بياناتي المحلية'),
+                onPressed: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: const Text('حذف البيانات المحلية؟'),
+                      content: const Text(
+                        'سيُحذف التقدم والإعدادات من هذا الجهاز. '
+                        'بيانات الحساب السحابية لا تُمسّ هنا.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('إلغاء'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('حذف'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (ok != true) return;
+                  for (final key in app.prefs.getKeys().toList()) {
+                    if (key.startsWith('adhkar:') && key != 'adhkar:session') {
+                      await app.prefs.remove(key);
+                    }
+                  }
+                  await PrayerNotificationService.instance.applySettings(app);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('حُذفت البيانات المحلية')),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

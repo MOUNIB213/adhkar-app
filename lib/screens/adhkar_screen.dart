@@ -1,13 +1,53 @@
-/// الأذكار: الصباح/المساء/بعد الصلاة/النوم/الاستيقاظ بعدّادات لمس
-/// وتقدّم يومي محفوظ محليًا (يُصفَّر كل يوم)، والمسبحة 33/33/33.
+/// الأذكار (v2.0.0 — هوية زمردية): شرائح أقسام، بطاقة تقدّم يومي،
+/// بطاقة ذكر كبيرة بعدّاد وزر «زيادة العداد +»، انتقال تلقائي اختياري،
+/// مفضلة، نسخ/مشاركة، حجم خط، وضع تركيز، وبطاقة سلسلة الاستمرار.
+/// التقدّم اليومي بنفس مفاتيح app_state القائمة؛ المفاتيح الجديدة
+/// كلها بصيغة 'adhkar:v2:...'. والمسبحة 33/33/33 بنفس منطقها.
 library;
+
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../adhkar_data.dart';
+import '../adhkar_extra_data.dart';
 import '../app_state.dart';
-import '../theme.dart';
+import '../theme.dart' show FluentIcon;
+
+/// ألوان الهوية الزمردية (v2) — صريحة للبطاقات البارزة، وباقي
+/// الأسطح من colorScheme كي تتبع ثيم المنسّق.
+abstract final class _Emerald {
+  static const primary = Color(0xFF0E9F6E);
+  static const bright = Color(0xFF10B981);
+  static const deep = Color(0xFF065F46);
+  static const ivory = Color(0xFFFAF9F4);
+  static const night = Color(0xFF0B1F1A);
+  static const gradient = LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [bright, deep],
+  );
+}
+
+const String _kFavorites = 'adhkar:v2:favorites';
+const String _kAutoAdvance = 'adhkar:v2:autoAdvance';
+const String _kFontSize = 'adhkar:v2:adhkarFontSize';
+const String _favoritesKey = '__favorites__';
+
+String _favId(String sectionKey, int index) => '$sectionKey:$index';
+
+Set<String> _readFavorites(AppController app) =>
+    (app.prefs.getStringList(_kFavorites) ?? const <String>[]).toSet();
+
+Future<void> _toggleFavorite(AppController app, String id) async {
+  final favs = _readFavorites(app);
+  favs.contains(id) ? favs.remove(id) : favs.add(id);
+  await app.prefs.setStringList(_kFavorites, favs.toList()..sort());
+}
+
+/// مرجع ذكر: قسم + موضعه فيه (يخدم قائمة المفضلة العابرة للأقسام).
+typedef _Ref = ({AdhkarSection section, int index});
 
 class AdhkarScreen extends StatefulWidget {
   const AdhkarScreen({super.key, this.initialSectionKey});
@@ -21,6 +61,8 @@ class AdhkarScreen extends StatefulWidget {
 
 class _AdhkarScreenState extends State<AdhkarScreen> {
   late String _sectionKey = widget.initialSectionKey ?? _defaultSection();
+  int? _current; // موضع الذكر الحالي داخل القائمة المعروضة
+  final Map<String, GlobalKey> _cardKeys = {};
 
   @override
   void didUpdateWidget(AdhkarScreen oldWidget) {
@@ -28,6 +70,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     final key = widget.initialSectionKey;
     if (key != null && key != oldWidget.initialSectionKey) {
       _sectionKey = key;
+      _current = null;
     }
   }
 
@@ -39,12 +82,104 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     return 'afterPrayer';
   }
 
+  bool get _showFavorites => _sectionKey == _favoritesKey;
+
+  List<_Ref> _refs(AppController app) {
+    if (!_showFavorites) {
+      final section = adhkarSectionByKey(_sectionKey);
+      return [
+        for (var i = 0; i < section.items.length; i++)
+          (section: section, index: i),
+      ];
+    }
+    final favs = _readFavorites(app);
+    return [
+      for (final section in allAdhkarSections)
+        for (var i = 0; i < section.items.length; i++)
+          if (favs.contains(_favId(section.key, i)))
+            (section: section, index: i),
+    ];
+  }
+
+  int _remainingOf(AppController app, _Ref ref) =>
+      app.remainingFor(ref.section)[ref.index];
+
+  /// عدّ مرة واحدة لذكر، مع الانتقال التلقائي عند إكماله إن فُعّل.
+  void _count(AppController app, List<_Ref> refs, int pos) {
+    final ref = refs[pos];
+    final remaining = app.remainingFor(ref.section);
+    if (remaining[ref.index] <= 0) return;
+    HapticFeedback.lightImpact();
+    final next = [...remaining];
+    next[ref.index] = next[ref.index] - 1;
+    app.saveRemaining(ref.section, next);
+    final autoAdvance = app.prefs.getBool(_kAutoAdvance) ?? true;
+    if (next[ref.index] == 0) {
+      if (next.every((v) => v == 0)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('أكملت ${ref.section.title} كاملة، تقبّل الله منك'),
+          ),
+        );
+      }
+      if (autoAdvance) {
+        final nextPos = _nextIncomplete(app, refs, pos, next, ref);
+        if (nextPos != null) {
+          setState(() => _current = nextPos);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final ctx =
+                _cardKeys[_favId(
+                      refs[nextPos].section.key,
+                      refs[nextPos].index,
+                    )]
+                    ?.currentContext;
+            if (ctx != null && mounted) {
+              Scrollable.ensureVisible(
+                ctx,
+                alignment: 0.25,
+                duration: const Duration(milliseconds: 400),
+              );
+            }
+          });
+        }
+      }
+    }
+  }
+
+  int? _nextIncomplete(
+    AppController app,
+    List<_Ref> refs,
+    int from,
+    List<int> justSaved,
+    _Ref justCounted,
+  ) {
+    for (var step = 1; step <= refs.length; step++) {
+      final pos = (from + step) % refs.length;
+      final ref = refs[pos];
+      final remaining = ref.section.key == justCounted.section.key
+          ? justSaved[ref.index]
+          : _remainingOf(app, ref);
+      if (remaining > 0) return pos;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final section = adhkarSectionByKey(_sectionKey);
-    final remaining = app.remainingFor(section);
-    final progress = app.sectionProgress(section);
+    final refs = _refs(app);
+    final favorites = _readFavorites(app);
+    final fontSize = (app.prefs.getDouble(_kFontSize) ?? 21)
+        .clamp(17, 32)
+        .toDouble();
+    final autoAdvance = app.prefs.getBool(_kAutoAdvance) ?? true;
+
+    // الذكر الحالي: المختار يدويًا، وإلا أول غير مكتمل.
+    var current = _current;
+    if (current == null || current >= refs.length) {
+      current = refs.indexWhere((r) => _remainingOf(app, r) > 0);
+      if (current < 0) current = refs.isEmpty ? null : 0;
+    }
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
@@ -54,201 +189,868 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             const FluentIcon('assets/icons/sunrise.png', size: 44),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                'الأذكار',
-                style: Theme.of(context).textTheme.titleLarge,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'الأذكار',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  Text(
+                    'حصّن يومك بذكر الله',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
               ),
             ),
-            const HankoSeal(size: 38),
+            IconButton(
+              tooltip: 'تصغير الخط',
+              icon: const Icon(Icons.text_decrease),
+              onPressed: () => app.prefs
+                  .setDouble(
+                    _kFontSize,
+                    (fontSize - 1).clamp(17, 32).toDouble(),
+                  )
+                  .then((_) => setState(() {})),
+            ),
+            IconButton(
+              tooltip: 'تكبير الخط',
+              icon: const Icon(Icons.text_increase),
+              onPressed: () => app.prefs
+                  .setDouble(
+                    _kFontSize,
+                    (fontSize + 1).clamp(17, 32).toDouble(),
+                  )
+                  .then((_) => setState(() {})),
+            ),
           ],
         ),
+        const SizedBox(height: 14),
+        _DailyProgressCard(app: app),
+        const SizedBox(height: 12),
+        _StreakCard(app: app),
         const SizedBox(height: 14),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final s in adhkarSections) ...[
-                ChoiceChip(
-                  avatar: FluentIcon(s.icon, size: 22),
-                  label: Text(s.title.replaceFirst('أذكار ', '')),
+              for (final s in allAdhkarSections) ...[
+                _SectionChip(
+                  icon: s.icon,
+                  label: s.title.replaceFirst('أذكار ', ''),
                   selected: s.key == _sectionKey,
-                  onSelected: (_) => setState(() => _sectionKey = s.key),
+                  onTap: () => setState(() {
+                    _sectionKey = s.key;
+                    _current = null;
+                  }),
                 ),
                 const SizedBox(width: 8),
               ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-        WashiCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  FluentIcon(section.icon, size: 42),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          section.title,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(
-                          section.subtitle,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    '${(progress * 100).round()}٪',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  IconButton(
-                    tooltip: 'إعادة تعيين اليوم',
-                    icon: const Icon(Icons.refresh),
-                    onPressed: () => app.resetSection(section),
-                  ),
-                ],
+              _SectionChip(
+                icon: 'assets/icons/heart.png',
+                label: 'المفضلة',
+                selected: _showFavorites,
+                onTap: () => setState(() {
+                  _sectionKey = _favoritesKey;
+                  _current = null;
+                }),
               ),
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 8,
-                  color: JColors.shu,
-                ),
-              ),
-              if (progress >= 1) ...[
-                const SizedBox(height: 10),
-                const Row(
-                  children: [
-                    FluentIcon('assets/icons/check.png', size: 26),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text('أكملت هذا القسم اليوم، تقبّل الله منك'),
-                    ),
-                  ],
-                ),
-              ],
             ],
           ),
         ),
         const SizedBox(height: 12),
-        for (var i = 0; i < section.items.length; i++) ...[
-          _DhikrCard(
-            item: section.items[i],
-            remaining: remaining[i],
-            onTap: () {
-              if (remaining[i] <= 0) return;
-              HapticFeedback.lightImpact();
-              final next = [...remaining];
-              next[i] = next[i] - 1;
-              app.saveRemaining(section, next);
-              if (next.every((v) => v == 0)) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'أكملت ${section.title} كاملة، تقبّل الله منك',
-                    ),
-                  ),
-                );
-              }
-            },
-          ),
-          const SizedBox(height: 10),
+        _SectionHeader(
+          app: app,
+          showFavorites: _showFavorites,
+          refs: refs,
+          autoAdvance: autoAdvance,
+          onAutoAdvance: (v) =>
+              app.prefs.setBool(_kAutoAdvance, v).then((_) => setState(() {})),
+        ),
+        const SizedBox(height: 12),
+        if (refs.isEmpty)
+          const _Card(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 18),
+              child: Text(
+                'لا أذكار مفضلة بعد — المس القلب على أي ذكر لإضافته هنا',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          )
+        else ...[
+          if (current != null)
+            _BigDhikrCard(
+              ref: refs[current],
+              remaining: _remainingOf(app, refs[current]),
+              fontSize: fontSize,
+              isFavorite: favorites.contains(
+                _favId(refs[current].section.key, refs[current].index),
+              ),
+              onCount: () => _count(app, refs, current!),
+              onToggleFavorite: () => _toggleFavorite(
+                app,
+                _favId(refs[current!].section.key, refs[current].index),
+              ).then((_) => setState(() {})),
+              onFocus: () => _openFocus(app, refs, current!),
+            ),
+          const SizedBox(height: 14),
+          for (var pos = 0; pos < refs.length; pos++) ...[
+            _DhikrCard(
+              key: _cardKeys.putIfAbsent(
+                _favId(refs[pos].section.key, refs[pos].index),
+                GlobalKey.new,
+              ),
+              ref: refs[pos],
+              remaining: _remainingOf(app, refs[pos]),
+              fontSize: fontSize,
+              isCurrent: pos == current,
+              isFavorite: favorites.contains(
+                _favId(refs[pos].section.key, refs[pos].index),
+              ),
+              showSection: _showFavorites,
+              onTap: () {
+                setState(() => _current = pos);
+                _count(app, refs, pos);
+              },
+              onSelect: () => setState(() => _current = pos),
+              onToggleFavorite: () => _toggleFavorite(
+                app,
+                _favId(refs[pos].section.key, refs[pos].index),
+              ).then((_) => setState(() {})),
+              onFocus: () => _openFocus(app, refs, pos),
+            ),
+            const SizedBox(height: 10),
+          ],
         ],
       ],
     );
   }
+
+  void _openFocus(AppController app, List<_Ref> refs, int pos) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => _FocusScreen(refs: refs, initialPos: pos),
+      ),
+    );
+  }
 }
 
-class _DhikrCard extends StatelessWidget {
-  const _DhikrCard({
-    required this.item,
-    required this.remaining,
+/// بطاقة بيضاء/داكنة بحواف 22 وظل خفيف (هوية v2).
+class _Card extends StatelessWidget {
+  const _Card({required this.child, this.padding});
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: padding ?? const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: dark ? scheme.surfaceContainer : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .5)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.25 : 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Material(type: MaterialType.transparency, child: child),
+    );
+  }
+}
+
+/// تقدّم اليوم الكلي عبر كل الأقسام، بتدرّج أخضر بارز.
+class _DailyProgressCard extends StatelessWidget {
+  const _DailyProgressCard({required this.app});
+  final AppController app;
+
+  @override
+  Widget build(BuildContext context) {
+    var done = 0;
+    var total = 0;
+    for (final section in allAdhkarSections) {
+      total += section.totalCount;
+      done +=
+          section.totalCount -
+          app.remainingFor(section).fold(0, (a, b) => a + b);
+    }
+    final progress = total == 0 ? 0.0 : done / total;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: _Emerald.gradient,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: _Emerald.deep.withValues(alpha: 0.35),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const FluentIcon('assets/icons/sparkles.png', size: 38),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'تقدّمك اليوم',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+              Text(
+                '${(progress * 100).round()}٪',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 22,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 10,
+              backgroundColor: Colors.white.withValues(alpha: 0.3),
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            progress >= 1
+                ? 'أكملت كل أذكار اليوم، تقبّل الله منك'
+                : 'أنجزت $done من $total تكرارًا في كل الأقسام',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.92)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// سلسلة الاستمرار: أيام متتالية اكتمل فيها الصباح والمساء.
+class _StreakCard extends StatelessWidget {
+  const _StreakCard({required this.app});
+  final AppController app;
+
+  @override
+  Widget build(BuildContext context) {
+    final streak = app.streakCount;
+    final week = app.last7Days;
+    const dayNames = [
+      'الاثنين',
+      'الثلاثاء',
+      'الأربعاء',
+      'الخميس',
+      'الجمعة',
+      'السبت',
+      'الأحد',
+    ]; // weekday: الاثنين=1 .. الأحد=7
+    final today = DateTime.now();
+    return _Card(
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: _Emerald.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.local_fire_department,
+              color: _Emerald.primary,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  streak == 0
+                      ? 'ابدأ سلسلة الاستمرار اليوم'
+                      : 'سلسلة الاستمرار: $streak ${streak == 1 ? 'يوم' : 'أيام'}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text(
+                  app.todayComplete
+                      ? 'اكتمل صباحك ومساؤك اليوم'
+                      : 'أكمل أذكار الصباح والمساء لتمديد السلسلة',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Row(
+            children: [
+              for (var i = 0; i < week.length; i++) ...[
+                Tooltip(
+                  message:
+                      dayNames[today.subtract(Duration(days: 6 - i)).weekday -
+                          1],
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: week[i]
+                          ? _Emerald.primary
+                          : Theme.of(context).colorScheme.outlineVariant
+                                .withValues(alpha: 0.6),
+                    ),
+                    child: week[i]
+                        ? const Icon(Icons.check, size: 11, color: Colors.white)
+                        : null,
+                  ),
+                ),
+                if (i < week.length - 1) const SizedBox(width: 4),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionChip extends StatelessWidget {
+  const _SectionChip({
+    required this.icon,
+    required this.label,
+    required this.selected,
     required this.onTap,
   });
-  final DhikrItem item;
-  final int remaining;
+  final String icon;
+  final String label;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final done = remaining <= 0;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Opacity(
-      opacity: done ? 0.62 : 1,
-      child: WashiCard(
-        padding: EdgeInsets.zero,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected ? _Emerald.primary : scheme.surfaceContainer,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FluentIcon(icon, size: 24),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : scheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// عنوان القسم + تقدّمه + إعادة تعيين + مفتاح الانتقال التلقائي.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.app,
+    required this.showFavorites,
+    required this.refs,
+    required this.autoAdvance,
+    required this.onAutoAdvance,
+  });
+  final AppController app;
+  final bool showFavorites;
+  final List<_Ref> refs;
+  final bool autoAdvance;
+  final ValueChanged<bool> onAutoAdvance;
+
+  @override
+  Widget build(BuildContext context) {
+    final section = showFavorites ? null : refs.firstOrNull?.section;
+    final progress = section == null ? null : app.sectionProgress(section);
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              FluentIcon(
+                showFavorites
+                    ? 'assets/icons/heart.png'
+                    : (section?.icon ?? 'assets/icons/sunrise.png'),
+                size: 40,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        item.title,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
+                    Text(
+                      showFavorites ? 'الأذكار المفضلة' : section!.title,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: done
-                            ? JColors.shu
-                            : (dark
-                                  ? JColors.ai.withValues(alpha: 0.5)
-                                  : JColors.ai.withValues(alpha: 0.1)),
-                        border: Border.all(
-                          color: done ? JColors.shu : JColors.ai,
-                          width: 1.6,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: done
-                          ? const Icon(Icons.check, color: Colors.white)
-                          : Text(
-                              '$remaining',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 18,
-                                color: dark ? JColors.nightText : JColors.ai,
-                              ),
-                            ),
+                    Text(
+                      showFavorites
+                          ? '${refs.length} ذكر محفوظ'
+                          : section!.subtitle,
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+              ),
+              if (progress != null)
                 Text(
-                  item.text,
+                  '${(progress * 100).round()}٪',
                   style: const TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: 21,
-                    height: 1.9,
+                    fontWeight: FontWeight.w800,
+                    color: _Emerald.primary,
+                    fontSize: 17,
                   ),
                 ),
-                if (item.note.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(item.note, style: Theme.of(context).textTheme.bodySmall),
-                ],
-                const SizedBox(height: 4),
-                Text(
-                  done ? 'تم ✓' : 'المجموع ${item.count} — المس البطاقة للعدّ',
-                  style: Theme.of(context).textTheme.bodySmall,
+              if (section != null)
+                IconButton(
+                  tooltip: 'إعادة تعيين اليوم',
+                  icon: const Icon(Icons.refresh),
+                  onPressed: () => app.resetSection(section),
                 ),
-              ],
+            ],
+          ),
+          if (progress != null) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 8,
+                color: _Emerald.primary,
+                backgroundColor: _Emerald.primary.withValues(alpha: 0.15),
+              ),
+            ),
+            if (progress >= 1) ...[
+              const SizedBox(height: 10),
+              const Row(
+                children: [
+                  FluentIcon('assets/icons/check.png', size: 26),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text('أكملت هذا القسم اليوم، تقبّل الله منك'),
+                  ),
+                ],
+              ),
+            ],
+          ],
+          const Divider(height: 22),
+          Row(
+            children: [
+              const Icon(Icons.skip_next, color: _Emerald.primary),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('انتقال تلقائي للذكر التالي')),
+              Switch(
+                value: autoAdvance,
+                activeThumbColor: _Emerald.primary,
+                onChanged: onAutoAdvance,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _copyDhikr(BuildContext context, _Ref ref) async {
+  final item = ref.section.items[ref.index];
+  await Clipboard.setData(
+    ClipboardData(text: '${item.text}\n— ${item.title} (${ref.section.title})'),
+  );
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('نُسخ الذكر — الصقه أينما تريد مشاركته')),
+    );
+  }
+}
+
+/// بطاقة الذكر الحالي الكبيرة: عدّاد دائري وزر زيادة أخضر ممتلئ.
+class _BigDhikrCard extends StatelessWidget {
+  const _BigDhikrCard({
+    required this.ref,
+    required this.remaining,
+    required this.fontSize,
+    required this.isFavorite,
+    required this.onCount,
+    required this.onToggleFavorite,
+    required this.onFocus,
+  });
+  final _Ref ref;
+  final int remaining;
+  final double fontSize;
+  final bool isFavorite;
+  final VoidCallback onCount;
+  final VoidCallback onToggleFavorite;
+  final VoidCallback onFocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = ref.section.items[ref.index];
+    final done = remaining <= 0;
+    final doneCount = item.count - remaining;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: _Emerald.gradient,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: _Emerald.deep.withValues(alpha: 0.35),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  item.title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                icon: Icon(
+                  isFavorite ? Icons.favorite : Icons.favorite_border,
+                  color: Colors.white,
+                ),
+                onPressed: onToggleFavorite,
+              ),
+              IconButton(
+                tooltip: 'نسخ / مشاركة',
+                icon: const Icon(Icons.copy, color: Colors.white),
+                onPressed: () => _copyDhikr(context, ref),
+              ),
+              IconButton(
+                tooltip: 'وضع التركيز',
+                icon: const Icon(Icons.fullscreen, color: Colors.white),
+                onPressed: onFocus,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            item.text,
+            style: TextStyle(
+              fontFamily: 'Amiri',
+              fontSize: fontSize + 3,
+              height: 1.9,
+              color: Colors.white,
+            ),
+          ),
+          if (item.note.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              item.note,
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              _CounterRing(done: doneCount, total: item.count, onDark: true),
+              const SizedBox(width: 14),
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: _Emerald.deep,
+                    minimumSize: const Size(0, 56),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    textStyle: const TextStyle(
+                      fontFamily: 'Tajawal',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 17,
+                    ),
+                  ),
+                  onPressed: done ? null : onCount,
+                  icon: Icon(done ? Icons.check : Icons.add),
+                  label: Text(done ? 'اكتمل' : 'زيادة العداد +'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// حلقة تقدّم دائرية فيها المنجز/المجموع.
+class _CounterRing extends StatelessWidget {
+  const _CounterRing({
+    required this.done,
+    required this.total,
+    this.onDark = false,
+    this.size = 74,
+  });
+  final int done;
+  final int total;
+  final bool onDark;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final complete = done >= total;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: Size(size, size),
+            painter: _RingPainter(
+              progress: total == 0 ? 0 : done / total,
+              color: onDark ? Colors.white : _Emerald.primary,
+              track: (onDark ? Colors.white : _Emerald.primary).withValues(
+                alpha: 0.25,
+              ),
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: complete
+                  ? Icon(
+                      Icons.check,
+                      color: onDark ? Colors.white : _Emerald.primary,
+                      size: 30,
+                    )
+                  : Text(
+                      '$done/$total',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                        color: onDark
+                            ? Colors.white
+                            : Theme.of(context).colorScheme.onSurface,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({
+    required this.progress,
+    required this.color,
+    required this.track,
+  });
+  final double progress;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final stroke = size.width * 0.09;
+    final inset = rect.deflate(stroke / 2);
+    canvas.drawArc(
+      inset,
+      0,
+      math.pi * 2,
+      false,
+      Paint()
+        ..color = track
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke,
+    );
+    canvas.drawArc(
+      inset,
+      -math.pi / 2,
+      math.pi * 2 * progress.clamp(0, 1),
+      false,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.progress != progress || old.color != color || old.track != track;
+}
+
+class _DhikrCard extends StatelessWidget {
+  const _DhikrCard({
+    super.key,
+    required this.ref,
+    required this.remaining,
+    required this.fontSize,
+    required this.isCurrent,
+    required this.isFavorite,
+    required this.showSection,
+    required this.onTap,
+    required this.onSelect,
+    required this.onToggleFavorite,
+    required this.onFocus,
+  });
+  final _Ref ref;
+  final int remaining;
+  final double fontSize;
+  final bool isCurrent;
+  final bool isFavorite;
+  final bool showSection;
+  final VoidCallback onTap;
+  final VoidCallback onSelect;
+  final VoidCallback onToggleFavorite;
+  final VoidCallback onFocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = ref.section.items[ref.index];
+    final done = remaining <= 0;
+    final scheme = Theme.of(context).colorScheme;
+    return Opacity(
+      opacity: done ? 0.62 : 1,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: isCurrent
+              ? Border.all(color: _Emerald.primary, width: 1.8)
+              : null,
+        ),
+        child: _Card(
+          padding: EdgeInsets.zero,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: onTap,
+            onLongPress: onSelect,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.title,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            if (showSection)
+                              Text(
+                                ref.section.title,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: isFavorite
+                            ? 'إزالة من المفضلة'
+                            : 'إضافة للمفضلة',
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          isFavorite ? Icons.favorite : Icons.favorite_border,
+                          color: isFavorite
+                              ? _Emerald.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                        onPressed: onToggleFavorite,
+                      ),
+                      IconButton(
+                        tooltip: 'نسخ / مشاركة',
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(Icons.copy, color: scheme.onSurfaceVariant),
+                        onPressed: () => _copyDhikr(context, ref),
+                      ),
+                      IconButton(
+                        tooltip: 'وضع التركيز',
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          Icons.fullscreen,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        onPressed: onFocus,
+                      ),
+                      const SizedBox(width: 4),
+                      _CounterRing(
+                        done: item.count - remaining,
+                        total: item.count,
+                        size: 56,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.text,
+                    style: TextStyle(
+                      fontFamily: 'Amiri',
+                      fontSize: fontSize,
+                      height: 1.9,
+                    ),
+                  ),
+                  if (item.note.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      item.note,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  Text(
+                    done
+                        ? 'تم ✓'
+                        : 'المتبقي $remaining من ${item.count} — المس البطاقة للعدّ، واضغط مطوّلًا لجعله الذكر الحالي',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -257,7 +1059,173 @@ class _DhikrCard extends StatelessWidget {
   }
 }
 
-/// المسبحة الإلكترونية 33/33/33 مع المجاميع والدورات.
+/// وضع التركيز: الذكر وحده بملء الشاشة مع عدّاد كبير وتنقّل.
+class _FocusScreen extends StatefulWidget {
+  const _FocusScreen({required this.refs, required this.initialPos});
+  final List<_Ref> refs;
+  final int initialPos;
+
+  @override
+  State<_FocusScreen> createState() => _FocusScreenState();
+}
+
+class _FocusScreenState extends State<_FocusScreen> {
+  late int _pos = widget.initialPos;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return AnimatedBuilder(
+      animation: app,
+      builder: (context, _) {
+        final ref = widget.refs[_pos];
+        final item = ref.section.items[ref.index];
+        final remaining = app.remainingFor(ref.section)[ref.index];
+        final done = remaining <= 0;
+        final fontSize = (app.prefs.getDouble(_kFontSize) ?? 21)
+            .clamp(17, 32)
+            .toDouble();
+        return Scaffold(
+          backgroundColor: _Emerald.night,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            foregroundColor: Colors.white,
+            title: Text('${ref.section.title} — ${item.title}'),
+            actions: [
+              IconButton(
+                tooltip: 'نسخ / مشاركة',
+                icon: const Icon(Icons.copy),
+                onPressed: () => _copyDhikr(context, ref),
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 24),
+                          Text(
+                            item.text,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Amiri',
+                              fontSize: fontSize + 9,
+                              height: 2,
+                              color: _Emerald.ivory,
+                            ),
+                          ),
+                          if (item.note.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            Text(
+                              item.note,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.75),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  _CounterRing(
+                    done: item.count - remaining,
+                    total: item.count,
+                    onDark: true,
+                    size: 110,
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _Emerald.primary,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 60),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      textStyle: const TextStyle(
+                        fontFamily: 'Tajawal',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                      ),
+                    ),
+                    onPressed: done
+                        ? null
+                        : () {
+                            HapticFeedback.lightImpact();
+                            final next = app.remainingFor(ref.section);
+                            next[ref.index] = next[ref.index] - 1;
+                            app.saveRemaining(ref.section, next);
+                            final autoAdvance =
+                                app.prefs.getBool(_kAutoAdvance) ?? true;
+                            if (next[ref.index] == 0 && autoAdvance) {
+                              // التالي غير المكتمل داخل القائمة نفسها.
+                              for (
+                                var step = 1;
+                                step <= widget.refs.length;
+                                step++
+                              ) {
+                                final p = (_pos + step) % widget.refs.length;
+                                final r = widget.refs[p];
+                                final rem = r.section.key == ref.section.key
+                                    ? next[r.index]
+                                    : app.remainingFor(r.section)[r.index];
+                                if (rem > 0) {
+                                  setState(() => _pos = p);
+                                  break;
+                                }
+                              }
+                            }
+                          },
+                    icon: Icon(done ? Icons.check : Icons.add),
+                    label: Text(done ? 'اكتمل هذا الذكر' : 'زيادة العداد +'),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: _pos > 0
+                            ? () => setState(() => _pos--)
+                            : null,
+                        icon: const Icon(Icons.arrow_forward_ios, size: 16),
+                        label: const Text('السابق'),
+                      ),
+                      Text(
+                        '${_pos + 1} / ${widget.refs.length}',
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: _pos < widget.refs.length - 1
+                            ? () => setState(() => _pos++)
+                            : null,
+                        icon: const Icon(Icons.arrow_back_ios_new, size: 16),
+                        label: const Text('التالي'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// المسبحة الإلكترونية 33/33/33 مع المجاميع والدورات (هوية زمردية).
 class TasbihScreen extends StatelessWidget {
   const TasbihScreen({super.key});
 
@@ -265,7 +1233,6 @@ class TasbihScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final tasbih = app.tasbih;
-    final dark = Theme.of(context).brightness == Brightness.dark;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
@@ -275,9 +1242,18 @@ class TasbihScreen extends StatelessWidget {
             const FluentIcon('assets/icons/tasbih.png', size: 44),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                'المسبحة',
-                style: Theme.of(context).textTheme.titleLarge,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'المسبحة',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  Text(
+                    'سبحان الله، والحمد لله، والله أكبر',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
               ),
             ),
             IconButton(
@@ -294,46 +1270,65 @@ class TasbihScreen extends StatelessWidget {
               HapticFeedback.lightImpact();
               app.saveTasbih(tasbih.tap());
             },
-            child: SizedBox(
-              width: 270,
-              height: 270,
+            child: Container(
+              width: 288,
+              height: 288,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: _Emerald.gradient,
+                boxShadow: [
+                  BoxShadow(
+                    color: _Emerald.deep.withValues(alpha: 0.4),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
                   CustomPaint(
-                    size: const Size(270, 270),
-                    painter: EnsoPainter(
-                      color: dark ? JColors.nightText : JColors.ai,
+                    size: const Size(262, 262),
+                    painter: _RingPainter(
                       progress: tasbih.count / TasbihState.target,
+                      color: Colors.white,
+                      track: Colors.white.withValues(alpha: 0.25),
                     ),
                   ),
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          tasbih.phrase,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontFamily: 'Amiri',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 30,
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            tasbih.phrase,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Amiri',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 32,
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${tasbih.count} / ${TasbihState.target}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 40,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                          Text(
+                            '${tasbih.count} / ${TasbihState.target}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 42,
+                              color: Colors.white,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
                           ),
-                        ),
-                        Text(
-                          'المس للعدّ',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
+                          Text(
+                            'المس للعدّ',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -346,8 +1341,14 @@ class TasbihScreen extends StatelessWidget {
           children: [
             for (var i = 0; i < TasbihState.phrases.length; i++) ...[
               Expanded(
-                child: WashiCard(
+                child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: i == tasbih.phraseIndex
+                        ? _Emerald.primary
+                        : Theme.of(context).colorScheme.surfaceContainer,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                   child: Column(
                     children: [
                       FittedBox(
@@ -362,14 +1363,19 @@ class TasbihScreen extends StatelessWidget {
                                 ? FontWeight.w700
                                 : FontWeight.w400,
                             color: i == tasbih.phraseIndex
-                                ? (dark ? JColors.sakura : JColors.shu)
+                                ? Colors.white
                                 : null,
                           ),
                         ),
                       ),
                       Text(
                         i == tasbih.phraseIndex ? '${tasbih.count}/33' : '33',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: TextStyle(
+                          color: i == tasbih.phraseIndex
+                              ? Colors.white.withValues(alpha: 0.9)
+                              : Theme.of(context).textTheme.bodySmall?.color,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -380,7 +1386,7 @@ class TasbihScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        WashiCard(
+        _Card(
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
@@ -404,7 +1410,11 @@ class TasbihScreen extends StatelessWidget {
         children: [
           Text(
             value,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 24),
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 24,
+              color: _Emerald.primary,
+            ),
           ),
           Text(label, style: Theme.of(context).textTheme.bodySmall),
         ],

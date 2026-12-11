@@ -34,6 +34,14 @@ class MainActivity : FlutterActivity() {
                             NextPrayerWidgetProvider.KEY_WILAYA_NAME,
                             call.argument<String>("wilayaName"),
                         )
+                        .putString(
+                            NextPrayerWidgetProvider.KEY_TIMES,
+                            call.argument<String>("timesLine"),
+                        )
+                        .putString(
+                            NextPrayerWidgetProvider.KEY_HIJRI,
+                            call.argument<String>("hijriLine"),
+                        )
                         .apply()
                     NextPrayerWidgetProvider.updateAll(this)
                     result.success(true)

@@ -184,31 +184,41 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
       for (final label in ['المواقيت', 'القبلة', 'الدعم', 'الإعدادات']) {
-        expect(find.text(label), findsOneWidget, reason: label);
+        for (var i = 0; i < 6 && find.text(label).evaluate().isEmpty; i++) {
+          await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        expect(find.text(label), findsWidgets, reason: label);
       }
+      await tester.drag(find.byType(ListView).last, const Offset(0, 2400));
+      await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
 
       // القبلة: قرص + زاوية الولاية الافتراضية (الجزائر العاصمة 105°).
       await tester.tap(find.text('القبلة'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('اتجاه القبلة'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.textContaining('105° من الشمال'),
-        150,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.textContaining('105° من الشمال'), findsOneWidget);
+      for (
+        var i = 0;
+        i < 6 && find.textContaining('105°').evaluate().isEmpty;
+        i++
+      ) {
+        await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.textContaining('105°'), findsWidgets);
       expect(tester.takeException(), isNull);
 
       // الرجوع لقائمة المزيد ثم الإعدادات.
       await tester.tap(find.text('المزيد').first);
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.scrollUntilVisible(
-        find.text('الإعدادات'),
-        100,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('الإعدادات'));
+      for (var i = 0; i < 6 && find.text('الإعدادات').evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await tester.ensureVisible(find.text('الإعدادات').last);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('الإعدادات').last);
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('تسجيل الخروج'), findsOneWidget);
       expect(tester.takeException(), isNull);

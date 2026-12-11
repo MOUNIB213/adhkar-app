@@ -267,6 +267,7 @@ List<PrayerEvent> prayerEventsForDay({
   required Wilaya wilaya,
   String method = 'MWL',
   int asrFactor = 1,
+  Map<String, int> offsetsMinutes = const {},
 }) {
   final times = computePrayerTimesForDate(
     year: date.year,
@@ -279,7 +280,11 @@ List<PrayerEvent> prayerEventsForDay({
   );
   return [
     for (final p in prayers)
-      PrayerEvent(info: p, date: date, hours: times[p.key]!),
+      PrayerEvent(
+        info: p,
+        date: date,
+        hours: times[p.key]! + (offsetsMinutes[p.key] ?? 0) / 60,
+      ),
   ];
 }
 
@@ -290,6 +295,7 @@ PrayerEvent nextPrayerEvent({
   required Wilaya wilaya,
   String method = 'MWL',
   int asrFactor = 1,
+  Map<String, int> offsetsMinutes = const {},
 }) {
   final today = DateTime(now.year, now.month, now.day);
   for (final offset in [0, 1]) {
@@ -299,6 +305,7 @@ PrayerEvent nextPrayerEvent({
       wilaya: wilaya,
       method: method,
       asrFactor: asrFactor,
+      offsetsMinutes: offsetsMinutes,
     )) {
       if (e.at.isAfter(now)) return e;
     }
@@ -309,6 +316,7 @@ PrayerEvent nextPrayerEvent({
     wilaya: wilaya,
     method: method,
     asrFactor: asrFactor,
+    offsetsMinutes: offsetsMinutes,
   ).first;
 }
 

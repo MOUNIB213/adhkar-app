@@ -35,6 +35,8 @@ class NextPrayerWidgetProvider : AppWidgetProvider() {
         const val KEY_PRAYER_NAME = "prayer_name"
         const val KEY_PRAYER_TIME = "prayer_time"
         const val KEY_WILAYA_NAME = "wilaya_name"
+        const val KEY_TIMES = "times_line"
+        const val KEY_HIJRI = "hijri_line"
 
         /** تحديث كل نسخ الودجت الآن (يستدعيها MainActivity بعد الحفظ). */
         fun updateAll(context: Context) {
@@ -69,6 +71,14 @@ class NextPrayerWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_prayer_name, prayerName)
                 views.setTextViewText(R.id.widget_prayer_time, prayerTime)
                 views.setTextViewText(R.id.widget_wilaya, wilayaName ?: "")
+                views.setTextViewText(
+                    R.id.widget_times,
+                    prefs.getString(KEY_TIMES, "") ?: "",
+                )
+                views.setTextViewText(
+                    R.id.widget_hijri,
+                    prefs.getString(KEY_HIJRI, "") ?: "",
+                )
             }
 
             // النقر يفتح التطبيق.

@@ -317,6 +317,12 @@ void main() {
       for (final label in ['المواقيت', 'الدعم', 'الإعدادات']) {
         await tester.tap(find.text('المزيد').last);
         await tester.pump(const Duration(milliseconds: 300));
+        for (var i = 0; i < 6 && find.text(label).evaluate().isEmpty; i++) {
+          await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        await tester.ensureVisible(find.text(label).last);
+        await tester.pump(const Duration(milliseconds: 300));
         await tester.tap(find.text(label).last);
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull, reason: label);

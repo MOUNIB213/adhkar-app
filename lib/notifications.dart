@@ -76,6 +76,8 @@ List<PlannedNotification> planNotifications({
   required bool atTime,
   required bool before,
   int days = 7,
+  Map<String, int> offsetsMinutes = const {},
+  Set<String> disabledPrayers = const {},
 }) {
   final planned = <PlannedNotification>[];
   final today = DateTime(now.year, now.month, now.day);
@@ -92,10 +94,12 @@ List<PlannedNotification> planNotifications({
       wilaya: wilaya,
       method: method,
       asrFactor: asrFactor,
+      offsetsMinutes: offsetsMinutes,
     );
     for (var i = 0; i < events.length; i++) {
       final event = events[i];
       if (!event.info.isPrayer) continue; // الشروق ليس صلاة.
+      if (disabledPrayers.contains(event.info.key)) continue;
       final baseId = dayNumber * 20 + i * 2;
       if (before && remindBeforeMinutes > 0) {
         final at = event.at.subtract(Duration(minutes: remindBeforeMinutes));
@@ -470,6 +474,8 @@ class PrayerNotificationService {
             remindBeforeMinutes: app.remindBefore,
             atTime: at,
             before: before,
+            offsetsMinutes: app.prayerOffsets,
+            disabledPrayers: app.disabledPrayerNotify,
           ),
         // الكهف/الأذكار بمفاتيحها المستقلة (v1.3.0).
         ...planExtraReminders(
@@ -563,10 +569,23 @@ class PrayerNotificationService {
       method: app.method,
       asrFactor: app.asrFactor,
     );
+    final effectiveNow = now ?? DateTime.now();
+    final events = prayerEventsForDay(
+      date: DateTime(effectiveNow.year, effectiveNow.month, effectiveNow.day),
+      wilaya: app.wilaya,
+      method: app.method,
+      asrFactor: app.asrFactor,
+      offsetsMinutes: app.prayerOffsets,
+    );
     await pushWidgetData(
       prayerName: next.info.name,
       timeText: next.timeText,
       wilayaName: app.wilaya.name,
+      timesLine: events
+          .where((e) => e.info.isPrayer)
+          .map((e) => '${e.info.name} ${e.timeText}')
+          .join('  •  '),
+      hijriLine: hijriString(effectiveNow),
     );
   }
 
@@ -575,12 +594,16 @@ class PrayerNotificationService {
     required String prayerName,
     required String timeText,
     required String wilayaName,
+    String timesLine = '',
+    String hijriLine = '',
   }) async {
     try {
       await _widgetChannel.invokeMethod<void>('updateWidget', {
         'prayerName': prayerName,
         'timeText': timeText,
         'wilayaName': wilayaName,
+        'timesLine': timesLine,
+        'hijriLine': hijriLine,
       });
     } on MissingPluginException {
       // غير أندرويد/اختبارات: لا ودجت.

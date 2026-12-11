@@ -16,6 +16,7 @@ import 'app_state.dart';
 import 'auth.dart';
 import 'config.dart';
 import 'notifications.dart';
+import 'prayer.dart' show wilayas;
 import 'screens/adhkar_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
@@ -58,7 +59,9 @@ class AdhkarApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: controller.isLoggedIn
+            home: !controller.onboarded && !controller.hasExistingSettings
+                ? OnboardingScreen(controller: controller)
+                : controller.isLoggedIn
                 ? const MainShell()
                 : LoginScreen(
                     onSignedIn: (session) async {
@@ -185,10 +188,8 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
-      body: SeigaihaBackground(
-        child: SafeArea(
-          child: IndexedStack(index: _tab, children: pages),
-        ),
+      body: SafeArea(
+        child: IndexedStack(index: _tab, children: pages),
       ),
       bottomNavigationBar: NavigationBar(
         // الصفحات المخفية (5..8) تُبقي التحديد على «المزيد» (4).
@@ -203,6 +204,83 @@ class _MainShellState extends State<MainShell> {
               label: label,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// ترحيب أول مرة فقط (لا يراه المستخدمون الحاليون): اختيار الولاية.
+class OnboardingScreen extends StatefulWidget {
+  const OnboardingScreen({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  int _wilaya = 16;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 88,
+                height: 88,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  gradient: MColors.heroGradient,
+                  borderRadius: BorderRadius.all(Radius.circular(28)),
+                ),
+                child: const Icon(Icons.mosque, color: Colors.white, size: 48),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Adhkar & Mawaqit',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Tajawal',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 28,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'رفيقك اليومي في الصلاة والذكر — مواقيت جزائرية دقيقة، '
+                'أذكار، مصحف بتلاوة، مسبحة وقبلة، دون إعلانات.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              DropdownButtonFormField<int>(
+                initialValue: _wilaya,
+                decoration: const InputDecoration(labelText: 'ولايتك'),
+                items: [
+                  for (final w in wilayas)
+                    DropdownMenuItem(
+                      value: w.code,
+                      child: Text('${w.code} — ${w.name}'),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _wilaya = v ?? 16),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () async {
+                  await widget.controller.setWilaya(_wilaya);
+                  await widget.controller.setOnboarded();
+                },
+                child: const Text('ابدأ'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

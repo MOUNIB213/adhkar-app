@@ -1,9 +1,9 @@
-/// شاشة القبلة: قرص بوصلة مرسوم (CustomPaint) بإبرة على زاوية
-/// القبلة من الشمال لولاية المستخدم، وبوصلة حيّة (v1.3.0) تدير
-/// القرص مع اتجاه الجهاز فتشير الإبرة للقبلة نسبةً لأعلى الهاتف.
+/// شاشة القبلة v2.0.0: قرص بوصلة دائري N/E/S/W بإبرة خضراء
+/// وكعبة مرسومة في المركز، وبوصلة حيّة بالمستشعرات تدير القرص
+/// مع اتجاه الجهاز فتشير الإبرة للقبلة نسبةً لأعلى الهاتف.
 ///
-/// إن غاب حسّاس المغناطومتر أو أخطأ يبقى القرص اليدوي كما في
-/// v1.2.0: الزاوية من الشمال وتوجيه ببوصلة الجهاز.
+/// إن غاب حسّاس المغناطومتر أو أخطأ يبقى القرص اليدوي: الزاوية
+/// من الشمال وتوجيه صريح باستعمال بوصلة الجهاز.
 library;
 
 import 'dart:async';
@@ -16,7 +16,7 @@ import '../compass.dart';
 import '../features.dart';
 import '../notifications.dart';
 import '../prayer.dart';
-import '../theme.dart';
+import 'v2_screens.dart';
 
 class QiblaScreen extends StatefulWidget {
   const QiblaScreen({super.key, this.active = true});
@@ -58,7 +58,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
         if (mounted) setState(() => _heading = heading);
       },
       onError: (_) {
-        // لا مغناطومتر/لا دعم: الوضع اليدوي يبقى معروضًا.
+        // لا مغناطومتر/لا دعم: الوضع اليدوي يبقى معروضًا بصدق.
         if (mounted) {
           setState(() {
             _compassUnavailable = true;
@@ -86,45 +86,80 @@ class _QiblaScreenState extends State<QiblaScreen> {
     final wilaya = app.wilaya;
     final bearing = qiblaBearing(wilaya.lat, wilaya.lng);
     final degrees = bearing.round() % 360;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark = v2IsDark(context);
+    final heading = _heading;
+    final facing =
+        heading != null &&
+        isFacingQibla(qiblaBearing: bearing, heading: heading);
+    final relative = heading == null
+        ? null
+        : relativeQiblaAngle(qiblaBearing: bearing, heading: heading);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
       children: [
         Row(
           children: [
-            const FluentIcon('assets/icons/mosque.png', size: 44),
-            const SizedBox(width: 10),
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: V2Colors.emerald.withValues(alpha: 0.13),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: const Icon(
+                Icons.mosque_rounded,
+                color: V2Colors.emerald,
+                size: 28,
+              ),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'اتجاه القبلة',
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: TextStyle(
+                      fontFamily: 'Tajawal',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 21,
+                      color: dark ? V2Colors.nightText : V2Colors.ink,
+                    ),
                   ),
                   Text(
                     'من ${wilaya.name} نحو الكعبة المشرفة',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: v2Soft(context),
                   ),
                 ],
               ),
             ),
-            const VerticalJapanese(),
           ],
         ),
         const SizedBox(height: 16),
-        WashiCard(
+        V2Card(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Row(
             children: [
-              const FluentIcon('assets/icons/pin.png', size: 36),
+              const Icon(
+                Icons.location_on_rounded,
+                color: V2Colors.emerald,
+                size: 26,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: DropdownButtonFormField<int>(
                   initialValue: wilaya.code,
                   isExpanded: true,
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15.5,
+                    color: dark ? V2Colors.nightText : V2Colors.ink,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'الولاية (58 ولاية)',
+                    labelStyle: TextStyle(fontFamily: 'Tajawal'),
                     border: InputBorder.none,
                     filled: false,
                   ),
@@ -145,10 +180,10 @@ class _QiblaScreenState extends State<QiblaScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
         Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 300),
+            constraints: const BoxConstraints(maxWidth: 320),
             child: AspectRatio(
               aspectRatio: 1,
               child: Stack(
@@ -158,17 +193,20 @@ class _QiblaScreenState extends State<QiblaScreen> {
                       painter: QiblaDialPainter(
                         bearing: bearing,
                         dark: dark,
-                        heading: _heading,
+                        heading: heading,
+                        facing: facing,
                       ),
                     ),
                   ),
                   // علامة ثابتة أعلى القرص: اتجاه أعلى الهاتف.
-                  const Align(
+                  Align(
                     alignment: Alignment.topCenter,
                     child: Icon(
-                      Icons.arrow_drop_down,
-                      size: 34,
-                      color: JColors.shu,
+                      Icons.arrow_drop_down_rounded,
+                      size: 38,
+                      color: facing
+                          ? V2Colors.emeraldBright
+                          : V2Colors.emeraldDeep,
                     ),
                   ),
                 ],
@@ -176,79 +214,136 @@ class _QiblaScreenState extends State<QiblaScreen> {
             ),
           ),
         ),
-        if (_heading != null) ...[
-          const SizedBox(height: 10),
-          Center(
-            child: Text(
-              isFacingQibla(qiblaBearing: bearing, heading: _heading!)
-                  ? 'أنت تواجه القبلة الآن 🕋'
-                  : 'أدر الهاتف حتى تشير الإبرة الذهبية إلى الأعلى '
-                        '(اتجاهك الآن ${_heading!.round() % 360}°)',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Tajawal',
-                fontWeight: FontWeight.w800,
-                fontSize: 17,
-                color: isFacingQibla(qiblaBearing: bearing, heading: _heading!)
-                    ? JColors.shu
-                    : null,
+        const SizedBox(height: 16),
+        // بطاقة الزاوية الخضراء.
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          decoration: BoxDecoration(
+            gradient: V2Colors.gradient,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: V2Colors.emeraldDeep.withValues(alpha: 0.35),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
               ),
-            ),
+            ],
           ),
-        ],
-        const SizedBox(height: 14),
-        Center(
-          child: Text(
-            '$degrees° من الشمال — نحو ${cardinalName(bearing)}',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: 'Tajawal',
-              fontWeight: FontWeight.w800,
-              fontSize: 22,
-              color: JColors.gold,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
+          child: Row(
+            children: [
+              Text(
+                '$degrees°',
+                style: const TextStyle(
+                  fontFamily: 'Tajawal',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 42,
+                  height: 1.05,
+                  color: Colors.white,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'من الشمال — نحو ${cardinalName(bearing)}',
+                      style: const TextStyle(
+                        fontFamily: 'Tajawal',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      heading == null
+                          ? 'زاوية القبلة من ${wilaya.name}'
+                          : facing
+                          ? 'أنت تواجه القبلة الآن'
+                          : 'اتجاهك الآن ${heading.round() % 360}° — '
+                                'أدر ${relative! <= 180 ? 'يمينًا' : 'يسارًا'} '
+                                '${(relative <= 180 ? relative : 360 - relative).round()}°',
+                      style: TextStyle(
+                        fontFamily: 'Tajawal',
+                        fontSize: 13.5,
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (facing)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: Colors.white,
+                  size: 34,
+                ),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
-        WashiCard(
+        const SizedBox(height: 14),
+        if (_compassUnavailable)
+          _alertCard(
+            context,
+            icon: Icons.explore_off_rounded,
+            title: 'بوصلة الجهاز غير متاحة',
+            body:
+                'تعذّرت قراءة حسّاس البوصلة في هذا الجهاز، لذا يعرض '
+                'القرص زاوية القبلة من الشمال فقط ($degrees°). '
+                'حدّد الشمال ببوصلة خارجية ثم أدر باتجاه عقارب '
+                'الساعة بمقدار الزاوية.',
+          )
+        else if (heading == null)
+          _alertCard(
+            context,
+            icon: Icons.explore_rounded,
+            title: 'جارٍ تشغيل البوصلة الحيّة…',
+            body:
+                'إن لم يدر القرص بعد لحظات فجهازك بلا حسّاس بوصلة، '
+                'واستعمل الزاوية اليدوية أعلاه.',
+          )
+        else
+          _alertCard(
+            context,
+            icon: Icons.screen_rotation_alt_rounded,
+            title: 'معايرة البوصلة',
+            body:
+                'أمسك الهاتف مستويًا وأدر نفسك حتى تشير الإبرة '
+                'الخضراء إلى العلامة أعلى القرص. إن بدت القراءة '
+                'غير دقيقة حرّك الهاتف في الهواء على شكل رقم 8 '
+                'عدة مرات، وابتعد عن المعادن والمغناطيس والأغطية '
+                'المغناطيسية.',
+          ),
+        const SizedBox(height: 14),
+        V2Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'كيف تستعملها؟',
-                style: Theme.of(context).textTheme.titleMedium,
+                style: TextStyle(
+                  fontFamily: 'Tajawal',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  color: dark ? V2Colors.nightText : V2Colors.ink,
+                ),
               ),
               const SizedBox(height: 8),
-              if (_heading != null)
-                Text(
-                  'البوصلة الحيّة تعمل: القرص يدور مع هاتفك. أمسك '
-                  'الهاتف مستويًا وأدر نفسك حتى تشير الإبرة الذهبية '
-                  'إلى العلامة الحمراء أعلى القرص — عندها تواجه '
-                  'القبلة من ${wilaya.name} ($degrees° من الشمال).',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                )
-              else
-                Text(
-                  '1. افتح تطبيق البوصلة في هاتفك ووجّه أعلى الهاتف '
-                  'نحو الشمال تمامًا.\n'
-                  '2. ثم أدر نفسك باتجاه عقارب الساعة بمقدار '
-                  '$degrees° — هذا هو اتجاه القبلة من ${wilaya.name}.\n'
-                  'الإبرة الذهبية في القرص تشير إلى القبلة، '
-                  'والشمال في أعلى القرص.',
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              const SizedBox(height: 8),
               Text(
-                _compassUnavailable
-                    ? 'تعذّرت قراءة بوصلة هذا الجهاز، لذا يعرض القرص '
-                          'زاوية القبلة من الشمال فقط — استعمل بوصلة '
-                          'الجهاز لتحديد الشمال أولًا.'
-                    : 'لمعايرة البوصلة: حرّك الهاتف في الهواء على شكل '
-                          'رقم 8 عدة مرات، وابتعد عن المعادن والمغناطيس. '
-                          'إن لم يدر القرص فجهازك بلا حسّاس بوصلة '
-                          'واستعمل الزاوية اليدوية أعلاه.',
-                style: Theme.of(context).textTheme.bodySmall,
+                heading != null
+                    ? 'البوصلة الحيّة تعمل: القرص يدور مع هاتفك. '
+                          'الحرف N هو الشمال، والإبرة الخضراء تشير '
+                          'دائمًا إلى القبلة من ${wilaya.name} '
+                          '($degrees° من الشمال).'
+                    : '1. وجّه أعلى الهاتف نحو الشمال تمامًا '
+                          '(الحرف N أعلى القرص).\n'
+                          '2. ثم أدر نفسك باتجاه عقارب الساعة '
+                          'بمقدار $degrees° — هذا اتجاه القبلة من '
+                          '${wilaya.name}.\n'
+                          'الإبرة الخضراء في القرص تشير إلى القبلة، '
+                          'والشرق (E) يمينًا كما في الخرائط.',
+                style: v2Body(context),
               ),
             ],
           ),
@@ -256,13 +351,63 @@ class _QiblaScreenState extends State<QiblaScreen> {
       ],
     );
   }
+
+  Widget _alertCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String body,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: V2Colors.emerald.withValues(
+          alpha: v2IsDark(context) ? 0.14 : 0.09,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: V2Colors.emerald.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: V2Colors.emeraldDeep, size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                    color: v2IsDark(context)
+                        ? V2Colors.nightText
+                        : V2Colors.emeraldDeep,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(body, style: v2Body(context, size: 13.5)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-/// قرص بوصلة: حلقة بعلامات درجات، اتجاهات أساسية بالعربية،
-/// وإبرة ذهبية/قرمزية على زاوية القبلة (الشمال في الأعلى،
-/// والشرق يمينًا كما في الخرائط مهما كانت جهة الواجهة).
+/// قرص بوصلة دائري: علامات درجات، حروف N/E/S/W (الشمال أعلى
+/// والشرق يمينًا كالخرائط مهما كانت جهة الواجهة)، إبرة خضراء
+/// على زاوية القبلة، وكعبة مرسومة في المركز.
 class QiblaDialPainter extends CustomPainter {
-  QiblaDialPainter({required this.bearing, required this.dark, this.heading});
+  QiblaDialPainter({
+    required this.bearing,
+    required this.dark,
+    this.heading,
+    this.facing = false,
+  });
 
   /// زاوية القبلة بالدرجات من الشمال باتجاه عقارب الساعة.
   final double bearing;
@@ -272,6 +417,9 @@ class QiblaDialPainter extends CustomPainter {
   /// عند وجوده يدور القرص كله بمقدار ‎-heading فتبقى الإبرة مشيرة
   /// للقبلة نسبةً لأعلى الهاتف.
   final double? heading;
+
+  /// هل يواجه الجهاز القبلة الآن؟ (توهّج أخضر حول القرص).
+  final bool facing;
 
   Offset _point(Offset center, double radius, double bearingDeg) {
     final a = (bearingDeg - 90) * math.pi / 180;
@@ -296,7 +444,7 @@ class QiblaDialPainter extends CustomPainter {
           color: color,
         ),
       ),
-      textDirection: TextDirection.rtl,
+      textDirection: TextDirection.ltr,
     )..layout();
     painter.paint(
       canvas,
@@ -307,22 +455,43 @@ class QiblaDialPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.min(size.width, size.height) / 2 - 6;
+    final ringColor = dark ? V2Colors.nightLine : V2Colors.line;
+    final inkColor = dark ? V2Colors.nightText : V2Colors.ink;
+    final softColor = dark ? V2Colors.nightSoft : V2Colors.inkSoft;
+
+    // ظل وتوهّج عند مواجهة القبلة (لا يدوران مع القرص).
+    canvas.drawCircle(
+      center + const Offset(0, 6),
+      radius,
+      Paint()
+        ..color = Colors.black.withValues(alpha: dark ? 0.35 : 0.10)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+    );
+    if (facing) {
+      canvas.drawCircle(
+        center,
+        radius + 3,
+        Paint()
+          ..color = V2Colors.emeraldBright.withValues(alpha: 0.55)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      );
+    }
+
     if (heading != null) {
       canvas.save();
       canvas.translate(center.dx, center.dy);
       canvas.rotate(-heading! * math.pi / 180);
       canvas.translate(-center.dx, -center.dy);
     }
-    final radius = math.min(size.width, size.height) / 2 - 4;
-    final ringColor = dark ? JColors.nightLine : JColors.paperLine;
-    final inkColor = dark ? JColors.nightText : JColors.ai;
-    final softColor = dark ? JColors.nightSoft : JColors.inkSoft;
 
-    // خلفية القرص وحلقتاه.
+    // وجه القرص وحلقتاه.
     canvas.drawCircle(
       center,
       radius,
-      Paint()..color = dark ? JColors.sumiCard : JColors.washiCard,
+      Paint()..color = dark ? V2Colors.darkCard : Colors.white,
     );
     canvas.drawCircle(
       center,
@@ -334,24 +503,34 @@ class QiblaDialPainter extends CustomPainter {
     );
     canvas.drawCircle(
       center,
-      radius * 0.72,
+      radius * 0.70,
       Paint()
         ..color = ringColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1,
     );
 
-    // علامات الدرجات كل 15° (أطول عند الاتجاهات الأساسية).
-    for (var deg = 0; deg < 360; deg += 15) {
+    // علامات الدرجات كل 10° (أطول وأخضر عند الاتجاهات الأساسية).
+    for (var deg = 0; deg < 360; deg += 10) {
       final major = deg % 90 == 0;
-      final outer = _point(center, radius - 4, deg.toDouble());
-      final inner = _point(center, radius - (major ? 18 : 11), deg.toDouble());
+      final mid = deg % 30 == 0;
+      final outer = _point(center, radius - 5, deg.toDouble());
+      final inner = _point(
+        center,
+        radius -
+            (major
+                ? 20
+                : mid
+                ? 15
+                : 10),
+        deg.toDouble(),
+      );
       canvas.drawLine(
         inner,
         outer,
         Paint()
-          ..color = major ? JColors.gold : softColor.withValues(alpha: 0.6)
-          ..strokeWidth = major ? 2.4 : 1.2
+          ..color = major ? V2Colors.emerald : softColor.withValues(alpha: 0.55)
+          ..strokeWidth = major ? 2.6 : 1.2
           ..strokeCap = StrokeCap.round,
       );
     }
@@ -363,58 +542,121 @@ class QiblaDialPainter extends CustomPainter {
         canvas,
         '$deg',
         _point(center, radius * 0.82, deg.toDouble()),
-        10,
+        10.5,
         softColor,
         weight: FontWeight.w500,
       );
     }
 
-    // الاتجاهات الأساسية: الشمال أعلى، الشرق يمينًا (كالخرائط).
-    final labelRadius = radius * 0.6;
+    // الاتجاهات الأساسية: N أعلى، E يمينًا، S أسفل، W يسارًا.
+    final labelRadius = radius * 0.575;
     _label(
       canvas,
-      'شمال',
+      'N',
       _point(center, labelRadius, 0),
-      15,
-      JColors.shu,
+      21,
+      V2Colors.emeraldDeep,
       weight: FontWeight.w800,
     );
-    _label(canvas, 'شرق', _point(center, labelRadius, 90), 14, inkColor);
-    _label(canvas, 'جنوب', _point(center, labelRadius, 180), 14, inkColor);
-    _label(canvas, 'غرب', _point(center, labelRadius, 270), 14, inkColor);
+    _label(canvas, 'E', _point(center, labelRadius, 90), 18, inkColor);
+    _label(canvas, 'S', _point(center, labelRadius, 180), 18, inkColor);
+    _label(canvas, 'W', _point(center, labelRadius, 270), 18, inkColor);
 
-    // إبرة القبلة: ذيل قصير ورأس مثلث ذهبي نحو الكعبة.
-    final tip = _point(center, radius * 0.88, bearing);
-    final tail = _point(center, radius * 0.34, bearing + 180);
+    // إبرة القبلة الخضراء: ذيل رمادي قصير ورأس مثلث نحو الكعبة.
+    final tip = _point(center, radius * 0.90, bearing);
+    final tail = _point(center, radius * 0.36, bearing + 180);
     canvas.drawLine(
+      center,
       tail,
+      Paint()
+        ..color = softColor.withValues(alpha: 0.7)
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawLine(
+      center,
       tip,
       Paint()
-        ..color = JColors.gold
-        ..strokeWidth = 4
+        ..shader = const LinearGradient(
+          colors: [V2Colors.emeraldDeep, V2Colors.emeraldBright],
+        ).createShader(Rect.fromPoints(center, tip))
+        ..strokeWidth = 6
         ..strokeCap = StrokeCap.round,
     );
     final a = (bearing - 90) * math.pi / 180;
     final perp = Offset(-math.sin(a), math.cos(a));
-    final headBase = _point(center, radius * 0.88 - 22, bearing);
+    final headBase = _point(center, radius * 0.90 - 26, bearing);
     final head = Path()
       ..moveTo(tip.dx, tip.dy)
-      ..lineTo(headBase.dx + perp.dx * 10, headBase.dy + perp.dy * 10)
-      ..lineTo(headBase.dx - perp.dx * 10, headBase.dy - perp.dy * 10)
+      ..lineTo(headBase.dx + perp.dx * 12, headBase.dy + perp.dy * 12)
+      ..lineTo(headBase.dx - perp.dx * 12, headBase.dy - perp.dy * 12)
       ..close();
-    canvas.drawPath(head, Paint()..color = JColors.shu);
+    canvas.drawPath(head, Paint()..color = V2Colors.emerald);
 
-    // مركز القرص: مربع هانكو صغير.
-    final seal = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: center, width: 26, height: 26),
-      const Radius.circular(5),
-    );
-    canvas.drawRRect(seal, Paint()..color = JColors.shu);
-    _label(canvas, 'قبلة', center, 11, JColors.washi, weight: FontWeight.w800);
+    // مركز القرص: الكعبة مرسومة (مكعب أسود بحزام فاتح).
+    _drawKaaba(canvas, center, radius * 0.30);
     if (heading != null) canvas.restore();
+  }
+
+  /// كعبة أيزومترية بسيطة: وجه أمامي أسود، وجه جانبي أفتح،
+  /// سطح علوي، وحزام فاتح حول الثلث العلوي.
+  void _drawKaaba(Canvas canvas, Offset center, double w) {
+    final h = w * 0.92;
+    final left = center.dx - w / 2;
+    final top = center.dy - h / 2;
+    final depth = w * 0.30; // إزاحة الوجه الجانبي
+    final rise = h * 0.20;
+
+    final front = Rect.fromLTWH(left, top + rise, w * 0.72, h - rise);
+    // الوجه الجانبي (يمين).
+    final side = Path()
+      ..moveTo(front.right, front.top)
+      ..lineTo(front.right + depth, front.top - rise)
+      ..lineTo(front.right + depth, front.bottom - rise)
+      ..lineTo(front.right, front.bottom)
+      ..close();
+    canvas.drawPath(side, Paint()..color = const Color(0xFF2B2B2B));
+    // السطح العلوي.
+    final roof = Path()
+      ..moveTo(front.left, front.top)
+      ..lineTo(front.left + depth, front.top - rise)
+      ..lineTo(front.right + depth, front.top - rise)
+      ..lineTo(front.right, front.top)
+      ..close();
+    canvas.drawPath(roof, Paint()..color = const Color(0xFF3A3A3A));
+    // الوجه الأمامي.
+    canvas.drawRect(front, Paint()..color = const Color(0xFF141414));
+    // الحزام الفاتح حول الثلث العلوي (أمامي وجانبي).
+    const band = Color(0xFFD8C58F);
+    final bandTop = front.top + front.height * 0.16;
+    final bandHeight = front.height * 0.15;
+    canvas.drawRect(
+      Rect.fromLTWH(front.left, bandTop, front.width, bandHeight),
+      Paint()..color = band,
+    );
+    final sideBand = Path()
+      ..moveTo(front.right, bandTop)
+      ..lineTo(front.right + depth, bandTop - rise)
+      ..lineTo(front.right + depth, bandTop - rise + bandHeight)
+      ..lineTo(front.right, bandTop + bandHeight)
+      ..close();
+    canvas.drawPath(sideBand, Paint()..color = band.withValues(alpha: 0.75));
+    // باب الكعبة.
+    canvas.drawRect(
+      Rect.fromLTWH(
+        front.left + front.width * 0.58,
+        front.bottom - front.height * 0.42,
+        front.width * 0.24,
+        front.height * 0.42,
+      ),
+      Paint()..color = band.withValues(alpha: 0.9),
+    );
   }
 
   @override
   bool shouldRepaint(QiblaDialPainter old) =>
-      old.bearing != bearing || old.dark != dark || old.heading != heading;
+      old.bearing != bearing ||
+      old.dark != dark ||
+      old.heading != heading ||
+      old.facing != facing;
 }
