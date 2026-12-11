@@ -21,7 +21,7 @@ val hasReleaseKeystore = keystorePropertiesFile.exists() &&
     keystoreProperties.getProperty("storeFile") != null
 
 android {
-    namespace = "com.adhkar.app"
+    namespace = "com.mounibdev.adhkar"
     // flutter_local_notifications 23 requires compileSdk >= 37
     // (Flutter's default is still 36) — see plugin README "Android Setup".
     compileSdk = 37
@@ -37,7 +37,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.adhkar.app"
+        applicationId = "com.mounibdev.adhkar"
         // Required alongside desugaring (flutter_local_notifications setup).
         multiDexEnabled = true
         // You can update the following values to match your application needs.

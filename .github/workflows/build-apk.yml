@@ -1,6 +1,6 @@
 name: Build Adhkar Android APK
 
-# أذكار ومواقيت (com.adhkar.app) — CI على نمط Qismi.
+# أذكار ومواقيت (com.mounibdev.adhkar) — CI على نمط Qismi.
 # 1. حارس أسرار: يفشل إن تتبّع git ملفًا يشبه سرًا.
 # 2. Java 21 + Flutter stable، dart format check، analyze، test.
 # 3. كاش debug keystore حتى يبقى SHA-1 ثابتًا لتسجيله في Firebase

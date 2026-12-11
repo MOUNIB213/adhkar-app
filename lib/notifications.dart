@@ -250,7 +250,7 @@ class PrayerNotificationService {
     MethodChannel? widgetChannel,
   }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
        _widgetChannel =
-           widgetChannel ?? const MethodChannel('com.adhkar.app/widget');
+           widgetChannel ?? const MethodChannel('com.mounibdev.adhkar/widget');
 
   static final PrayerNotificationService instance = PrayerNotificationService();
 

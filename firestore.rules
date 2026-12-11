@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// قواعد Firestore لتطبيق «أذكار ومواقيت» (com.adhkar.app).
+// قواعد Firestore لتطبيق «أذكار ومواقيت» (com.mounibdev.adhkar).
 // النشر: Firebase Console ← Firestore Database ← Rules ← الصق هذا
 // الملف وانشر، أو `firebase deploy --only firestore:rules` إن كان
 // المشروع مربوطًا بـFirebase CLI. فعّل أيضًا سياسة TTL على حقل

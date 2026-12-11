@@ -1,6 +1,6 @@
 # حزمة نشر «أذكار ومواقيت» في المتاجر المجانية
 
-التطبيق: `com.adhkar.app` — الإصدار 1.3.0 — الفئة المقترحة: **Lifestyle** (أو Books & Reference)
+التطبيق: `com.mounibdev.adhkar` — الإصدار 1.3.0 — الفئة المقترحة: **Lifestyle** (أو Books & Reference)
 الأيقونة: `adhkar-store-icon-512.png` (512×512) — صورة المميزات: `adhkar-feature-graphic-1024x500.png` (1024×500)
 
 ---
@@ -88,19 +88,18 @@ Ayah-by-ayah mushaf recitation (Alafasy), account sync, real sensor qibla compas
 - الخطوات: Add new application ← بيانات التطبيق واللقطات ← ارفع APK ← رابط الخصوصية ← Submit for validation
 - المراجعة: عادة 2–5 أيام
 
-### 3. Amazon Appstore
-- الحساب: developer.amazon.com ← حساب مطور (مجاني)
-- الصيغة: APK (لا يقبل AAB من خارج Play عادة)
-- الخطوات: Add a New App ← Android ← املأ الوصف واللقطات ← ارفع APK ← Submit
-- المراجعة: عادة 1–3 أيام
+### ~~Amazon Appstore~~ — تخطَّه
+أمازون أغلقت متجرها أمام هواتف أندرويد غير التابعة لها في 20 أغسطس 2025، ولا تقبل تطبيقات جديدة إلا لأجهزة Fire (لوحيات/تلفاز) — لا يصل لجمهور الهواتف في الجزائر، فلا تضيّع وقتك في حسابها.
 
-### 4. APKPure / Uptodown
+### 3. APKPure / Uptodown / Aptoide
 - الحساب: تسجيل مطور مجاني في كل منهما (APKPure Developer Console / Uptodown Developers)
 - الصيغة: APK
 - الخطوات: Claim/Submit app ← ارفع APK الموقّع واملأ الوصف واللقطات
 - المراجعة: سريعة غالباً (ساعات–يومان)؛ ملاحظة: قد يعيدان نشر تحديثاتك تلقائياً من مصادر أخرى إن لم تطالب بالتطبيق
 
 ### ملاحظات عامة
+- **أي APK ترفع؟** الـAPK الموقّع بمفتاح الإصدار يخرج كأرتيفاكت `Adhkar-APK` في تشغيل GitHub Actions الأخير — **وليس** من صفحة Releases، لأن إصدار v1.3.0 المنشور هناك ما زال موقّعاً بمفتاح debug (رقم الإصدار لم يتغيّر، فخطوة النشر التلقائي تتخطى الإصدار الموجود). قبل الرفع تأكد في سجل التشغيل من سطر «Release signing prepared (upload keystore).» وطابق SHA-1 في خطوة «Print signing SHA-1» تحت عنوان «Release (upload) keystore».
+- **ملاحظة للمراجعين (الصقها في حقل Review notes):** «No account is needed to review this app: tap Continue as guest on the login screen and all features (prayer times, adhkar, mushaf, qibla, tasbih) work fully offline. Optional email/Google/Telegram sign-in only syncs progress. The app contains no ads and no in-app purchases.» — هذا يمنع رفضاً شائعاً بسبب شاشة الدخول.
 - **التوقيع:** كل المتاجر تشترط نفس مفتاح التوقيع لكل تحديث — احفظ الـkeystore وكلمات سره في مكانين آمنين؛ فقدانه يعني عدم القدرة على تحديث التطبيق في المتجر أبداً.
 - **SHA-1:** بعد أول بناء موقّع بمفتاح الإصدار، سجّل SHA-1 وSHA-256 الجديدين في Firebase Console (إعدادات مشروع adhkar-app-mounib213 ← تطبيق أندرويد) حتى يبقى دخول غوغل يعمل — يطبعها CI في خطوة «Print signing SHA-1».
 - **تغيّر التوقيع:** من ثبّت النسخة debug-signed الحالية سيحتاج حذفها مرة واحدة قبل تثبيت نسخة المتجر (أندرويد يرفض التحديث بتوقيع مختلف).

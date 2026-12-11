@@ -142,7 +142,7 @@ void main() {
     });
 
     test('pushWidgetData يرسل النصوص عبر القناة', () async {
-      const channel = MethodChannel('com.adhkar.app/widget');
+      const channel = MethodChannel('com.mounibdev.adhkar/widget');
       MethodCall? received;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
@@ -172,7 +172,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final app = AppController(prefs);
-      const channel = MethodChannel('com.adhkar.app/widget');
+      const channel = MethodChannel('com.mounibdev.adhkar/widget');
       MethodCall? received;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {

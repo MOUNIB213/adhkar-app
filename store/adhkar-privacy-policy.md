@@ -2,7 +2,7 @@
 
 آخر تحديث: 11 ديسمبر 2026
 
-تطبيق «أذكار ومواقيت» (com.adhkar.app) تطبيق مجاني دون إعلانات ودون تتبّع. هذه السياسة تشرح بصدق ما يُحفظ وأين.
+تطبيق «أذكار ومواقيت» (com.mounibdev.adhkar) تطبيق مجاني دون إعلانات ودون تتبّع. هذه السياسة تشرح بصدق ما يُحفظ وأين.
 
 ## ما يُحفظ على هاتفك فقط
 - الولاية المختارة وإعدادات المواقيت والتنبيهات
@@ -33,7 +33,7 @@ khaldimounib1@gmail.com
 
 Last updated: 11 December 2026
 
-Adhkar & Prayer Times (com.adhkar.app) is a free app with no ads and no tracking. This policy honestly explains what is stored and where.
+Adhkar & Prayer Times (com.mounibdev.adhkar) is a free app with no ads and no tracking. This policy honestly explains what is stored and where.
 
 ## Stored only on your phone
 - Your chosen wilaya, prayer-time and notification settings

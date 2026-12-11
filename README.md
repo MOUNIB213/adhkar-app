@@ -3,7 +3,7 @@
 تطبيق Flutter عربي (RTL كامل) خاص ببوت الأذكار **[@adhkar_is_bot](https://t.me/adhkar_is_bot)**،
 بتصميم ياباني مغاير عن Qismi (واشي، نيلي آي-إيرو، قرمزي شو-إيرو، إنسو،
 أمواج سيغايها، بتلات ساكورا، ختم هانكو «ذكر») وبنفس نمط أيقونات
-Fluent 3D الملوّنة. الحزمة `com.adhkar.app`، الإصدار 1.3.0+4.
+Fluent 3D الملوّنة. الحزمة `com.mounibdev.adhkar`، الإصدار 1.3.0+4.
 
 ## ما يعمل فورًا (دون أي إعداد)
 
@@ -93,7 +93,7 @@ Fluent 3D الملوّنة. الحزمة `com.adhkar.app`، الإصدار 1.3.0
 
 1. أنشئ مشروعًا جديدًا في [Firebase Console](https://console.firebase.google.com)
    خاصًا بهذا التطبيق (الخطة المجانية Spark تكفي).
-2. أضف تطبيق أندرويد بالحزمة `com.adhkar.app`، أو شغّل من مجلد المشروع:
+2. أضف تطبيق أندرويد بالحزمة `com.mounibdev.adhkar`، أو شغّل من مجلد المشروع:
    ```bash
    dart pub global activate flutterfire_cli
    flutterfire configure
