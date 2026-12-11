@@ -1,8 +1,9 @@
-/// شاشة الدخول بأنيميشن ثلاثي الأبعاد:
+/// شاشة الدخول Premium بأنيميشن ثلاثي الأبعاد:
 /// بطاقة تميل بمنظور Matrix4 يتبع السحب/اللمس، أيقونات Fluent 3D
-/// عائمة على أعماق مختلفة (parallax)، حلقة إنسو دوّارة ببطء خلف
-/// الشعار، بتلات ساكورا متساقطة، قلب flip بين الدخول وإنشاء الحساب،
-/// وأنيميشن علامة نجاح عند الدخول.
+/// عائمة على أعماق مختلفة (parallax)، حلقة ذهبية بنجمة ثمانية
+/// دوّارة ببطء خلف الختم، غبار ذهبي ونجوم ليلية، قلب flip بين
+/// الدخول وإنشاء الحساب، وعلامة نجاح عند الدخول. كل الحركة
+/// تحترم إعداد تعطيل الحركة.
 library;
 
 import 'dart:async';
@@ -56,7 +57,7 @@ class _LoginScreenState extends State<LoginScreen>
     _ensoSpin = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 40),
-    )..repeat();
+    );
     _flip = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 650),
@@ -65,6 +66,16 @@ class _LoginScreenState extends State<LoginScreen>
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MotionPrefs.enabled(context)) {
+      if (!_ensoSpin.isAnimating) _ensoSpin.repeat();
+    } else {
+      _ensoSpin.stop();
+    }
   }
 
   @override

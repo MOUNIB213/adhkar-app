@@ -1,6 +1,7 @@
 /// أذكار ومواقيت — تطبيق أندرويد لبوت الأذكار @adhkar_is_bot.
-/// تصميم ياباني (واشي/إنسو/سيغايها/ساكورا/هانكو) وأيقونات Fluent 3D،
-/// عربي RTL كامل، يعمل محليًا كضيف قبل ربط Firebase.
+/// هوية Premium v2.1: Midnight Navy وذهبي شمبين وعاجي دافئ،
+/// زخارف إسلامية مرسومة وأيقونات Fluent 3D، عربي RTL كامل،
+/// يعمل محليًا كضيف قبل ربط Firebase.
 library;
 
 import 'dart:async';
@@ -23,6 +24,7 @@ import 'screens/login_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/qibla_screen.dart';
 import 'screens/quran_screen.dart';
+import 'screens/recitation_ui.dart';
 import 'screens/settings_support.dart';
 import 'sync.dart';
 import 'theme.dart';
@@ -104,6 +106,7 @@ class _MainShellState extends State<MainShell> {
       if (!mounted) return;
       maybeCheckForUpdateOnStart(context);
       final app = AppScope.of(context);
+      configureRecitation(app);
       // تجديد جدولة تنبيهات 7 أيام وتحديث الودجت عند كل فتح.
       unawaited(PrayerNotificationService.instance.applySettings(app));
       // مزامنة حساب مؤهل مسجّل مسبقًا + دفع مؤجّل عند التغييرات.
@@ -127,9 +130,8 @@ class _MainShellState extends State<MainShell> {
     switch (payload) {
       case kahfPayload:
         setState(() => _tab = 2);
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const SurahReaderScreen(surah: 18)),
-        );
+        Navigator.of(context)
+            .push(premiumRoute((_) => const SurahReaderScreen(surah: 18)));
       case adhkarMorningPayload:
         setState(() {
           _adhkarSectionKey = 'morning';
@@ -186,23 +188,71 @@ class _MainShellState extends State<MainShell> {
       _hiddenPage(const SupportScreen()),
       _hiddenPage(SettingsScreen(onSignedOut: () => _open(0))),
     ];
+    final selected = _tab <= 4 ? _tab : 4;
 
     return Scaffold(
-      body: SafeArea(
-        child: IndexedStack(index: _tab, children: pages),
+      body: PremiumBackground(
+        child: SafeArea(
+          bottom: false,
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              // إيقاف الحركات/المؤقتات البصرية في التبويبات الخفية.
+              for (var i = 0; i < pages.length; i++)
+                TickerMode(enabled: i == _tab, child: pages[i]),
+            ],
+          ),
+        ),
       ),
-      bottomNavigationBar: NavigationBar(
-        // الصفحات المخفية (5..8) تُبقي التحديد على «المزيد» (4).
-        selectedIndex: _tab <= 4 ? _tab : 4,
-        onDestinationSelected: _open,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        destinations: [
-          for (final (icon, label) in _destinations)
-            NavigationDestination(
-              icon: FluentIcon(icon, size: 26),
-              selectedIcon: FluentIcon(icon, size: 30),
-              label: label,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MiniPlayerBar(
+            onOpen: (surah, ayah) => Navigator.of(context).push(
+              premiumRoute(
+                (_) => SurahReaderScreen(surah: surah, gotoAyah: ayah),
+              ),
             ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: PColors.gold.withValues(alpha: 0.35)),
+              ),
+            ),
+            child: NavigationBar(
+              // الصفحات المخفية (5..8) تُبقي التحديد على «المزيد» (4).
+              selectedIndex: selected,
+              onDestinationSelected: _open,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: [
+                for (var i = 0; i < _destinations.length; i++)
+                  NavigationDestination(
+                    icon: AnimatedScale(
+                      scale: i == selected ? 1.12 : 1,
+                      duration: MotionPrefs.duration(
+                        context,
+                        const Duration(milliseconds: 260),
+                        Duration.zero,
+                      ),
+                      curve: Curves.easeOutBack,
+                      child: FluentIcon(_destinations[i].$1, size: 26),
+                    ),
+                    selectedIcon: AnimatedScale(
+                      scale: 1.12,
+                      duration: MotionPrefs.duration(
+                        context,
+                        const Duration(milliseconds: 260),
+                        Duration.zero,
+                      ),
+                      curve: Curves.easeOutBack,
+                      child: FluentIcon(_destinations[i].$1, size: 28),
+                    ),
+                    label: _destinations[i].$2,
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -224,61 +274,54 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                width: 88,
-                height: 88,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  gradient: MColors.heroGradient,
-                  borderRadius: BorderRadius.all(Radius.circular(28)),
+      body: PremiumBackground(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Center(child: HankoSeal(size: 92)),
+                const SizedBox(height: 20),
+                const Text(
+                  'الأذكار والمواقيت',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 28,
+                  ),
                 ),
-                child: const Icon(Icons.mosque, color: Colors.white, size: 48),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Adhkar & Mawaqit',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Tajawal',
-                  fontWeight: FontWeight.w800,
-                  fontSize: 28,
+                const SizedBox(height: 6),
+                const Text(
+                  'رفيقك اليومي في الصلاة والذكر — مواقيت جزائرية دقيقة، '
+                  'أذكار، مصحف بتلاوة، مسبحة وقبلة، دون إعلانات.',
+                  textAlign: TextAlign.center,
                 ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'رفيقك اليومي في الصلاة والذكر — مواقيت جزائرية دقيقة، '
-                'أذكار، مصحف بتلاوة، مسبحة وقبلة، دون إعلانات.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              DropdownButtonFormField<int>(
-                initialValue: _wilaya,
-                decoration: const InputDecoration(labelText: 'ولايتك'),
-                items: [
-                  for (final w in wilayas)
-                    DropdownMenuItem(
-                      value: w.code,
-                      child: Text('${w.code} — ${w.name}'),
-                    ),
-                ],
-                onChanged: (v) => setState(() => _wilaya = v ?? 16),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () async {
-                  await widget.controller.setWilaya(_wilaya);
-                  await widget.controller.setOnboarded();
-                },
-                child: const Text('ابدأ'),
-              ),
-            ],
+                const SizedBox(height: 24),
+                DropdownButtonFormField<int>(
+                  initialValue: _wilaya,
+                  decoration: const InputDecoration(labelText: 'ولايتك'),
+                  items: [
+                    for (final w in wilayas)
+                      DropdownMenuItem(
+                        value: w.code,
+                        child: Text('${w.code} — ${w.name}'),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _wilaya = v ?? 16),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () async {
+                    await widget.controller.setWilaya(_wilaya);
+                    await widget.controller.setOnboarded();
+                  },
+                  child: const Text('ابدأ'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

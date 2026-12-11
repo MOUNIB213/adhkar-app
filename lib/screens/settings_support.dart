@@ -17,6 +17,8 @@ import '../prayer.dart';
 import '../theme.dart';
 import '../update_check.dart';
 import '../v2_logic.dart';
+import 'quran_screen.dart' show SurahReaderScreen;
+import 'recitation_ui.dart';
 
 Future<void> openExternal(BuildContext context, String url) async {
   final ok = await launchUrl(
@@ -193,7 +195,67 @@ class SettingsScreen extends StatelessWidget {
                 selected: {app.themeMode},
                 onSelectionChanged: (s) => app.setThemeMode(s.first),
               ),
+              const Divider(height: 26),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(
+                  Icons.motion_photos_off_outlined,
+                  color: PColors.gold,
+                ),
+                title: const Text('تعطيل الحركة والأنيميشن'),
+                subtitle: const Text(
+                  'يوقف الانتقالات والتوهجات والنجوم المتحركة داخل '
+                  'التطبيق (ويُحترم إعداد تقليل الحركة في النظام أيضًا)',
+                ),
+                value: app.reduceMotion,
+                onChanged: app.setReduceMotion,
+              ),
+              const Divider(height: 26),
+              Row(
+                children: [
+                  const Icon(Icons.text_fields, color: PColors.gold),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'حجم خط المصحف',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  Text(
+                    '${app.quranFontSize.round()}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+              Slider(
+                value: app.quranFontSize,
+                min: 20,
+                max: 40,
+                divisions: 10,
+                label: '${app.quranFontSize.round()}',
+                onChanged: app.setQuranFontSize,
+              ),
+              Text(
+                'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Amiri',
+                  fontWeight: FontWeight.w700,
+                  fontSize: app.quranFontSize,
+                  height: 1.6,
+                ),
+              ),
             ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        // التلاوة والقارئ (v2.1)
+        RecitationSettingsCard(
+          app: app,
+          onResumeLast: (surah, ayah) => Navigator.of(context).push(
+            premiumRoute(
+              (_) => SurahReaderScreen(surah: surah, gotoAyah: ayah),
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -236,6 +298,43 @@ class SettingsScreen extends StatelessWidget {
                 onPressed: () => checkForUpdateManually(context),
                 icon: const Icon(Icons.system_update),
                 label: const Text('التحقق من التحديثات'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        WashiCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const HankoSeal(size: 44),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'حول التطبيق',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(
+                          '$appDisplayName • الإصدار $appVersion',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'مواقيت صلاة 58 ولاية تُحسب داخل الجهاز، أذكار '
+                'ومسبحة وقبلة، ومصحف بالنص العثماني وتلاوة آيةً آية '
+                'باختيارك من 20 قارئًا. دون إعلانات ولا تتبّع، '
+                'وبياناتك على جهازك ومزامنتك اختيارية.',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
           ),

@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'adhkar_data.dart';
 import 'features.dart';
 import 'prayer.dart';
+import 'recitation.dart';
+import 'theme.dart' show MotionPrefs;
 
 enum SessionType { guest, email, google, telegram }
 
@@ -77,7 +79,10 @@ class Session {
 }
 
 class AppController extends ChangeNotifier {
-  AppController(this.prefs);
+  AppController(this.prefs) {
+    // تطبيق إعداد تعطيل الحركة المحفوظ على نظام الحركة فورًا.
+    MotionPrefs.reduceMotion.value = reduceMotion;
+  }
 
   final SharedPreferences prefs;
 
@@ -96,6 +101,12 @@ class AppController extends ChangeNotifier {
   static const _kDisabledPrayers = 'adhkar:v2:disabledPrayerNotify';
   static const _kSavedCities = 'adhkar:v2:savedCities';
   static const _kOnboarded = 'adhkar:v2:onboarded';
+  // مفاتيح v2.1 الجديدة فقط (لا تُمسّ المفاتيح القائمة).
+  static const _kReciter = 'adhkar:v21:reciter';
+  static const _kReduceMotion = 'adhkar:v21:reduceMotion';
+  static const _kAutoNextSurah = 'adhkar:v21:autoNextSurah';
+  static const _kRepeatMode = 'adhkar:v21:repeatMode';
+  static const _kLastRecitation = 'adhkar:v21:lastRecitation';
 
   /// ختم وقت آخر تغيير إعدادات/علامة (ميلي ثانية) لدمج المزامنة
   /// «الأحدث يفوز». صفر يعني لم يتغيّر منذ ما قبل v1.3.0.
@@ -215,6 +226,56 @@ class AppController extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode mode) async {
     await prefs.setString(_kTheme, mode.name);
     await _stampSettings();
+    notifyListeners();
+  }
+
+  // ---- v2.1: القارئ والتلاوة والحركة ----
+
+  /// القارئ المختار (يبقى بعد إعادة التشغيل؛ الافتراضي العفاسي).
+  Reciter get reciter => reciterByEdition(prefs.getString(_kReciter));
+  Future<void> setReciter(Reciter value) async {
+    await prefs.setString(_kReciter, value.edition);
+    notifyListeners();
+  }
+
+  /// تعطيل الحركات والأنيميشن داخل التطبيق (فوق Reduce Motion).
+  bool get reduceMotion => prefs.getBool(_kReduceMotion) ?? false;
+  Future<void> setReduceMotion(bool value) async {
+    await prefs.setBool(_kReduceMotion, value);
+    MotionPrefs.reduceMotion.value = value;
+    notifyListeners();
+  }
+
+  /// تشغيل السورة التالية تلقائيًا عند نهاية السورة.
+  bool get autoNextSurah => prefs.getBool(_kAutoNextSurah) ?? false;
+  Future<void> setAutoNextSurah(bool value) async {
+    await prefs.setBool(_kAutoNextSurah, value);
+    notifyListeners();
+  }
+
+  /// وضع تكرار التلاوة: بلا/آية/سورة.
+  RecitationRepeat get repeatMode =>
+      recitationRepeatFromName(prefs.getString(_kRepeatMode));
+  Future<void> setRepeatMode(RecitationRepeat value) async {
+    await prefs.setString(_kRepeatMode, value.name);
+    notifyListeners();
+  }
+
+  /// آخر موضع تلاوة (سورة:آية) — مستقل عن علامة القراءة.
+  QuranBookmark? get lastRecitation {
+    final raw = prefs.getString(_kLastRecitation);
+    if (raw == null) return null;
+    final parts = raw.split(':');
+    if (parts.length != 2) return null;
+    final surah = int.tryParse(parts[0]);
+    final ayah = int.tryParse(parts[1]);
+    if (surah == null || ayah == null) return null;
+    if (surah < 1 || surah > 114 || ayah < 1) return null;
+    return QuranBookmark(surah: surah, ayah: ayah);
+  }
+
+  Future<void> saveLastRecitation(int surah, int ayah) async {
+    await prefs.setString(_kLastRecitation, '$surah:$ayah');
     notifyListeners();
   }
 

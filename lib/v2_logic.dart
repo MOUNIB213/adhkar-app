@@ -817,6 +817,8 @@ abstract final class ExportData {
     'adhkar:remindersEnabled',
     'adhkar:v2:onboarded',
     'adhkar:v2:autoAdvance',
+    'adhkar:v21:reduceMotion',
+    'adhkar:v21:autoNextSurah',
   };
   static const Set<String> _intKeys = {
     'adhkar:wilaya',
@@ -842,6 +844,9 @@ abstract final class ExportData {
     'adhkar:tasbih',
     'adhkar:v2:prayerOffsets',
     'adhkar:v2:khatma:dayStart',
+    'adhkar:v21:reciter',
+    'adhkar:v21:repeatMode',
+    'adhkar:v21:lastRecitation',
   };
   static const Set<String> _stringListKeys = {
     'adhkar:streak:days',

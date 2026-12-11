@@ -1,9 +1,9 @@
-/// شاشات v2.0.0 الجديدة: التقويم الهجري، رمضان، يوم الجمعة،
-/// البحث، المفضلة، الإحصائيات — كلها ببيانات محلية وتفضيلات.
+/// شاشات التقويم الهجري، رمضان، يوم الجمعة، البحث، المفضلة،
+/// الإحصائيات — كلها ببيانات محلية وتفضيلات.
 ///
-/// الهوية: أخضر زمردي، تدرّج داكن، عاجي/داكن، بطاقات بحواف
-/// 20–24، Tajawal، RTL. مفاتيح التفضيلات الجديدة كلها بصيغة
-/// `adhkar:v2:...` ولا تُمسّ المفاتيح القائمة.
+/// الهوية Premium v2.1: Midnight Navy وذهبي شمبين وعاجي دافئ،
+/// بطاقات بحواف 24 وحدود ذهبية خفيفة، Tajawal، RTL. مفاتيح
+/// التفضيلات بصيغة `adhkar:v2:...` ولا تُمسّ المفاتيح القائمة.
 ///
 /// ملاحظة: المسبحة موجودة أصلًا في adhkar_screen.dart
 /// (TasbihScreen، تبويب رئيسي) فلا تُكرَّر هنا.
@@ -22,25 +22,26 @@ import '../app_state.dart';
 import '../features.dart';
 import '../prayer.dart';
 import '../quran_data.dart';
+import '../theme.dart';
 
 // ---------------------------------------------------------------------------
 // الهوية المشتركة لشاشات v2 (تستعملها أيضًا القبلة و«المزيد»).
 // ---------------------------------------------------------------------------
 
 abstract final class V2Colors {
-  static const emerald = Color(0xFF0E7C6B);
-  static const emeraldBright = Color(0xFF14957E);
-  static const emeraldDeep = Color(0xFF074F43);
-  static const ivory = Color(0xFFF7F8F7);
-  static const darkBg = Color(0xFF0B1B22);
-  static const darkCard = Color(0xFF12262E);
-  static const ink = Color(0xFF17211D);
-  static const inkSoft = Color(0xFF6B7770);
-  static const nightText = Color(0xFFEDF3F1);
-  static const nightSoft = Color(0xFF9FB4B5);
-  static const line = Color(0xFFE8ECEA);
-  static const nightLine = Color(0xFF1E3742);
-  static const warm = Color(0xFFE8A33D); // كهرماني دافئ
+  static const emerald = Color(0xFFA9884E);
+  static const emeraldBright = Color(0xFF203D55);
+  static const emeraldDeep = Color(0xFF0F1F2D);
+  static const ivory = Color(0xFFF3EFE5);
+  static const darkBg = Color(0xFF101F2D);
+  static const darkCard = Color(0xFF1B3247);
+  static const ink = Color(0xFF172B3B);
+  static const inkSoft = Color(0xFF5E6E7A);
+  static const nightText = Color(0xFFF3EFE5);
+  static const nightSoft = Color(0xFFA9BCC9);
+  static const line = Color(0xFFE4DCC8);
+  static const nightLine = Color(0xFF2E4B64);
+  static const warm = Color(0xFFC7A66A); // كهرماني دافئ
 
   static const gradient = LinearGradient(
     begin: AlignmentDirectional.topStart,
@@ -52,7 +53,7 @@ abstract final class V2Colors {
 bool v2IsDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
 
-/// بطاقة v2 القياسية: حواف 22 وحدّ رفيع وظل ناعم.
+/// بطاقة قياسية Premium: عاجي/كحلي، حدّ ذهبي خفيف، ظل ناعم.
 class V2Card extends StatelessWidget {
   const V2Card({super.key, required this.child, this.padding, this.onTap});
 
@@ -62,34 +63,7 @@ class V2Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = v2IsDark(context);
-    final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(22);
-    return Container(
-      decoration: BoxDecoration(
-        color: dark ? V2Colors.darkCard : scheme.surface,
-        borderRadius: radius,
-        border: Border.all(color: dark ? V2Colors.nightLine : V2Colors.line),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.28 : 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onTap,
-          child: Padding(
-            padding: padding ?? const EdgeInsets.all(16),
-            child: child,
-          ),
-        ),
-      ),
-    );
+    return PremiumCard(padding: padding, onTap: onTap, child: child);
   }
 }
 
@@ -110,7 +84,7 @@ class V2Scaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = v2IsDark(context);
     return Scaffold(
-      backgroundColor: dark ? V2Colors.darkBg : V2Colors.ivory,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -125,10 +99,18 @@ class V2Scaffold extends StatelessWidget {
         ),
         actions: actions,
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 6, 18, 28),
-          children: children,
+      body: PremiumBackground(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 6, 18, 28),
+            children: [
+              for (var i = 0; i < children.length; i++)
+                FadeSlideIn(
+                  delay: Duration(milliseconds: 45 * (i.clamp(0, 6))),
+                  child: children[i],
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -153,57 +135,76 @@ class V2GradientHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: V2Colors.gradient,
-        borderRadius: BorderRadius.circular(24),
+        gradient: PColors.heroGradient,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: PColors.gold.withValues(alpha: 0.6)),
         boxShadow: [
           BoxShadow(
-            color: V2Colors.emeraldDeep.withValues(alpha: 0.35),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: PColors.navy.withValues(alpha: 0.4),
+            blurRadius: 20,
+            offset: const Offset(0, 9),
           ),
         ],
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(icon, color: Colors.white, size: 30),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: 'Tajawal',
-                    fontWeight: FontWeight.w800,
-                    fontSize: 20,
-                    color: Colors.white,
-                  ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: CrescentStarsPainter(
+                  t: 0.5,
+                  starCount: 26,
+                  showCrescent: false,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontFamily: 'Tajawal',
-                    fontSize: 13.5,
-                    color: Colors.white.withValues(alpha: 0.88),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-          ?trailing,
-        ],
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(icon, color: Colors.white, size: 30),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontFamily: 'Tajawal',
+                            fontWeight: FontWeight.w800,
+                            fontSize: 20,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontFamily: 'Tajawal',
+                            fontSize: 13.5,
+                            color: Colors.white.withValues(alpha: 0.88),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ?trailing,
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -217,14 +218,25 @@ class V2SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 10),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontFamily: 'Tajawal',
-          fontWeight: FontWeight.w800,
-          fontSize: 16.5,
-          color: v2IsDark(context) ? V2Colors.nightText : V2Colors.ink,
-        ),
+      child: Row(
+        children: [
+          CustomPaint(
+            size: const Size(16, 16),
+            painter: EightPointStarPainter(color: PColors.gold),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontFamily: 'Tajawal',
+                fontWeight: FontWeight.w800,
+                fontSize: 16.5,
+                color: v2IsDark(context) ? V2Colors.nightText : V2Colors.ink,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

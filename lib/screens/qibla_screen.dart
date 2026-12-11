@@ -1,4 +1,4 @@
-/// شاشة القبلة v2.0.0: قرص بوصلة دائري N/E/S/W بإبرة خضراء
+/// شاشة القبلة v2.0.0: قرص بوصلة دائري N/E/S/W بإبرة ذهبية
 /// وكعبة مرسومة في المركز، وبوصلة حيّة بالمستشعرات تدير القرص
 /// مع اتجاه الجهاز فتشير الإبرة للقبلة نسبةً لأعلى الهاتف.
 ///
@@ -204,9 +204,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                     child: Icon(
                       Icons.arrow_drop_down_rounded,
                       size: 38,
-                      color: facing
-                          ? V2Colors.emeraldBright
-                          : V2Colors.emeraldDeep,
+                      color: facing ? V2Colors.warm : V2Colors.emeraldDeep,
                     ),
                   ),
                 ],
@@ -215,12 +213,13 @@ class _QiblaScreenState extends State<QiblaScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        // بطاقة الزاوية الخضراء.
+        // بطاقة الزاوية الكحلية بإطار ذهبي.
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           decoration: BoxDecoration(
             gradient: V2Colors.gradient,
             borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: V2Colors.warm.withValues(alpha: 0.65)),
             boxShadow: [
               BoxShadow(
                 color: V2Colors.emeraldDeep.withValues(alpha: 0.35),
@@ -399,7 +398,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
 }
 
 /// قرص بوصلة دائري: علامات درجات، حروف N/E/S/W (الشمال أعلى
-/// والشرق يمينًا كالخرائط مهما كانت جهة الواجهة)، إبرة خضراء
+/// والشرق يمينًا كالخرائط مهما كانت جهة الواجهة)، إبرة ذهبية
 /// على زاوية القبلة، وكعبة مرسومة في المركز.
 class QiblaDialPainter extends CustomPainter {
   QiblaDialPainter({
@@ -473,7 +472,7 @@ class QiblaDialPainter extends CustomPainter {
         center,
         radius + 3,
         Paint()
-          ..color = V2Colors.emeraldBright.withValues(alpha: 0.55)
+          ..color = V2Colors.warm.withValues(alpha: 0.65)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 5
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),

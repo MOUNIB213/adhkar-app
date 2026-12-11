@@ -1,4 +1,4 @@
-/// المصحف (v2.0.0 — هوية زمردية): بحث بالسورة وبنص الآيات المحفوظة
+/// المصحف (v2.0.0 — هوية كحلية/ذهبية): بحث بالسورة وبنص الآيات المحفوظة
 /// محليًا، بطاقة استكمال، ختمة بهدف يومي وتقدّم، علامات مرجعية
 /// متعددة، قارئ ببطاقة عاجية وإطار زخرفي، وشريط مشغّل سفلي
 /// (سابق/تشغيل/التالي/سرعة) لتلاوة العفاسي آيةً آية مع التخزين.
@@ -8,7 +8,6 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
@@ -16,21 +15,20 @@ import 'package:http/http.dart' as http;
 import '../app_state.dart';
 import '../quran_data.dart';
 import '../recitation.dart';
-import '../theme.dart' show FluentIcon;
+import '../theme.dart';
+import 'recitation_ui.dart';
 
 const String _quranApi = 'https://api.alquran.cloud/v1/surah/';
 
 const String _kBookmarks = 'adhkar:v2:quran:bookmarks';
 const String _kKhatmaGoal = 'adhkar:v2:khatma:dailyGoal';
 const String _kKhatmaDayStart = 'adhkar:v2:khatma:dayStart';
-const String _kRate = 'adhkar:v2:recitationRate';
+const String _kRate = recitationRateKey;
 
 abstract final class _Emerald {
-  static const primary = Color(0xFF0E7C6B);
-  static const bright = Color(0xFF14957E);
-  static const deep = Color(0xFF074F43);
-  static const ivory = Color(0xFFF7F8F7);
-  static const night = Color(0xFF0B1B22);
+  static const primary = Color(0xFFA9884E);
+  static const bright = Color(0xFF203D55);
+  static const deep = Color(0xFF0F1F2D);
   static const gradient = LinearGradient(
     begin: AlignmentDirectional.topStart,
     end: AlignmentDirectional.bottomEnd,
@@ -176,7 +174,7 @@ class _QuranScreenState extends State<QuranScreen> {
                 children: [
                   Text('المصحف', style: Theme.of(context).textTheme.titleLarge),
                   Text(
-                    '114 سورة بالنص العثماني وتلاوة العفاسي',
+                    '114 سورة بالنص العثماني • تلاوة ${app.reciter.nameAr}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -185,6 +183,46 @@ class _QuranScreenState extends State<QuranScreen> {
           ],
         ),
         const SizedBox(height: 14),
+        PremiumCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          onTap: () => showReciterPicker(context),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(
+                  gradient: PColors.heroGradient,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.record_voice_over,
+                  color: PColors.goldBright,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'قارئ التلاوة',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(
+                      '${app.reciter.nameAr} • ${app.reciter.styleAr} — '
+                      'المس للتغيير أو المعاينة',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_left, color: PColors.gold),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         if (bookmark != null) ...[
           Container(
             decoration: BoxDecoration(
@@ -236,6 +274,11 @@ class _QuranScreenState extends State<QuranScreen> {
           khatma: khatma,
           onGoal: (goal) =>
               app.prefs.setInt(_kKhatmaGoal, goal).then((_) => setState(() {})),
+        ),
+        const SizedBox(height: 12),
+        RecitationSettingsCard(
+          app: app,
+          onResumeLast: (surah, ayah) => _open(context, surah, ayah),
         ),
         if (bookmarks.isNotEmpty) ...[
           const SizedBox(height: 14),
@@ -333,10 +376,15 @@ class _QuranScreenState extends State<QuranScreen> {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: _Emerald.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
+                  gradient: PColors.heroGradient,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(23),
+                    topRight: Radius.circular(23),
+                    bottomLeft: Radius.circular(12),
+                    bottomRight: Radius.circular(12),
+                  ),
                   border: Border.all(
-                    color: _Emerald.primary.withValues(alpha: 0.45),
+                    color: PColors.gold.withValues(alpha: 0.75),
                   ),
                 ),
                 alignment: Alignment.center,
@@ -344,7 +392,7 @@ class _QuranScreenState extends State<QuranScreen> {
                   '${surah.number}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: _Emerald.deep,
+                    color: PColors.goldBright,
                   ),
                 ),
               ),
@@ -361,7 +409,7 @@ class _QuranScreenState extends State<QuranScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (bookmark != null && bookmark.surah == surah.number)
-                    const Icon(Icons.bookmark, color: _Emerald.primary),
+                    const Icon(Icons.bookmark, color: PColors.gold),
                   const Icon(Icons.arrow_back_ios_new, size: 18),
                 ],
               ),
@@ -521,47 +569,6 @@ class _Card extends StatelessWidget {
   }
 }
 
-/// مشغّل آية يدعم سرعة التشغيل (audioplayers) ويُمرَّر لمتحكم التلاوة
-/// القائم دون تعديل recitation.dart.
-class _RatePlayer implements AyahPlayer {
-  _RatePlayer(this.rate);
-
-  final AudioPlayer _player = AudioPlayer();
-  double rate;
-
-  Future<void> setRate(double value) async {
-    rate = value;
-    try {
-      await _player.setPlaybackRate(value);
-    } catch (_) {
-      // بعض المنصات ترفض قبل بدء التشغيل؛ تُطبَّق السرعة عند التشغيل.
-    }
-  }
-
-  @override
-  Future<void> playFile(String path) async {
-    await _player.play(DeviceFileSource(path), mode: PlayerMode.mediaPlayer);
-    try {
-      await _player.setPlaybackRate(rate);
-    } catch (_) {}
-  }
-
-  @override
-  Future<void> pause() => _player.pause();
-
-  @override
-  Future<void> resume() => _player.resume();
-
-  @override
-  Future<void> stop() => _player.stop();
-
-  @override
-  Stream<void> get onComplete => _player.onPlayerComplete;
-
-  @override
-  Future<void> dispose() => _player.dispose();
-}
-
 class SurahReaderScreen extends StatefulWidget {
   const SurahReaderScreen({super.key, required this.surah, this.gotoAyah});
   final int surah;
@@ -576,8 +583,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   String? _error;
   final _scroll = ScrollController();
   final Map<int, GlobalKey> _keys = {};
-  late final _RatePlayer _player;
-  late final RecitationController _recitation;
+  RecitationController get _recitation => RecitationService.instance.controller;
   int? _lastScrolledAyah;
   double _rate = 1;
 
@@ -588,18 +594,18 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   @override
   void initState() {
     super.initState();
-    _rate = AppScope.of(context).prefs.getDouble(_kRate) ?? 1;
-    if (!_rates.contains(_rate)) _rate = 1;
-    _player = _RatePlayer(_rate);
-    _recitation = RecitationController(player: _player);
+    final app = AppScope.of(context);
+    _rate = recitationRateOf(app);
+    configureRecitation(app);
     _recitation.addListener(_onRecitationChanged);
     _load();
   }
 
   @override
   void dispose() {
+    // لا نوقف التلاوة ولا نتلف المتحكم: المشغّل عالمي ويستمر
+    // في المشغّل المصغّر أثناء التنقل.
     _recitation.removeListener(_onRecitationChanged);
-    _recitation.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -608,6 +614,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   void _onRecitationChanged() {
     if (!mounted) return;
     setState(() {});
+    if (_recitation.surah != widget.surah || _recitation.isPreview) return;
     final ayah = _recitation.ayah;
     if (ayah == null || ayah == _lastScrolledAyah) return;
     if (_recitation.status != RecitationStatus.playing &&
@@ -728,7 +735,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   void _cycleRate(AppController app) {
     final next = _rates[(_rates.indexOf(_rate) + 1) % _rates.length];
     setState(() => _rate = next);
-    unawaited(_player.setRate(next));
+    unawaited(_recitation.setRate(next));
     unawaited(app.prefs.setDouble(_kRate, next));
   }
 
@@ -745,6 +752,11 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
       appBar: AppBar(
         title: Text('سورة ${_meta.name}'),
         actions: [
+          IconButton(
+            tooltip: 'اختيار القارئ',
+            icon: const Icon(Icons.record_voice_over),
+            onPressed: () => showReciterPicker(context),
+          ),
           IconButton(
             tooltip: 'تلاوة من بداية السورة',
             icon: const Icon(Icons.play_circle_outline),
@@ -764,138 +776,140 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
           ),
         ],
       ),
-      body: _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const FluentIcon('assets/icons/book.png', size: 72),
-                    const SizedBox(height: 14),
-                    Text(_error!, textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _Emerald.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(999),
+      body: PremiumBackground(
+        child: _error != null
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const FluentIcon('assets/icons/book.png', size: 72),
+                      const SizedBox(height: 14),
+                      Text(_error!, textAlign: TextAlign.center),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _Emerald.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                         ),
-                      ),
-                      onPressed: () {
-                        setState(() => _error = null);
-                        _load();
-                      },
-                      child: const Text('حاول مجددًا'),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : _ayahs == null
-          ? const Center(
-              child: CircularProgressIndicator(color: _Emerald.primary),
-            )
-          : ListView(
-              controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
-              children: [
-                // بطاقة عاجية بإطار زخرفي مزدوج خفيف.
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: dark ? _Emerald.night : _Emerald.ivory,
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(
-                      color: _Emerald.primary.withValues(alpha: 0.55),
-                      width: 1.6,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: dark ? .3 : .06),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
+                        onPressed: () {
+                          setState(() => _error = null);
+                          _load();
+                        },
+                        child: const Text('حاول مجددًا'),
                       ),
                     ],
                   ),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+                ),
+              )
+            : _ayahs == null
+            ? const Center(
+                child: CircularProgressIndicator(color: _Emerald.primary),
+              )
+            : ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
+                children: [
+                  // بطاقة عاجية بإطار زخرفي مزدوج خفيف.
+                  Container(
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
+                      color: dark ? PColors.navyDeep : PColors.ivory,
+                      borderRadius: BorderRadius.circular(26),
                       border: Border.all(
-                        color: _Emerald.primary.withValues(alpha: 0.3),
+                        color: PColors.gold.withValues(alpha: 0.75),
+                        width: 1.6,
                       ),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          'سورة ${_meta.name}',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontFamily: 'Amiri',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 30,
-                            color: _Emerald.deep,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: dark ? .3 : .06,
                           ),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${_meta.revelation} • ${_meta.ayahCount} آية • '
-                          'ترتيبها ${widget.surah} في المصحف',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall,
+                      ],
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: PColors.gold.withValues(alpha: 0.4),
                         ),
-                        if (widget.surah != 1 && widget.surah != 9) ...[
-                          const SizedBox(height: 14),
-                          const Text(
-                            'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            'سورة ${_meta.name}',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: 'Amiri',
                               fontWeight: FontWeight.w700,
-                              fontSize: 26,
-                              color: _Emerald.deep,
+                              fontSize: 30,
+                              color: dark ? PColors.goldBright : PColors.navy,
                             ),
                           ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${_meta.revelation} • ${_meta.ayahCount} آية • '
+                            'ترتيبها ${widget.surah} في المصحف',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          if (widget.surah != 1 && widget.surah != 9) ...[
+                            const SizedBox(height: 14),
+                            Text(
+                              'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'Amiri',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 26,
+                                color: dark ? PColors.goldBright : PColors.navy,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Text(
+                            'المس أي آية لحفظ موضعك، واضغط ▶ لتلاوتها بصوت '
+                            '${app.reciter.nameAr} من عندها (تُحفظ الآيات '
+                            'المنزَّلة للعمل دون اتصال)',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 8),
+                          for (var i = 0; i < _ayahs!.length; i++)
+                            _ayahTile(
+                              context,
+                              app: app,
+                              ayahNumber: i + 1,
+                              fontSize: fontSize,
+                              isPosition:
+                                  bookmark != null &&
+                                  bookmark.surah == widget.surah &&
+                                  bookmark.ayah == i + 1,
+                              isMarked: bookmarks.any(
+                                (m) =>
+                                    m.surah == widget.surah && m.ayah == i + 1,
+                              ),
+                              scheme: scheme,
+                            ),
                         ],
-                        const SizedBox(height: 10),
-                        Text(
-                          'المس أي آية لحفظ موضعك، واضغط ▶ لتلاوتها بصوت '
-                          'العفاسي من عندها (تُحفظ الآيات المنزَّلة للعمل '
-                          'دون اتصال)',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 8),
-                        for (var i = 0; i < _ayahs!.length; i++)
-                          _ayahTile(
-                            context,
-                            app: app,
-                            ayahNumber: i + 1,
-                            fontSize: fontSize,
-                            isPosition:
-                                bookmark != null &&
-                                bookmark.surah == widget.surah &&
-                                bookmark.ayah == i + 1,
-                            isMarked: bookmarks.any(
-                              (m) => m.surah == widget.surah && m.ayah == i + 1,
-                            ),
-                            scheme: scheme,
-                          ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
       bottomNavigationBar: _ayahs == null
           ? null
-          : _PlayerBar(
-              controller: _recitation,
+          : FullPlayerBar(
               surah: widget.surah,
-              surahName: _meta.name,
-              ayahCount: _meta.ayahCount,
               startAyah: (bookmark != null && bookmark.surah == widget.surah)
                   ? bookmark.ayah
                   : (widget.gotoAyah ?? 1),
@@ -920,11 +934,9 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        border: isReciting
-            ? Border.all(color: _Emerald.primary, width: 1.8)
-            : null,
+        border: isReciting ? Border.all(color: PColors.gold, width: 1.9) : null,
         color: isReciting
-            ? _Emerald.primary.withValues(alpha: 0.10)
+            ? PColors.gold.withValues(alpha: 0.13)
             : Colors.transparent,
       ),
       child: InkWell(
@@ -955,16 +967,18 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: _Emerald.primary.withValues(alpha: 0.12),
+                      color: PColors.gold.withValues(alpha: 0.16),
                       border: Border.all(
-                        color: _Emerald.primary.withValues(alpha: 0.5),
+                        color: PColors.gold.withValues(alpha: 0.65),
                       ),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       '﴿$ayahNumber﴾',
-                      style: const TextStyle(
-                        color: _Emerald.deep,
+                      style: TextStyle(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? PColors.goldBright
+                            : PColors.navy,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1040,146 +1054,6 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// شريط المشغّل السفلي: سابق/تشغيل-إيقاف/التالي/سرعة/إيقاف كامل،
-/// ورسالة الخطأ العربية مع إعادة المحاولة عند غياب الاتصال.
-class _PlayerBar extends StatelessWidget {
-  const _PlayerBar({
-    required this.controller,
-    required this.surah,
-    required this.surahName,
-    required this.ayahCount,
-    required this.startAyah,
-    required this.rate,
-    required this.onCycleRate,
-  });
-  final RecitationController controller;
-  final int surah;
-  final String surahName;
-  final int ayahCount;
-
-  /// آية البدء عند التشغيل من السكون (الموضع المحفوظ أو المطلوبة).
-  final int startAyah;
-  final double rate;
-  final VoidCallback onCycleRate;
-
-  @override
-  Widget build(BuildContext context) {
-    final status = controller.status;
-    final ayah = controller.ayah;
-    final current = ayah ?? startAyah;
-    final scheme = Theme.of(context).colorScheme;
-    return SafeArea(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainer,
-          border: Border(
-            top: BorderSide(color: _Emerald.primary.withValues(alpha: 0.35)),
-          ),
-        ),
-        child: Row(
-          children: [
-            const FluentIcon('assets/icons/book.png', size: 34),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    status == RecitationStatus.error
-                        ? 'تعذّرت التلاوة'
-                        : 'تلاوة العفاسي — سورة $surahName، الآية $current',
-                    style: Theme.of(context).textTheme.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    switch (status) {
-                      RecitationStatus.loading => 'جارٍ تحميل الآية…',
-                      RecitationStatus.playing => 'تُتلى الآن وتتقدّم تلقائيًا',
-                      RecitationStatus.paused => 'متوقفة مؤقتًا',
-                      RecitationStatus.error => controller.error ?? '',
-                      RecitationStatus.idle => 'اضغط تشغيل للاستماع',
-                    },
-                    style: Theme.of(context).textTheme.bodySmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: 'الآية السابقة',
-              icon: const Icon(Icons.skip_next),
-              onPressed: current > 1
-                  ? () => controller.playFrom(surah, current - 1)
-                  : null,
-            ),
-            if (status == RecitationStatus.loading)
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: _Emerald.primary,
-                  ),
-                ),
-              )
-            else if (status == RecitationStatus.error)
-              IconButton(
-                tooltip: 'إعادة المحاولة',
-                icon: const Icon(Icons.refresh),
-                onPressed: () => controller.playFrom(surah, current),
-              )
-            else
-              IconButton(
-                tooltip: status == RecitationStatus.playing
-                    ? 'إيقاف مؤقت'
-                    : 'تشغيل',
-                icon: Icon(
-                  status == RecitationStatus.playing
-                      ? Icons.pause_circle_filled
-                      : Icons.play_circle_filled,
-                  size: 38,
-                  color: _Emerald.primary,
-                ),
-                onPressed: switch (status) {
-                  RecitationStatus.playing => controller.pause,
-                  RecitationStatus.paused => controller.resume,
-                  _ => () => controller.playFrom(surah, current),
-                },
-              ),
-            IconButton(
-              tooltip: 'الآية التالية',
-              icon: const Icon(Icons.skip_previous),
-              onPressed: current < ayahCount
-                  ? () => controller.playFrom(surah, current + 1)
-                  : null,
-            ),
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: _Emerald.deep),
-              onPressed: onCycleRate,
-              child: Text(
-                '${rate == rate.roundToDouble() ? rate.toInt() : rate}×',
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-            ),
-            if (controller.isActive)
-              IconButton(
-                tooltip: 'إيقاف التلاوة',
-                icon: const Icon(Icons.stop_circle_outlined),
-                onPressed: controller.stop,
-              ),
-          ],
         ),
       ),
     );

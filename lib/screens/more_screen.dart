@@ -9,6 +9,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
+import '../theme.dart';
 import 'quran_screen.dart';
 import 'v2_screens.dart';
 
@@ -28,7 +29,7 @@ class MoreScreen extends StatelessWidget {
   final void Function(int page) onOpenPage;
 
   void _push(BuildContext context, Widget screen) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    Navigator.of(context).push(premiumRoute<void>((_) => screen));
   }
 
   @override
@@ -44,12 +45,12 @@ class MoreScreen extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: V2Colors.emerald.withValues(alpha: 0.13),
+                color: PColors.gold.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(15),
               ),
               child: const Icon(
                 Icons.grid_view_rounded,
-                color: V2Colors.emerald,
+                color: PColors.gold,
                 size: 27,
               ),
             ),
@@ -189,7 +190,7 @@ class MoreScreen extends StatelessWidget {
               width: 50,
               height: 50,
               decoration: BoxDecoration(
-                color: V2Colors.emerald.withValues(alpha: 0.13),
+                color: PColors.gold.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(icon, color: V2Colors.emerald, size: 27),
@@ -216,7 +217,7 @@ class MoreScreen extends StatelessWidget {
             ),
             const Icon(
               Icons.chevron_left_rounded,
-              color: V2Colors.emerald,
+              color: PColors.gold,
               size: 26,
             ),
           ],
