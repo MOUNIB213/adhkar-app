@@ -1,7 +1,7 @@
 name: adhkar_app
 description: "أذكار ومواقيت — تطبيق أذكار ومواقيت صلاة جزائري بهوية خضراء حديثة (Adhkar & prayer times)."
 publish_to: 'none'
-version: 2.0.0+7
+version: 2.0.1+8
 
 environment:
   sdk: ^3.14.0
@@ -26,6 +26,7 @@ dependencies:
   audioplayers: ^6.1.0
   path_provider: ^2.1.5
   sensors_plus: ^7.0.0
+  firebase_app_check: ^0.3.1
 
 dev_dependencies:
   flutter_test:

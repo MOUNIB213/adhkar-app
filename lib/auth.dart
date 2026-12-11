@@ -10,8 +10,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
@@ -40,6 +42,18 @@ Future<bool> tryInitFirebase() async {
   if (!firebaseConfigured) return false;
   try {
     await Firebase.initializeApp(options: firebaseOptionsPlaceholder);
+    // App Check (M-1): تفعيل بوضع المراقبة — لا فرض من الكود؛
+    // الفرض قرار Console بعد التحقق على جهاز. فشل التفعيل لا يعطّل
+    // الدخول ولا المزامنة ما لم يُفرض في Console.
+    try {
+      await FirebaseAppCheck.instance.activate(
+        androidProvider: kDebugMode
+            ? AndroidProvider.debug
+            : AndroidProvider.playIntegrity,
+      );
+    } catch (_) {
+      // مراقبة فقط: نتابع دون App Check.
+    }
     return true;
   } catch (_) {
     return false;

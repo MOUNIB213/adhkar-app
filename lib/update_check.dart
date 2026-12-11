@@ -31,6 +31,16 @@ const String latestReleaseApiUrl =
 /// مفتاح حفظ الإصدار المؤجَّل في shared_preferences.
 const String dismissedVersionKey = 'update_dismissed_version';
 
+/// هل رابط التحديث موثوق المضيف؟ (M-3) لا نفتح إلا روابط HTTPS على
+/// نطاقات GitHub الرسمية، حتى لو جاء الرد معدّلاً أو مخترقًا.
+/// الحماية الأساسية تبقى توقيع أندرويد عند التثبيت فوق النسخة القائمة.
+bool isTrustedUpdateUrl(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null || uri.scheme != 'https') return false;
+  return uri.host == 'github.com' ||
+      uri.host == 'objects.githubusercontent.com';
+}
+
 /// معلومات إصدار منشور على GitHub.
 class ReleaseInfo {
   const ReleaseInfo({
@@ -77,7 +87,7 @@ class ReleaseInfo {
         if (name is String &&
             name.toLowerCase().endsWith('.apk') &&
             url is String &&
-            url.isNotEmpty) {
+            isTrustedUpdateUrl(url)) {
           apkUrl = url;
           break;
         }
@@ -90,7 +100,7 @@ class ReleaseInfo {
           ? (json['name'] as String).trim()
           : tag,
       notes: (json['body'] as String?)?.trim() ?? '',
-      pageUrl: pageUrl is String && pageUrl.isNotEmpty
+      pageUrl: pageUrl is String && isTrustedUpdateUrl(pageUrl)
           ? pageUrl
           : 'https://github.com/$updateRepo/releases',
       apkUrl: apkUrl,

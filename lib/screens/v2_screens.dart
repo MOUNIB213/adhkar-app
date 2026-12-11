@@ -28,18 +28,19 @@ import '../quran_data.dart';
 // ---------------------------------------------------------------------------
 
 abstract final class V2Colors {
-  static const emerald = Color(0xFF0E9F6E);
-  static const emeraldBright = Color(0xFF10B981);
-  static const emeraldDeep = Color(0xFF065F46);
-  static const ivory = Color(0xFFFAF9F4);
-  static const darkBg = Color(0xFF0B1F1A);
-  static const darkCard = Color(0xFF12291F);
-  static const ink = Color(0xFF14231C);
-  static const inkSoft = Color(0xFF5C6F65);
-  static const nightText = Color(0xFFEAF3EE);
-  static const nightSoft = Color(0xFF9DB8AB);
-  static const line = Color(0xFFE3EAE2);
-  static const nightLine = Color(0xFF24402F);
+  static const emerald = Color(0xFF0E7C6B);
+  static const emeraldBright = Color(0xFF14957E);
+  static const emeraldDeep = Color(0xFF074F43);
+  static const ivory = Color(0xFFF7F8F7);
+  static const darkBg = Color(0xFF0B1B22);
+  static const darkCard = Color(0xFF12262E);
+  static const ink = Color(0xFF17211D);
+  static const inkSoft = Color(0xFF6B7770);
+  static const nightText = Color(0xFFEDF3F1);
+  static const nightSoft = Color(0xFF9FB4B5);
+  static const line = Color(0xFFE8ECEA);
+  static const nightLine = Color(0xFF1E3742);
+  static const warm = Color(0xFFE8A33D); // كهرماني دافئ
 
   static const gradient = LinearGradient(
     begin: AlignmentDirectional.topStart,

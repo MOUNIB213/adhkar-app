@@ -376,6 +376,43 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('isRestorableEntry accepts known keys with right types (L-4)', () {
+      expect(ExportData.isRestorableEntry('adhkar:notifyAt', true), isTrue);
+      expect(ExportData.isRestorableEntry('adhkar:wilaya', 16), isTrue);
+      expect(ExportData.isRestorableEntry('adhkar:quran:fontSize', 22), isTrue);
+      expect(ExportData.isRestorableEntry('adhkar:method', 'MWL'), isTrue);
+      expect(
+        ExportData.isRestorableEntry('adhkar:streak:days', ['2026-12-11']),
+        isTrue,
+      );
+      expect(
+        ExportData.isRestorableEntry(
+          'adhkar:progress:2026-12-11:morning',
+          '[1]',
+        ),
+        isTrue,
+      );
+      expect(
+        ExportData.isRestorableEntry('adhkar:quran:surah:2', 'نص'),
+        isTrue,
+      );
+    });
+
+    test(
+      'isRestorableEntry rejects session, unknown and wrong types (L-4)',
+      () {
+        expect(ExportData.isRestorableEntry('adhkar:session', '{}'), isFalse);
+        expect(ExportData.isRestorableEntry('adhkar:evil', true), isFalse);
+        expect(ExportData.isRestorableEntry('adhkar:notifyAt', 'yes'), isFalse);
+        expect(ExportData.isRestorableEntry('adhkar:wilaya', '16'), isFalse);
+        expect(
+          ExportData.isRestorableEntry('adhkar:streak:days', [1, 2]),
+          isFalse,
+        );
+        expect(ExportData.isRestorableEntry('other:key', true), isFalse);
+      },
+    );
   });
 
   group('RamadanCalc', () {

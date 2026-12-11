@@ -1,0 +1,12 @@
+# تحديثات اعتماديات أسبوعية (L-2): إجراءات GitHub المثبّتة بـSHA
+# وحزم pub. التحديثات الكبرى تُراجع يدويًا قبل الدمج.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "pub"
+    directory: "/"
+    schedule:
+      interval: "weekly"

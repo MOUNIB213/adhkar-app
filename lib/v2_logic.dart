@@ -801,6 +801,93 @@ abstract final class ExportData {
       version: version.toInt(),
     );
   }
+
+  // مفاتيح معروفة بأنواعها (L-4): الاستعادة لا تكتب إلا مفتاحًا
+  // معروفًا بنوعه الصحيح، كي لا يزرع JSON معدّل يدويًا قيمة بنوع
+  // خاطئ تنفجر لاحقًا عند قراءتها بـgetBool/getInt. الجلسة مستبعدة
+  // دائمًا. المفاتيح الديناميكية (تقدم يومي/كاش سورة/صلاة على النبي)
+  // تُفحص بأنماطها.
+  static const Set<String> _boolKeys = {
+    'adhkar:notifyBefore',
+    'adhkar:notifyAt',
+    'adhkar:adhanAtTime',
+    'adhkar:kahfReminder',
+    'adhkar:adhkarMorningReminder',
+    'adhkar:adhkarEveningReminder',
+    'adhkar:remindersEnabled',
+    'adhkar:v2:onboarded',
+    'adhkar:v2:autoAdvance',
+  };
+  static const Set<String> _intKeys = {
+    'adhkar:wilaya',
+    'adhkar:asr',
+    'adhkar:remindBefore',
+    'adhkar:sync:settingsUpdatedAt',
+    'adhkar:sync:bookmarkUpdatedAt',
+    'adhkar:sync:lastAt',
+    'adhkar:v2:khatma:dailyGoal',
+    'adhkar:v2:hijriAdjust',
+    'adhkar:v2:imsakMinutes',
+    'adhkar:v2:salawatGoal',
+  };
+  static const Set<String> _doubleKeys = {
+    'adhkar:quran:fontSize',
+    'adhkar:v2:recitationRate',
+    'adhkar:v2:adhkarFontSize',
+  };
+  static const Set<String> _stringKeys = {
+    'adhkar:method',
+    'adhkar:theme',
+    'adhkar:quran:bookmark',
+    'adhkar:tasbih',
+    'adhkar:v2:prayerOffsets',
+    'adhkar:v2:khatma:dayStart',
+  };
+  static const Set<String> _stringListKeys = {
+    'adhkar:streak:days',
+    'adhkar:v2:disabledPrayerNotify',
+    'adhkar:v2:savedCities',
+    'adhkar:v2:quran:bookmarks',
+  };
+
+  /// هل هذا المفتاح من مفاتيح double؟ (لتحويل num عند الاستعادة)
+  static bool isDoubleKey(String key) => _doubleKeys.contains(key);
+
+  /// هل يجوز استعادة هذا المفتاح بهذه القيمة؟ (L-4)
+  static bool isRestorableEntry(String key, Object? value) {
+    if (key == 'adhkar:session') return false;
+    if (_boolKeys.contains(key)) return value is bool;
+    if (_intKeys.contains(key)) return value is int;
+    // JSON قد يفك 22.0 عددًا صحيحًا؛ نقبل num ونحوّله عند الكتابة.
+    if (_doubleKeys.contains(key)) return value is num;
+    if (_stringKeys.contains(key)) {
+      return value is String && value.length <= 100000;
+    }
+    if (_stringListKeys.contains(key)) {
+      return value is List &&
+          value.length <= 5000 &&
+          value.every((e) => e is String && e.length <= 1000);
+    }
+    // المفضلة: JSON نصي في v2_screens وقائمة نصوص في adhkar_screen
+    // (ازدواج قائم) — نقبل الصيغتين كما هما دون تغيير سلوك.
+    if (key == 'adhkar:v2:favorites') {
+      return (value is String && value.length <= 100000) ||
+          (value is List &&
+              value.length <= 5000 &&
+              value.every((e) => e is String && e.length <= 1000));
+    }
+    // مفاتيح ديناميكية معروفة الأنماط.
+    if (RegExp(r'^adhkar:progress:\d+-\d+-\d+:[a-zA-Z]+$').hasMatch(key) ||
+        RegExp(r'^adhkar:v2:fridayChecklist:').hasMatch(key)) {
+      return value is String && value.length <= 10000;
+    }
+    if (RegExp(r'^adhkar:v2:salawat:').hasMatch(key)) return value is int;
+    if (RegExp(r'^adhkar:quran:surah:\d+$').hasMatch(key)) {
+      // كاش نص سورة قد يكون كبيرًا؛ حدّ سخي يمنع العبث فقط.
+      return value is String && value.length <= 2000000;
+    }
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------

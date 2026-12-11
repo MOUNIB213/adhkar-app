@@ -31,4 +31,4 @@ const String supportEmail = 'khaldimounib1@gmail.com';
 const String appDisplayName = 'Adhkar & Mawaqit — أذكار ومواقيت';
 
 /// يجب أن يطابق version في pubspec.yaml (دون رقم البناء بعد +).
-const String appVersion = '2.0.0';
+const String appVersion = '2.0.1';

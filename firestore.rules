@@ -21,13 +21,29 @@ service cloud.firestore {
       allow create: if token.size() >= 32
         && request.resource.data.keys().hasOnly(['status','createdAt','expiresAt'])
         && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt > request.time
         && request.resource.data.expiresAt < request.time + duration.value(15, 'm');
-      // انتقال واحد pending ← confirmed/rejected من البوت، بحقول مقيدة.
+      // انتقال واحد pending ← confirmed/rejected من البوت، بحقول مقيدة
+      // أسماءً وأنواعًا وأحجامًا وعمرًا (H-2): لا تمديد صلاحية لأكثر من
+      // 15 دقيقة، ولا حقول ضخمة. البوت الحالي يكتب ضمن هذه الحدود
+      // أصلًا (CONFIRMED_TTL_MS = 10 دقائق) فلا كسر توافق.
       allow update: if resource.data.status == 'pending'
         && request.resource.data.status in ['confirmed', 'rejected']
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status','telegramId','firstName','username','confirmedAt','expiresAt']);
+             .hasOnly(['status','telegramId','firstName','username','confirmedAt','expiresAt'])
+        && request.resource.data.telegramId is int
+        && request.resource.data.telegramId > 0
+        && request.resource.data.firstName is string
+        && request.resource.data.firstName.size() <= 128
+        && request.resource.data.username is string
+        && request.resource.data.username.size() <= 64
+        && request.resource.data.confirmedAt is timestamp
+        && request.resource.data.confirmedAt <= request.time + duration.value(5, 'm')
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt < request.time + duration.value(15, 'm');
       // التطبيق يحذف المستند فور استلام النتيجة.
       allow delete: if resource.data.status in ['confirmed', 'rejected']
         || resource.data.expiresAt <= request.time;

@@ -70,6 +70,45 @@ void main() {
       expect(ReleaseInfo.fromJson({'tag_name': 'nightly'}), isNull);
       expect(ReleaseInfo.fromJson('nope'), isNull);
     });
+
+    test('ignores APK assets on untrusted hosts (M-3)', () {
+      final json = releaseJson();
+      (json['assets'] as List).first = {
+        'name': 'app-release.apk',
+        'browser_download_url': 'https://evil.example.com/app-release.apk',
+      };
+      final info = ReleaseInfo.fromJson(json)!;
+      expect(info.apkUrl, isNull);
+      expect(info.downloadUrl, info.pageUrl);
+    });
+
+    test('falls back when page URL host is untrusted (M-3)', () {
+      final json = releaseJson(withApk: false);
+      json['html_url'] = 'https://evil.example.com/releases';
+      final info = ReleaseInfo.fromJson(json)!;
+      expect(info.pageUrl, startsWith('https://github.com/'));
+    });
+  });
+
+  group('isTrustedUpdateUrl (M-3)', () {
+    test('accepts official GitHub HTTPS hosts', () {
+      expect(
+        isTrustedUpdateUrl('https://github.com/a/b/releases/download/v1/x.apk'),
+        isTrue,
+      );
+      expect(
+        isTrustedUpdateUrl('https://objects.githubusercontent.com/x.apk'),
+        isTrue,
+      );
+    });
+
+    test('rejects other hosts, http and garbage', () {
+      expect(isTrustedUpdateUrl('https://example.com/x.apk'), isFalse);
+      expect(isTrustedUpdateUrl('https://github.com.evil.com/x.apk'), isFalse);
+      expect(isTrustedUpdateUrl('http://github.com/x.apk'), isFalse);
+      expect(isTrustedUpdateUrl('not a url'), isFalse);
+      expect(isTrustedUpdateUrl(''), isFalse);
+    });
   });
 
   group('shouldPromptUpdate (snooze)', () {

@@ -16,6 +16,7 @@ import '../sync.dart';
 import '../prayer.dart';
 import '../theme.dart';
 import '../update_check.dart';
+import '../v2_logic.dart';
 
 Future<void> openExternal(BuildContext context, String url) async {
   final ok = await launchUrl(
@@ -840,14 +841,20 @@ class _V2DataCard extends StatelessWidget {
                         jsonDecode(data?.text ?? '') as Map<String, dynamic>;
                     final map = decoded['data'] as Map<String, dynamic>;
                     for (final e in map.entries) {
-                      if (!e.key.startsWith('adhkar:') ||
-                          e.key == 'adhkar:session') {
+                      // L-4: مفاتيح معروفة بأنواعها فقط؛ الجلسة
+                      // والمفاتيح المجهولة/خاطئة النوع تُتجاهل.
+                      if (!ExportData.isRestorableEntry(e.key, e.value)) {
                         continue;
                       }
                       final v = e.value;
                       if (v is bool) await app.prefs.setBool(e.key, v);
-                      if (v is int) await app.prefs.setInt(e.key, v);
-                      if (v is double) await app.prefs.setDouble(e.key, v);
+                      if (v is num && ExportData.isDoubleKey(e.key)) {
+                        await app.prefs.setDouble(e.key, v.toDouble());
+                      } else if (v is int) {
+                        await app.prefs.setInt(e.key, v);
+                      } else if (v is double) {
+                        await app.prefs.setDouble(e.key, v);
+                      }
                       if (v is String) await app.prefs.setString(e.key, v);
                       if (v is List) {
                         await app.prefs.setStringList(

@@ -18,11 +18,11 @@ import '../theme.dart' show FluentIcon;
 /// ألوان الهوية الزمردية (v2) — صريحة للبطاقات البارزة، وباقي
 /// الأسطح من colorScheme كي تتبع ثيم المنسّق.
 abstract final class _Emerald {
-  static const primary = Color(0xFF0E9F6E);
-  static const bright = Color(0xFF10B981);
-  static const deep = Color(0xFF065F46);
-  static const ivory = Color(0xFFFAF9F4);
-  static const night = Color(0xFF0B1F1A);
+  static const primary = Color(0xFF0E7C6B);
+  static const bright = Color(0xFF14957E);
+  static const deep = Color(0xFF074F43);
+  static const ivory = Color(0xFFF7F8F7);
+  static const night = Color(0xFF0B1B22);
   static const gradient = LinearGradient(
     begin: AlignmentDirectional.topStart,
     end: AlignmentDirectional.bottomEnd,
