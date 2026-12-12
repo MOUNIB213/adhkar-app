@@ -71,6 +71,13 @@ android {
 
     buildTypes {
         release {
+            // Adhan sounds in res/raw are reached from the native
+            // service; resource shrinking must never strip them
+            // (v5.0.1: "raw resource missing: adhan_andrewler" on
+            // device). Direct R.raw.* references + res/raw/keep.xml
+            // also guard them.
+            isShrinkResources = false
+            isMinifyEnabled = false
             // Real upload keystore when key.properties is present
             // (CI secrets), debug keys otherwise so builds never break.
             signingConfig = if (hasReleaseKeystore) {

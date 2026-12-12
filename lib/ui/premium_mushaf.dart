@@ -180,7 +180,7 @@ class _PremiumMushafLandingState extends State<PremiumMushafLanding>
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final canPop = Navigator.of(context).canPop();
-    final surface = dark ? MushafPalette.navy : MushafPalette.cream;
+    final surface = dark ? MushafPalette.deep : MushafPalette.cream;
     final line = dark ? MushafPalette.lineDark : MushafPalette.lineLight;
     final ink = dark ? MushafPalette.ivory : MushafPalette.ink;
     final soft = dark ? MushafPalette.softDark : MushafPalette.softLight;
@@ -618,7 +618,7 @@ class _SurahPickerSheetState extends State<_SurahPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final surface = dark ? MushafPalette.navy : MushafPalette.cream;
+    final surface = dark ? MushafPalette.deep : MushafPalette.cream;
     final tile = dark ? MushafPalette.darkTile : MushafPalette.creamTile;
     final ink = dark ? MushafPalette.ivory : MushafPalette.ink;
     final soft = dark ? MushafPalette.softDark : MushafPalette.softLight;

@@ -342,7 +342,7 @@ class _DailyDhikrQuote extends StatelessWidget {
             'ذكر اليوم',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: const Color(0xFFB96A00),
+              color: const Color(0xFF8A6414),
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -620,6 +620,7 @@ class _PrayerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final index = event.info.key.hashCode.abs() % GameColors.cycle.length;
+    final fg = GameColors.cycleForeground(index);
     return Container(
       decoration: BoxDecoration(
         gradient: GameColors.cycle[index],
@@ -641,7 +642,7 @@ class _PrayerTile extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Opacity(
-              opacity: passed && !isNext ? 0.55 : 1,
+              opacity: passed && !isNext ? 0.85 : 1,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Padding(
@@ -654,14 +655,14 @@ class _PrayerTile extends StatelessWidget {
                       Text(
                         event.info.name,
                         style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(color: PColors.ivory),
+                            ?.copyWith(color: fg),
                       ),
                       Text(
                         event.timeText,
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
-                          color: GameColors.cream,
+                          color: fg,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -713,6 +714,7 @@ class _Shortcut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final index = label.hashCode.abs() % GameColors.cycle.length;
+    final fg = GameColors.cycleForeground(index);
     return GameCard(
       gradient: GameColors.cycle[index],
       edgeColor: GameColors.cycleEdge[index],
@@ -735,7 +737,7 @@ class _Shortcut extends StatelessWidget {
                   label,
                   maxLines: 1,
                   style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: PColors.ivory, fontSize: 15),
+                      ?.copyWith(color: fg, fontSize: 15),
                 ),
               ],
             ),
@@ -891,7 +893,7 @@ class _DateCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Row(
         children: [
-          Icon(icon, color: PColors.gold, size: 20),
+          Icon(icon, color: context.accentInk, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -1015,7 +1017,7 @@ class _NextPrayerHero extends StatelessWidget {
             '$wilayaName • $methodName',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: PColors.ivory.withValues(alpha: 0.85),
+              color: PColors.ivory,
               fontSize: 13,
               fontWeight: FontWeight.w700,
               height: 1.4,
@@ -1026,7 +1028,7 @@ class _NextPrayerHero extends StatelessWidget {
             isPrayer ? 'الصلاة القادمة' : 'القادم',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: PColors.ivory.withValues(alpha: 0.85),
+              color: PColors.ivory,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),

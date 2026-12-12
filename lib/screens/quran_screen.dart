@@ -221,10 +221,10 @@ class _QuranScreenState extends State<QuranScreen> {
             children: [
               for (final mark in bookmarks)
                 InputChip(
-                  avatar: const Icon(
+                  avatar: Icon(
                     Icons.bookmark,
                     size: 18,
-                    color: _Emerald.primary,
+                    color: context.accentInk,
                   ),
                   label: Text('${surahs[mark.surah - 1].name} ${mark.ayah}'),
                   onPressed: () => _open(context, mark.surah, mark.ayah),
@@ -330,7 +330,7 @@ class _QuranScreenState extends State<QuranScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (bookmark != null && bookmark.surah == surah.number)
-                      const Icon(Icons.bookmark, color: PColors.gold),
+                      Icon(Icons.bookmark, color: context.accentInk),
                     const Icon(Icons.arrow_back_ios_new, size: 18),
                   ],
                 ),
@@ -374,7 +374,7 @@ class _KhatmaCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: const Icon(Icons.menu_book, color: _Emerald.primary),
+                child: Icon(Icons.menu_book, color: context.accentInk),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -397,9 +397,9 @@ class _KhatmaCard extends StatelessWidget {
               ),
               Text(
                 '${khatma.todayRead}/${khatma.goal}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  color: _Emerald.primary,
+                  color: context.accentInk,
                   fontSize: 17,
                 ),
               ),
@@ -796,9 +796,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                 ),
               )
             : _ayahs == null
-            ? const Center(
-                child: CircularProgressIndicator(color: _Emerald.primary),
-              )
+            ? Center(child: CircularProgressIndicator(color: context.accentInk))
             : _paged
             ? _pagedBook(context, app, fontSize, bookmark, bookmarks, scheme)
             : ListView(
@@ -1085,7 +1083,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                     icon: Icon(
                       isMarked ? Icons.bookmark : Icons.bookmark_border,
                       color: isMarked
-                          ? _Emerald.primary
+                          ? context.accentInk
                           : scheme.onSurfaceVariant,
                     ),
                     onPressed: () => _toggleBookmark(
@@ -1110,12 +1108,12 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                     icon:
                         (isReciting || fullSurahHere) &&
                             _recitation.status == RecitationStatus.loading
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.2,
-                              color: _Emerald.primary,
+                              color: context.accentInk,
                             ),
                           )
                         : Icon(
@@ -1124,7 +1122,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                                         RecitationStatus.playing
                                 ? Icons.pause_circle_filled
                                 : Icons.play_circle_outline,
-                            color: _Emerald.primary,
+                            color: context.accentInk,
                           ),
                     onPressed: () =>
                         _recitation.toggleAyah(widget.surah, ayahNumber),

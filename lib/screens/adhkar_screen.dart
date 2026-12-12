@@ -540,6 +540,9 @@ class _SectionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fg = GameColors.cycleForeground(
+      label.hashCode.abs() % GameColors.cycle.length,
+    );
     return PressableScale(
       child: AnimatedContainer(
         duration: MotionPrefs.duration(context, MotionTokens.fast),
@@ -583,7 +586,7 @@ class _SectionChip extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,
-                      color: PColors.ivory,
+                      color: fg,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -594,7 +597,7 @@ class _SectionChip extends StatelessWidget {
                       trackColor: GameColors.ink.withValues(alpha: 0.28),
                     )
                   else
-                    Icon(Icons.favorite, size: 14, color: GameColors.cream),
+                    Icon(Icons.favorite, size: 14, color: fg),
                 ],
               ),
             ),
@@ -1046,7 +1049,7 @@ class _DhikrCard extends StatelessWidget {
                         icon: Icon(
                           isFavorite ? Icons.favorite : Icons.favorite_border,
                           color: isFavorite
-                              ? _Emerald.primary
+                              ? context.accentInk
                               : scheme.onSurfaceVariant,
                         ),
                         onPressed: onToggleFavorite,
@@ -1414,7 +1417,7 @@ class TasbihScreen extends StatelessWidget {
                                 ? FontWeight.w700
                                 : FontWeight.w400,
                             color: i == tasbih.phraseIndex
-                                ? PColors.ivory
+                                ? GameColors.cycleForeground(i)
                                 : null,
                           ),
                         ),
@@ -1423,7 +1426,7 @@ class TasbihScreen extends StatelessWidget {
                         i == tasbih.phraseIndex ? '${tasbih.count}/33' : '33',
                         style: TextStyle(
                           color: i == tasbih.phraseIndex
-                              ? PColors.ivory.withValues(alpha: 0.9)
+                              ? GameColors.cycleForeground(i)
                               : Theme.of(context).textTheme.bodySmall?.color,
                           fontSize: 12,
                         ),

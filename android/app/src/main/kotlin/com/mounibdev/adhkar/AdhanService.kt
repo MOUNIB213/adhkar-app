@@ -249,11 +249,9 @@ class AdhanService : Service() {
     /** يجرّب المسارات الثلاثة حتى يثبت isPlaying فعليًا. */
     private fun play(sound: String): Boolean {
         stopPlayerOnly()
-        var resId = resources.getIdentifier(sound, "raw", packageName)
-        if (resId == 0) {
-            Log.e(TAG, "raw resource not found: $sound, falling back to adhan")
-            resId = resources.getIdentifier("adhan", "raw", packageName)
-        }
+        // إشارة مباشرة R.raw.* عبر AdhanSounds: getIdentifier وحده
+        // جعل تقليص الموارد يحذف ملفات الأذان من بناء الإصدار.
+        val resId = AdhanSounds.resId(this, sound)
         if (resId == 0) {
             lastError = "raw resource missing: $sound"
             Log.e(TAG, lastError ?: "raw resource missing")

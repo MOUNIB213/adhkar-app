@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- إبقاء أصوات الأذان المحلية من تقليص الموارد في بناء الإصدار:
+     تُستخدم من الخدمة الأصلية وقت الصلاة حتى والتطبيق مغلق وبلا نت. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/adhan,@raw/adhan_azeez,@raw/adhan_andrewler" />

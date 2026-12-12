@@ -774,7 +774,7 @@ class _SyncCard extends StatelessWidget {
                   Text(
                     service.lastError!,
                     style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: JColors.shu),
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                 ],
                 const SizedBox(height: 10),

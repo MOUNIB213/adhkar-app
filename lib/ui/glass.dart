@@ -639,7 +639,9 @@ class AnimatedRing extends StatelessWidget {
                   progress: value,
                   strokeWidth: strokeWidth,
                   track: trackColor ?? context.palette.line,
-                  color: context.isDark ? GameColors.gold : GameColors.emerald,
+                  color: context.isDark
+                      ? GameColors.gold
+                      : const Color(0xFF087F5B),
                 ),
               ),
               child,

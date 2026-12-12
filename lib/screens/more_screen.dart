@@ -178,7 +178,13 @@ class MoreScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Icon(icon, color: GameColors.cream, size: 28),
+              child: Icon(
+                icon,
+                color: GameColors.cycleForeground(
+                  title.hashCode.abs() % GameColors.cycle.length,
+                ),
+                size: 28,
+              ),
             ),
             const SizedBox(width: 13),
             Expanded(

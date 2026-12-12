@@ -145,10 +145,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
         body: String,
     ) {
         try {
-            var resId = context.resources.getIdentifier(sound, "raw", context.packageName)
-            if (resId == 0) {
-                resId = context.resources.getIdentifier("adhan", "raw", context.packageName)
-            }
+            val resId = AdhanSounds.resId(context, sound)
             val soundUri: Uri? = if (resId != 0) {
                 Uri.parse("android.resource://${context.packageName}/$resId")
             } else {

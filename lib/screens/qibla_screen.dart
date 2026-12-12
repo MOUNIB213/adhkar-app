@@ -112,9 +112,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.location_on_rounded,
-                color: V2Colors.emerald,
+                color: v2Accent(context),
                 size: 26,
               ),
               const SizedBox(width: 10),
@@ -182,7 +182,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                       child: Icon(
                         Icons.arrow_drop_down_rounded,
                         size: 38,
-                        color: facing ? V2Colors.warm : V2Colors.emeraldDeep,
+                        color: facing ? v2Accent(context) : v2Teal(context),
                       ),
                     ),
                   ],
@@ -339,7 +339,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: V2Colors.emeraldDeep, size: 26),
+          Icon(icon, color: v2Accent(context), size: 26),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -490,7 +490,9 @@ class QiblaDialPainter extends CustomPainter {
         inner,
         outer,
         Paint()
-          ..color = major ? V2Colors.emerald : softColor.withValues(alpha: 0.55)
+          ..color = major
+              ? (dark ? PColors.goldBright : V2Colors.emerald)
+              : softColor.withValues(alpha: 0.55)
           ..strokeWidth = major ? 2.6 : 1.2
           ..strokeCap = StrokeCap.round,
       );

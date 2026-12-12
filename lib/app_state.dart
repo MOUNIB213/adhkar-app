@@ -218,10 +218,12 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// الافتراضي عند أول تشغيل/غياب اختيار محفوظ: النهاري.
+  /// اختيار المستخدم (نهاري/ليلي/حسب النظام) يُحفظ ولا يُفرض عليه تغيير.
   ThemeMode get themeMode => switch (prefs.getString(_kTheme)) {
-    'light' => ThemeMode.light,
     'dark' => ThemeMode.dark,
-    _ => ThemeMode.system,
+    'system' => ThemeMode.system,
+    _ => ThemeMode.light,
   };
   Future<void> setThemeMode(ThemeMode mode) async {
     await prefs.setString(_kTheme, mode.name);

@@ -32,7 +32,7 @@ abstract final class GameColors {
   static const heroGradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFF0B7A5C), Color(0xFF0EA5A4), Color(0xFF2E9BFF)],
+    colors: [Color(0xFF0B7A5C), Color(0xFF0F766E), Color(0xFF0369A1)],
   );
   static const goldGradient = LinearGradient(
     begin: Alignment.topRight,
@@ -42,22 +42,22 @@ abstract final class GameColors {
   static const coralGradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFFFF9A6B), Color(0xFFF0567A)],
+    colors: [Color(0xFFC2410C), Color(0xFFBE123C)],
   );
   static const violetGradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFF9D7BFF), Color(0xFF5B6CFF)],
+    colors: [Color(0xFF7C3AED), Color(0xFF5B3EDB)],
   );
   static const skyGradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFF54C8FF), Color(0xFF2E7BFF)],
+    colors: [Color(0xFF0369A1), Color(0xFF1D63C9)],
   );
   static const emeraldGradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFF2ED3A3), Color(0xFF0E9F6E)],
+    colors: [Color(0xFF087F5B), Color(0xFF067A54)],
   );
 
   /// تدرجات متناوبة للبطاقات والمحطات.
@@ -69,6 +69,27 @@ abstract final class GameColors {
     violetGradient,
   ];
   static const cycleSolid = [emerald, amber, sky, coral, violet];
+
+  /// نسخ أغمق للوضع الفاتح: الألوان الساطعة على الكريمي تباينها
+  /// ضعيف، فتُستخدم هذه للأيقونات والأعمدة على الأسطح الفاتحة.
+  static const cycleSolidLight = [
+    Color(0xFF087F5B),
+    Color(0xFFB45309),
+    Color(0xFF0369A1),
+    Color(0xFFC2410C),
+    Color(0xFF7C3AED),
+  ];
+
+  static List<Color> cycleSolidFor(bool dark) =>
+      dark ? cycleSolid : cycleSolidLight;
+
+  /// لون النص/الأيقونة المقروء فوق تدرج: حبر داكن فوق الذهبي
+  /// الفاتح، وكريمي فوق بقية التدرجات (المغمّقة لتباين AA).
+  static Color foregroundOn(Gradient? gradient) =>
+      gradient == goldGradient ? ink : cream;
+
+  static Color cycleForeground(int index) =>
+      foregroundOn(cycle[index % cycle.length]);
   static const cycleEdge = [
     emeraldDeep,
     Color(0xFFC77F0A),
@@ -139,9 +160,13 @@ class GameCard extends StatelessWidget {
               child: gradient == null
                   ? child
                   : DefaultTextStyle.merge(
-                      style: const TextStyle(color: GameColors.cream),
+                      style: TextStyle(
+                        color: GameColors.foregroundOn(gradient),
+                      ),
                       child: IconTheme.merge(
-                        data: const IconThemeData(color: GameColors.cream),
+                        data: IconThemeData(
+                          color: GameColors.foregroundOn(gradient),
+                        ),
                         child: child,
                       ),
                     ),
@@ -656,7 +681,7 @@ class BadgeMedal extends StatelessWidget {
                   : GameColors.creamDeep,
               border: Border.all(
                 color: badge.earned
-                    ? GameColors.cream
+                    ? GameColors.foregroundOn(gradient)
                     : GameColors.amber.withValues(alpha: 0.5),
                 width: 2.4,
               ),
@@ -678,7 +703,7 @@ class BadgeMedal extends StatelessWidget {
               fontSize: 13.5,
               height: 1.25,
               color: badge.earned
-                  ? GameColors.cream
+                  ? GameColors.foregroundOn(gradient)
                   : (context.isDark ? context.palette.ink : GameColors.ink),
             ),
           ),
@@ -689,7 +714,9 @@ class BadgeMedal extends StatelessWidget {
               fontFamily: 'Tajawal',
               fontWeight: FontWeight.w800,
               fontSize: 12,
-              color: badge.earned ? GameColors.cream : context.palette.soft,
+              color: badge.earned
+                  ? GameColors.foregroundOn(gradient)
+                  : context.palette.soft,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -816,7 +843,9 @@ class _ChallengeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final solid = GameColors.cycleSolid[index % GameColors.cycleSolid.length];
+    final solid = GameColors.cycleSolidFor(
+      context.isDark,
+    )[index % GameColors.cycleSolid.length];
     return Semantics(
       button: true,
       label:

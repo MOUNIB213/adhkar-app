@@ -59,7 +59,7 @@ abstract final class PColors {
   static const heroGradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFF0B7A5C), Color(0xFF0EA5A4), Color(0xFF2E9BFF)],
+    colors: [Color(0xFF0B7A5C), Color(0xFF0F766E), Color(0xFF0369A1)],
   );
   static const nightGradient = LinearGradient(
     begin: Alignment.topCenter,
@@ -82,7 +82,7 @@ abstract final class PColors {
   static const emeraldGradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFF2ED3A3), Color(0xFF0E9F6E)],
+    colors: [Color(0xFF087F5B), Color(0xFF067A54)],
   );
 }
 
@@ -238,6 +238,13 @@ extension PaletteX on BuildContext {
           ? AppPalette.dark
           : AppPalette.light);
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
+
+  /// لون تمييز نصي متكيف: ذهبي غامق على الفاتح، ذهبي ساطع على
+  /// الداكن — تباين AA على بطاقات الوضعين (v5.0.2).
+  Color get accentInk => palette.accentText;
+
+  /// لون زمردي نصي متكيف بتباين AA على بطاقات الوضعين.
+  Color get tealInk => isDark ? const Color(0xFF8FD3C9) : PColors.deepBlue;
 }
 
 abstract final class CardTokens {
@@ -589,9 +596,7 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: dark
-            ? const Color(0xFF0E9F6E)
-            : const Color(0xFF0E9F6E),
+        backgroundColor: const Color(0xFF067A54),
         foregroundColor: PColors.ivory,
         disabledBackgroundColor: scheme.surfaceContainerHighest,
         minimumSize: const Size(48, 54),
@@ -660,9 +665,16 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       height: 80,
-      indicatorColor: dark ? const Color(0xFF0E9F6E) : const Color(0xFFFFD66B),
+      indicatorColor: dark ? const Color(0xFF067A54) : const Color(0xFFFFD66B),
       indicatorShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.pill),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? (dark ? PColors.ivory : PColors.ink)
+              : pal.soft,
+        ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
@@ -679,13 +691,13 @@ ThemeData buildTheme(Brightness brightness) {
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
-      color: dark ? const Color(0xFFFFC93C) : const Color(0xFF0E9F6E),
+      color: dark ? const Color(0xFFFFC93C) : const Color(0xFF087F5B),
       linearTrackColor: pal.line,
       circularTrackColor: pal.line,
     ),
     sliderTheme: SliderThemeData(
       activeTrackColor: dark ? Color(0xFF8FD3C9) : PColors.deepBlue,
-      thumbColor: PColors.gold,
+      thumbColor: pal.accentText,
       inactiveTrackColor: pal.line,
       overlayColor: PColors.gold.withValues(alpha: 0.12),
     ),
@@ -704,7 +716,7 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: pal.card,
-      selectedColor: const Color(0xFF0E9F6E),
+      selectedColor: const Color(0xFF067A54),
       checkmarkColor: dark ? Color(0xFF003732) : PColors.ivory,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.pill),
@@ -721,8 +733,8 @@ ThemeData buildTheme(Brightness brightness) {
         minimumSize: const Size(48, 54),
         backgroundColor: pal.card,
         foregroundColor: pal.ink,
-        selectedBackgroundColor: const Color(0xFF0E9F6E),
-        selectedForegroundColor: dark ? Color(0xFF003732) : PColors.ivory,
+        selectedBackgroundColor: const Color(0xFF067A54),
+        selectedForegroundColor: PColors.ivory,
         side: BorderSide(color: pal.line),
         textStyle: const TextStyle(
           fontFamily: 'Tajawal',
