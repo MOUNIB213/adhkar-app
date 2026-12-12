@@ -209,7 +209,8 @@ class AdhanTestResult {
   String get message => switch (outcome) {
     AdhanTestOutcome.native => 'الأذان يعمل الآن',
     AdhanTestOutcome.fallback =>
-      'تعذّر التشغيل الأصلي، شُغّل احتياطيًا من داخل التطبيق',
+      'تعذّر التشغيل الأصلي${error == null ? '' : ' ($error)'}، '
+          'شُغّل احتياطيًا من داخل التطبيق',
     AdhanTestOutcome.silent => 'الصوت الحالي: بدون صوت — تنبيه فقط',
     AdhanTestOutcome.failed =>
       'تعذّر تشغيل الأذان${error == null ? '' : ': $error'}',
@@ -678,7 +679,10 @@ class PrayerNotificationService {
   /// كل المسارات محلية: لا شبكة في الاختبار ولا الجدولة ولا التشغيل.
   Future<AdhanTestResult> testAdhan(
     AdhanSound sound, {
-    Duration verifyDelay = const Duration(milliseconds: 800),
+    // مهلة تحقق كلية تُستطلع خلالها الحالة: بدء الخدمة على أجهزة
+    // بطيئة (Infinix/Unisoc) قد يتجاوز فحصًا واحدًا بعد 800ms
+    // فيُحكم بالفشل زورًا بينما الصوت في طريقه (v5.0.0).
+    Duration verifyDelay = const Duration(milliseconds: 3200),
   }) async {
     if (sound.isSilent) {
       return const AdhanTestResult(AdhanTestOutcome.silent);
@@ -691,14 +695,18 @@ class PrayerNotificationService {
         {'sound': sound.resource, 'title': 'اختبار الأذان', 'body': sound.name},
       );
       if (started?['ok'] == true) {
-        await Future<void>.delayed(verifyDelay);
-        final state = await _adhanChannel.invokeMapMethod<String, Object?>(
-          'isPlaying',
-        );
-        if (state?['playing'] == true) {
-          return const AdhanTestResult(AdhanTestOutcome.native);
+        final deadline = DateTime.now().add(verifyDelay);
+        while (true) {
+          final state = await _adhanChannel.invokeMapMethod<String, Object?>(
+            'isPlaying',
+          );
+          if (state?['playing'] == true) {
+            return const AdhanTestResult(AdhanTestOutcome.native);
+          }
+          nativeError = state?['error']?.toString() ?? 'لم يبدأ التشغيل الأصلي';
+          if (!DateTime.now().isBefore(deadline)) break;
+          await Future<void>.delayed(const Duration(milliseconds: 250));
         }
-        nativeError = state?['error']?.toString() ?? 'لم يبدأ التشغيل الأصلي';
       } else {
         nativeError = started?['error']?.toString() ?? 'تعذّر بدء خدمة الأذان';
       }

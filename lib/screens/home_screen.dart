@@ -1,7 +1,6 @@
-/// الرئيسية v4.0 النظيفة: أسطح مسطحة هادئة (زمردي داكن/ذهبي
-/// دافئ/رملي كريمي)، بطاقة صلاة قادمة بسيطة في المنتصف، مواقيت
-/// اليوم، ذكر اليوم، تقدّم اليوم، السلسلة، واختصارات Fluent.
-/// وشاشة المواقيت الكاملة. بلا زخارف أو تدرجات أو توهجات.
+/// الرئيسية v5.0 Gamification: بطاقة لاعب (مستوى/XP/سلسلة/نجوم)،
+/// تحديات يومية ومسار أذكار وشارات من بيانات فعلية، صلاة قادمة
+/// بتدرج حي وساعة في المنتصف، مواقيت واختصارات ملوّنة Fluent.
 library;
 
 import 'dart:async';
@@ -16,6 +15,8 @@ import '../features.dart';
 import 'more_screen.dart';
 import '../prayer.dart';
 import '../theme.dart';
+import '../gamification.dart';
+import '../ui/game.dart';
 import '../ui/glass.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -56,7 +57,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final wilaya = app.wilaya;
     final today = DateTime(_now.year, _now.month, _now.day);
     final events = prayerEventsForDay(
@@ -188,8 +188,26 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: Space.md),
+        StaggerIn(index: 1, child: PlayerHud(input: gameInputFrom(app))),
+        const SizedBox(height: Space.md),
         StaggerIn(
-          index: 1,
+          index: 2,
+          child: DailyChallengesCard(
+            challenges: dailyChallenges(gameInputFrom(app)),
+            onOpenTab: widget.onOpenTab,
+          ),
+        ),
+        const SizedBox(height: Space.md),
+        StaggerIn(
+          index: 3,
+          child: AdhkarPath(
+            stops: adhkarPath(gameInputFrom(app)),
+            onOpen: () => widget.onOpenTab(1),
+          ),
+        ),
+        const SizedBox(height: Space.md),
+        StaggerIn(
+          index: 4,
           child: _DailyDhikrQuote(dhikr: dailyDhikrFor(_now)),
         ),
         const SizedBox(height: Space.sectionGap),
@@ -215,6 +233,8 @@ class _HomeScreenState extends State<HomeScreen> {
         StaggerIn(index: 2, child: _TodayProgressCard(app: app)),
         const SizedBox(height: Space.md),
         StaggerIn(index: 3, child: _StreakCard(app: app)),
+        const SizedBox(height: Space.md),
+        StaggerIn(index: 4, child: _BadgesPreview(app: app)),
         const SizedBox(height: Space.md),
         StaggerIn(
           index: 4,
@@ -275,16 +295,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: LinearProgressIndicator(
-                          value: app.sectionProgress(section),
-                          minHeight: 7,
-                          backgroundColor: dark
-                              ? JColors.nightLine
-                              : JColors.paperLine,
-                          color: JColors.shu,
-                        ),
+                      GameProgressBar(
+                        value: app.sectionProgress(section),
+                        height: 12,
                       ),
                     ],
                   ),
@@ -329,7 +342,7 @@ class _DailyDhikrQuote extends StatelessWidget {
             'ذكر اليوم',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: PColors.goldDeep,
+              color: const Color(0xFFB96A00),
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -358,26 +371,18 @@ class _DailyDhikrQuote extends StatelessWidget {
             spacing: Space.sm,
             runSpacing: Space.sm,
             children: [
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: PColors.navy,
-                  foregroundColor: PColors.ivory,
-                  minimumSize: const Size(0, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                ),
+              GameButton(
+                label: 'نسخ',
+                icon: Icons.copy,
                 onPressed: () => _copy(context),
-                icon: const Icon(Icons.copy, size: 16),
-                label: const Text('نسخ'),
               ),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: PColors.navy,
-                  minimumSize: const Size(0, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                ),
+              GameButton(
+                label: 'مشاركة',
+                icon: Icons.share,
+                gradient: GameColors.goldGradient,
+                edgeColor: const Color(0xFFC77F0A),
+                foreground: GameColors.ink,
                 onPressed: () => _copy(context),
-                icon: const Icon(Icons.share, size: 16),
-                label: const Text('مشاركة'),
               ),
             ],
           ),
@@ -439,15 +444,7 @@ class _TodayProgressCard extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(
-                    value: avg,
-                    minHeight: 8,
-                    backgroundColor: PColors.gold.withValues(alpha: 0.2),
-                    color: PColors.gold,
-                  ),
-                ),
+                GameProgressBar(value: avg, height: 14),
               ],
             ),
           ),
@@ -510,7 +507,7 @@ class _StreakCard extends StatelessWidget {
                       height: 26,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: dots[i] ? PColors.gold : Colors.transparent,
+                        color: dots[i] ? GameColors.gold : Colors.transparent,
                         border: Border.all(
                           color: dots[i]
                               ? PColors.goldDeep
@@ -558,6 +555,58 @@ class _StreakCard extends StatelessWidget {
   }
 }
 
+/// معاينة الشارات: المفتوحة أولاً ثم الأقرب للفتح.
+class _BadgesPreview extends StatelessWidget {
+  const _BadgesPreview({required this.app});
+  final AppController app;
+
+  @override
+  Widget build(BuildContext context) {
+    final badges = gameBadges(gameInputFrom(app));
+    final sorted = [...badges]
+      ..sort((a, b) {
+        if (a.earned != b.earned) return a.earned ? -1 : 1;
+        return b.progress.compareTo(a.progress);
+      });
+    final earned = badges.where((b) => b.earned).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionTitle(
+          'شارات الإنجاز',
+          trailing: Text(
+            '$earned/${badges.length}',
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 560 ? 6 : 3;
+            final shown = sorted.take(columns).toList();
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: shown.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 0.78,
+              ),
+              itemBuilder: (context, i) =>
+                  BadgeMedal(badge: shown[i], index: i),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
 class _PrayerTile extends StatelessWidget {
   const _PrayerTile({
     required this.event,
@@ -570,14 +619,23 @@ class _PrayerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final index = event.info.key.hashCode.abs() % GameColors.cycle.length;
     return Container(
       decoration: BoxDecoration(
-        color: isNext ? PColors.navy : PColors.deepBlue,
+        gradient: GameColors.cycle[index],
         borderRadius: BorderRadius.circular(Radii.md + 4),
         border: Border.all(
-          color: PColors.gold.withValues(alpha: isNext ? 1 : 0.38),
-          width: isNext ? 2 : 1.1,
+          color: isNext
+              ? GameColors.gold
+              : GameColors.cream.withValues(alpha: 0.3),
+          width: isNext ? 2.6 : 1.2,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: GameColors.cycleEdge[index],
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Stack(
         children: [
@@ -603,7 +661,7 @@ class _PrayerTile extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
-                          color: isNext ? PColors.goldBright : PColors.ivory,
+                          color: GameColors.cream,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -625,7 +683,7 @@ class _PrayerTile extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
-                    color: JColors.gold,
+                    color: GameColors.gold,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Text(
@@ -654,7 +712,10 @@ class _Shortcut extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NavyCard(
+    final index = label.hashCode.abs() % GameColors.cycle.length;
+    return GameCard(
+      gradient: GameColors.cycle[index],
+      edgeColor: GameColors.cycleEdge[index],
       padding: EdgeInsets.zero,
       onTap: onTap,
       child: InkWell(
@@ -900,7 +961,11 @@ class _ResumeReadingCard extends StatelessWidget {
               ],
             ),
           ),
-          FilledButton(onPressed: onOpen, child: const Text('فتح')),
+          GameButton(
+            label: 'فتح',
+            icon: Icons.play_arrow_rounded,
+            onPressed: onOpen,
+          ),
         ],
       ),
     );
@@ -932,9 +997,16 @@ class _NextPrayerHero extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       decoration: BoxDecoration(
-        color: PColors.navy,
+        gradient: GameColors.heroGradient,
         borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
+        boxShadow: [
+          const BoxShadow(color: Color(0xFF075E4A), offset: Offset(0, 6)),
+          BoxShadow(
+            color: GameColors.teal.withValues(alpha: 0.35),
+            blurRadius: 18,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -967,7 +1039,7 @@ class _NextPrayerHero extends StatelessWidget {
               softWrap: false,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: PColors.goldBright,
+                color: GameColors.gold,
                 fontFamily: 'Amiri',
                 fontWeight: FontWeight.w700,
                 fontSize: 40,
@@ -996,9 +1068,11 @@ class _NextPrayerHero extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
             decoration: BoxDecoration(
-              color: PColors.deepBlue,
+              color: GameColors.ink.withValues(alpha: 0.30),
               borderRadius: BorderRadius.circular(Radii.pill),
-              border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
+              border: Border.all(
+                color: GameColors.cream.withValues(alpha: 0.45),
+              ),
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,

@@ -1,7 +1,6 @@
-/// الأذكار v4.0 النظيفة: أسطح مسطحة هادئة زمردية/ذهبية/رملية
-/// كريمية، حلقة تقدّم يومي، بلاطات أقسام، بطاقة ذكر بحلقة
-/// عدّاد، وضع تركيز، ومسبحة بسيطة. نفس المفاتيح والمنطق.
-/// بلا زخارف أو تدرجات أو توهجات.
+/// الأذكار v5.0 Gamification: حلقة تقدّم ونجوم، بلاطات أقسام
+/// ملوّنة، احتفال كونفيتي عند إتمام قسم، أزرار لعب ثلاثية
+/// الأبعاد، ومسبحة نابضة تحتفل بالدورة. نفس المفاتيح والمنطق.
 library;
 
 import 'dart:math' as math;
@@ -13,6 +12,8 @@ import '../adhkar_data.dart';
 import '../adhkar_extra_data.dart';
 import '../app_state.dart';
 import '../theme.dart';
+import '../gamification.dart';
+import '../ui/game.dart';
 import '../ui/glass.dart';
 
 /// لون ذهبي دافئ صريح للبطاقات البارزة، وباقي الأسطح من
@@ -108,10 +109,12 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     final autoAdvance = app.prefs.getBool(_kAutoAdvance) ?? true;
     if (next[ref.index] == 0) {
       if (next.every((v) => v == 0)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('أكملت ${ref.section.title} كاملة، تقبّل الله منك'),
-          ),
+        showGameCelebration(
+          context,
+          title: 'أحسنت! ⭐',
+          message:
+              'أكملت ${ref.section.title} كاملة، تقبّل الله منك. '
+              'حصلت على نجمة اليوم ونقاط مواظبة.',
         );
       }
       if (autoAdvance) {
@@ -352,9 +355,9 @@ class _DailyProgressCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Space.xl),
       decoration: BoxDecoration(
-        color: PColors.navy,
+        gradient: GameColors.heroGradient,
         borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
+        boxShadow: [BoxShadow(color: Color(0xFF075E4A), offset: Offset(0, 6))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -389,6 +392,8 @@ class _DailyProgressCard extends StatelessWidget {
                         fontSize: 19,
                       ),
                     ),
+                    StarRow(stars: gameInputFrom(app).starsToday),
+                    const SizedBox(height: 4),
                     Text(
                       progress >= 1
                           ? 'أنت على الطريق الصحيح، تقبّل الله'
@@ -405,14 +410,10 @@ class _DailyProgressCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 10,
-              backgroundColor: PColors.ivory.withValues(alpha: 0.3),
-              color: PColors.goldBright,
-            ),
+          GameProgressBar(
+            value: progress,
+            height: 16,
+            trackColor: GameColors.ink.withValues(alpha: 0.28),
           ),
           const SizedBox(height: 8),
           Text(
@@ -452,15 +453,17 @@ class _StreakCard extends StatelessWidget {
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(
-              color: PColors.gold.withValues(alpha: 0.18),
-              border: Border.all(color: PColors.gold.withValues(alpha: 0.6)),
+            decoration: const BoxDecoration(
+              gradient: GameColors.coralGradient,
               shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(color: Color(0xFFC23A5E), offset: Offset(0, 4)),
+              ],
             ),
             alignment: Alignment.center,
             child: const Icon(
               Icons.local_fire_department,
-              color: _Emerald.primary,
+              color: GameColors.cream,
               size: 28,
             ),
           ),
@@ -499,7 +502,7 @@ class _StreakCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: week[i]
-                          ? PColors.navy
+                          ? GameColors.emerald
                           : PColors.gold.withValues(alpha: 0.35),
                     ),
                     child: week[i]
@@ -543,12 +546,23 @@ class _SectionChip extends StatelessWidget {
         curve: Curves.easeOutCubic,
         width: 104,
         decoration: BoxDecoration(
-          color: selected ? PColors.navy : PColors.deepBlue,
+          gradient:
+              GameColors.cycle[label.hashCode.abs() % GameColors.cycle.length],
           borderRadius: BorderRadius.circular(Radii.lg),
           border: Border.all(
-            color: PColors.gold.withValues(alpha: selected ? 1 : 0.38),
-            width: selected ? 2 : 1.1,
+            color: selected
+                ? GameColors.gold
+                : GameColors.cream.withValues(alpha: 0.3),
+            width: selected ? 3 : 1.2,
           ),
+          boxShadow: [
+            BoxShadow(
+              color:
+                  GameColors.cycleEdge[label.hashCode.abs() %
+                      GameColors.cycleEdge.length],
+              offset: const Offset(0, 5),
+            ),
+          ],
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -574,17 +588,13 @@ class _SectionChip extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   if (progress != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 5,
-                        color: PColors.gold,
-                        backgroundColor: PColors.ivory.withValues(alpha: 0.25),
-                      ),
+                    GameProgressBar(
+                      value: progress!,
+                      height: 9,
+                      trackColor: GameColors.ink.withValues(alpha: 0.28),
                     )
                   else
-                    Icon(Icons.favorite, size: 14, color: PColors.goldBright),
+                    Icon(Icons.favorite, size: 14, color: GameColors.cream),
                 ],
               ),
             ),
@@ -663,15 +673,7 @@ class _SectionHeader extends StatelessWidget {
           ),
           if (progress != null) ...[
             const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 8,
-                color: PColors.gold,
-                backgroundColor: PColors.gold.withValues(alpha: 0.2),
-              ),
-            ),
+            GameProgressBar(value: progress, height: 14),
             if (progress >= 1) ...[
               const SizedBox(height: 10),
               const Row(
@@ -793,23 +795,18 @@ class _BigDhikrCard extends StatelessWidget {
               _CounterRing(done: doneCount, total: item.count),
               const SizedBox(width: 14),
               Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: PColors.navy,
-                    foregroundColor: PColors.ivory,
-                    minimumSize: const Size(0, 56),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    textStyle: const TextStyle(
-                      fontFamily: 'Tajawal',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 17,
-                    ),
-                  ),
+                child: GameButton(
+                  label: done ? 'اكتمل ✓' : 'زيادة العداد +1',
+                  icon: done ? Icons.star_rounded : Icons.add,
+                  expand: true,
+                  gradient: done
+                      ? GameColors.goldGradient
+                      : GameColors.emeraldGradient,
+                  edgeColor: done
+                      ? const Color(0xFFC77F0A)
+                      : GameColors.emeraldDeep,
+                  foreground: done ? GameColors.ink : GameColors.cream,
                   onPressed: done ? null : onCount,
-                  icon: Icon(done ? Icons.check : Icons.add),
-                  label: Text(done ? 'اكتمل' : 'زيادة العداد +'),
                 ),
               ),
             ],
@@ -854,7 +851,7 @@ class _CounterRing extends StatelessWidget {
               size: Size(size, size),
               painter: _RingPainter(
                 progress: value,
-                color: onDark ? PColors.goldBright : _Emerald.primary,
+                color: onDark ? GameColors.gold : GameColors.emerald,
                 track: (onDark ? PColors.ivory : _Emerald.primary).withValues(
                   alpha: 0.25,
                 ),
@@ -868,7 +865,7 @@ class _CounterRing extends StatelessWidget {
               child: complete
                   ? Icon(
                       Icons.check,
-                      color: onDark ? PColors.goldBright : _Emerald.primary,
+                      color: onDark ? GameColors.gold : GameColors.emerald,
                       size: 30,
                     )
                   : Text(
@@ -970,7 +967,7 @@ class _DhikrCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           border: isCurrent
-              ? Border.all(color: PColors.gold, width: 1.9)
+              ? Border.all(color: GameColors.amber, width: 2.6)
               : null,
         ),
         child: _Card(
@@ -1116,9 +1113,9 @@ class _FocusScreenState extends State<_FocusScreen> {
         final width = MediaQuery.sizeOf(context).width;
         final hPad = width > 760 ? (width - 720) / 2 : 24.0;
         return Scaffold(
-          backgroundColor: PColors.navyDarkest,
+          backgroundColor: const Color(0xFF0B3D33),
           appBar: AppBar(
-            backgroundColor: PColors.navyDarkest,
+            backgroundColor: const Color(0xFF0B3D33),
             foregroundColor: PColors.ivory,
             title: Text(
               '${ref.section.title} — ${item.title}',
@@ -1174,20 +1171,13 @@ class _FocusScreenState extends State<_FocusScreen> {
                     size: 110,
                   ),
                   const SizedBox(height: 18),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: PColors.gold,
-                      foregroundColor: PColors.navy,
-                      minimumSize: const Size(double.infinity, 60),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      textStyle: const TextStyle(
-                        fontFamily: 'Tajawal',
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                      ),
-                    ),
+                  GameButton(
+                    label: done ? 'اكتمل هذا الذكر ✓' : 'زيادة العداد +1',
+                    icon: done ? Icons.star_rounded : Icons.add,
+                    expand: true,
+                    gradient: GameColors.goldGradient,
+                    edgeColor: const Color(0xFFC77F0A),
+                    foreground: GameColors.ink,
                     onPressed: done
                         ? null
                         : () {
@@ -1216,8 +1206,6 @@ class _FocusScreenState extends State<_FocusScreen> {
                               }
                             }
                           },
-                    icon: Icon(done ? Icons.check : Icons.add),
-                    label: Text(done ? 'اكتمل هذا الذكر' : 'زيادة العداد +'),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -1302,18 +1290,32 @@ class TasbihScreen extends StatelessWidget {
                   child: GestureDetector(
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      app.saveTasbih(tasbih.tap());
+                      final next = tasbih.tap();
+                      app.saveTasbih(next);
+                      if (next.cycles > tasbih.cycles) {
+                        showGameCelebration(
+                          context,
+                          title: 'دورة كاملة! ⭐',
+                          message:
+                              'أتممت 33/33/33 — دوراتك الآن '
+                              '${next.cycles}. تقبّل الله.',
+                        );
+                      }
                     },
                     child: Container(
                       width: size,
                       height: size,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: PColors.navy,
-                        border: Border.all(
-                          color: PColors.gold.withValues(alpha: 0.55),
-                          width: 1.4,
-                        ),
+                        gradient: GameColors.heroGradient,
+                        border: Border.all(color: GameColors.gold, width: 3),
+                        boxShadow: [
+                          BoxShadow(
+                            color: GameColors.teal.withValues(alpha: 0.45),
+                            blurRadius: 22,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
                       ),
                       child: Stack(
                         alignment: Alignment.center,
@@ -1322,8 +1324,8 @@ class TasbihScreen extends StatelessWidget {
                             size: Size(size * 0.8, size * 0.8),
                             painter: _RingPainter(
                               progress: tasbih.count / TasbihState.target,
-                              color: PColors.goldBright,
-                              track: PColors.ivory.withValues(alpha: 0.22),
+                              color: GameColors.gold,
+                              track: GameColors.cream.withValues(alpha: 0.25),
                             ),
                           ),
                           FittedBox(
@@ -1383,14 +1385,19 @@ class TasbihScreen extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
+                    gradient: i == tasbih.phraseIndex
+                        ? GameColors.cycle[i % GameColors.cycle.length]
+                        : null,
                     color: i == tasbih.phraseIndex
-                        ? PColors.navy
+                        ? null
                         : context.palette.card,
-                    border: Border.all(
-                      color: PColors.gold.withValues(
-                        alpha: i == tasbih.phraseIndex ? 0.9 : 0.35,
+                    boxShadow: [
+                      BoxShadow(
+                        color: GameColors
+                            .cycleEdge[i % GameColors.cycleEdge.length],
+                        offset: const Offset(0, 4),
                       ),
-                    ),
+                    ],
                     borderRadius: BorderRadius.circular(22),
                   ),
                   child: Column(

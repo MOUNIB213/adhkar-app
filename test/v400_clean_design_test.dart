@@ -1,4 +1,4 @@
-/// اختبارات «ذكر» v4.0: تصميم نظيف بلا أبيض أو زخارف،
+/// اختبارات «ذكر» v4.0/v5.0: بلا أبيض نقي،
 /// تجاوب كل العروض، وحركة قصيرة سلسة.
 library;
 
@@ -28,14 +28,14 @@ void main() {
     expect(offenders, isEmpty, reason: 'ملفات فيها أبيض نقي: $offenders');
   });
 
-  test('لوحة زمردية وذهبية وكريمية بأسطح معتمة', () {
+  test('لوحة Gamification كريمية بأسطح معتمة بلا أبيض', () {
     expect(PColors.navy, const Color(0xFF00433D));
     expect(PColors.deepBlue, const Color(0xFF0D5C54));
     expect(PColors.gold, const Color(0xFFD2A444));
     expect(PColors.goldBright, const Color(0xFFF0BF5C));
     expect(PColors.ivory, const Color(0xFFFFEFD6));
-    expect(AppPalette.light.page, const Color(0xFFF4F8F7));
-    expect(AppPalette.dark.page, const Color(0xFF0A1514));
+    expect(AppPalette.light.page, const Color(0xFFFFF6E3));
+    expect(AppPalette.dark.page, const Color(0xFF0B2420));
     expect(AppPalette.light.card.a, 1);
     expect(AppPalette.dark.card.a, 1);
     for (final brightness in Brightness.values) {
@@ -132,7 +132,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(
-      tester.getSize(find.byType(FilledButton)).height,
+      tester.getSize(find.byType(GlassPillButton)).height,
       greaterThanOrEqualTo(48),
     );
     final iconSize = tester.getSize(find.byType(GlassIconButton));

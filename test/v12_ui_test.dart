@@ -168,7 +168,13 @@ void main() {
           reason: label,
         );
       }
-      // ذكر اليوم وسلسلة الأيام ظاهران في الرئيسية (بالتمرير عند الحاجة).
+      // ذكر اليوم وسلسلة الأيام في الرئيسية (بالتمرير عند الحاجة؛
+      // v5 أضاف بطاقة اللاعب والتحديات والمسار قبل ذكر اليوم).
+      await tester.scrollUntilVisible(
+        find.text('ذكر اليوم'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('ذكر اليوم'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.textContaining('سلسلة الأيام'),

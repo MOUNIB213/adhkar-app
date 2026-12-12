@@ -18,6 +18,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
+import java.io.File
 
 /**
  * خدمة أمامية تشغّل الأذان كاملًا بـUSAGE_ALARM حتى والتطبيق مغلق.
@@ -30,6 +31,13 @@ import android.util.Log
  * ليستعلم عنها Flutter ويشغّل احتياطيًا عند الفشل. الإيقاف عبر
  * BroadcastReceiver لا PendingIntent.getService (قيود الخلفية).
  * كل الأصوات ملفات محلية في res/raw — لا شبكة إطلاقًا.
+ *
+ * v5.0.0 (فشل مؤكد على Infinix X6528/أندرويد 13 رغم نجاح الاحتياطي):
+ * الاحتياطي الذي عمل يشغّل ملفًا مستخرجًا من مسار ملف، بينما
+ * المسارات الأصلية كلها من مورد raw مضغوط. صار المسار الأول نسخ
+ * المورد إلى كاش التطبيق والتشغيل من ملف فعلي، والتشغيل كله على
+ * خيط خلفي بعد startForeground حتى لا يحجب prepare() البطيء على
+ * معالج Unisoc الخيط الرئيسي فيُقتل/يتأخر بدء الخدمة.
  */
 class AdhanService : Service() {
     private var player: MediaPlayer? = null
@@ -64,16 +72,30 @@ class AdhanService : Service() {
         try {
             // فشل الإشعار/المقدمة لا يجب أن يمنع الصوت نفسه.
             startForegroundWith(title, body)
-            ensureAlarmVolume()
-            val ok = play(sound)
-            isPlayingState = ok
-            if (!ok) {
-                if (lastError == null) lastError = "playback did not start"
-                Log.e(TAG, "playback failed: $lastError")
-                stopPlayback()
-            } else {
-                Log.d(TAG, "adhan playing sound=$sound")
-            }
+            // التشغيل على خيط خلفي: prepare() المتزامن على الخيط
+            // الرئيسي قد يحجبه ثوانيَ على أجهزة بطيئة (Unisoc) فيتأخر
+            // ردّ isPlaying أو تُقتل الخدمة قبل ثبوت الصوت.
+            Thread {
+                try {
+                    ensureAlarmVolume()
+                    val ok = play(sound)
+                    isPlayingState = ok
+                    if (!ok) {
+                        if (lastError == null) {
+                            lastError = "playback did not start"
+                        }
+                        Log.e(TAG, "playback failed: $lastError")
+                        stopPlayback()
+                    } else {
+                        Log.d(TAG, "adhan playing sound=$sound")
+                    }
+                } catch (e: Exception) {
+                    lastError =
+                        "play thread: ${e.javaClass.simpleName}: ${e.message}"
+                    Log.e(TAG, "play thread failed", e)
+                    stopPlayback()
+                }
+            }.start()
         } catch (e: Exception) {
             lastError = "onStartCommand: ${e.javaClass.simpleName}: ${e.message}"
             Log.e(TAG, "onStartCommand failed", e)
@@ -241,6 +263,33 @@ class AdhanService : Service() {
         val attrs = alarmAttributes()
         requestAudioFocus(attrs)
 
+        // المسار 0 (v5.0.0، الأول): نسخ المورد إلى كاش التطبيق
+        // والتشغيل من ملف فعلي — نفس ما يفعله الاحتياطي الناجح على
+        // Infinix X6528، بينما فشلت مسارات مورد raw المضغوط هناك.
+        try {
+            val file = extractToCache(sound, resId)
+            if (file != null) {
+                val p = MediaPlayer()
+                p.setAudioAttributes(attrs)
+                p.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
+                p.setDataSource(file.absolutePath)
+                attachListeners(p)
+                p.prepare()
+                p.start()
+                if (p.isPlaying) {
+                    player = p
+                    Log.d(TAG, "playing via cache file ${file.name}")
+                    return true
+                }
+                Log.e(TAG, "cache file path: isPlaying=false after start")
+                lastError = "cache file path not playing after start"
+                p.release()
+            }
+        } catch (e: Exception) {
+            lastError = "cache file path: ${e.javaClass.simpleName}: ${e.message}"
+            Log.e(TAG, "cache file path failed", e)
+        }
+
         // المسار 1: URI android.resource — يعمل حتى لو كان المورد
         // مضغوطًا داخل APK (سبب الصمت المرجّح في v4.1.0).
         try {
@@ -329,6 +378,31 @@ class AdhanService : Service() {
         }
         abandonAudioFocus()
         return false
+    }
+
+    /** نسخ مورد raw إلى كاش التطبيق مرة واحدة (يُعاد إن تغيّر الحجم). */
+    private fun extractToCache(sound: String, resId: Int): File? {
+        return try {
+            val file = File(cacheDir, "adhan_$sound.mp3")
+            val expected = resources.openRawResourceFd(resId)?.length ?: -1L
+            if (file.exists() && file.length() > 0 &&
+                (expected <= 0 || file.length() == expected)
+            ) {
+                Log.d(TAG, "cache file ready: ${file.name} ${file.length()}B")
+                return file
+            }
+            resources.openRawResource(resId).use { input ->
+                file.outputStream().use { output -> input.copyTo(output) }
+            }
+            Log.d(TAG, "extracted $sound to cache: ${file.length()}B")
+            if (file.length() > 0) file else null
+        } catch (e: Exception) {
+            Log.e(TAG, "extractToCache failed", e)
+            if (lastError == null) {
+                lastError = "extract: ${e.javaClass.simpleName}: ${e.message}"
+            }
+            null
+        }
     }
 
     private fun stopPlayerOnly() {

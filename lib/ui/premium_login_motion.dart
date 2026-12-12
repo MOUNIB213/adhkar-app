@@ -11,8 +11,8 @@ import '../theme.dart' show MotionPrefs, MotionTokens;
 
 /// أسطح مسطحة نظيفة لخلفية الدخول.
 abstract final class _LoginPalette {
-  static const lightBg = Color(0xFFF4F8F7);
-  static const darkBg = Color(0xFF0B2A22);
+  static const lightBg = Color(0xFFFFF6E3);
+  static const darkBg = Color(0xFF0B3D33);
 }
 
 class PremiumLoginMotion extends StatefulWidget {

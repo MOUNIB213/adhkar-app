@@ -1,7 +1,7 @@
-/// مكوّنات «ذكر» v4.0 النظيفة — أسطح مسطحة هادئة بلا زخارف:
-/// لا سماء ولا نجوم ولا فوانيس ولا أقواس ولا زجاج ولا توهج.
-/// زمردي داكن وذهبي دافئ وأسطح رملية/كريمية، حدود رقيقة،
-/// مساحات سخية وتسلسل واضح. أسماء المكوّنات محفوظة للتوافق.
+/// مكوّنات «ذكر» v5.0 Gamification — بطاقات ملوّنة نابضة
+/// بتدرجات حية وحواف سفلية سميكة كقطع لعب، أسطح كريمية
+/// لا أبيض نقي، وأيقونات Fluent 3D كما هي.
+/// أسماء المكوّنات محفوظة للتوافق مع كل الشاشات.
 library;
 
 import 'dart:math' as math;
@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'game.dart' show GameButton, GameColors;
 
 /// خلفية التطبيق: لون ثابت نظيف، ومحتوى بسقف عرض مريح على
 /// الشاشات الواسعة حتى يبقى متجاوباً دون تمدد مفرط.
@@ -18,22 +19,68 @@ class PremiumBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: context.palette.page,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final maxWidth = Responsive.contentMaxWidth(constraints.maxWidth);
-          if (!maxWidth.isFinite) return child;
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
-              child: child,
-            ),
-          );
-        },
+    final dark = context.isDark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: dark ? PColors.nightGradient : PColors.dawnGradient,
+      ),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: _PlayfulBlobs()),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final maxWidth = Responsive.contentMaxWidth(constraints.maxWidth);
+              if (!maxWidth.isFinite) return child;
+              return Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxWidth),
+                  child: child,
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
+}
+
+/// فقاعات لونية ناعمة ثابتة في الخلفية (رسم واحد رخيص، بلا حركة).
+class _PlayfulBlobs extends StatelessWidget {
+  const _PlayfulBlobs();
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: CustomPaint(painter: _BlobsPainter(dark: context.isDark)),
+    );
+  }
+}
+
+class _BlobsPainter extends CustomPainter {
+  _BlobsPainter({required this.dark});
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final alpha = dark ? 0.10 : 0.13;
+    final blobs = <(Offset, double, Color)>[
+      (Offset(size.width * 0.92, size.height * 0.04), 90, GameColors.gold),
+      (Offset(size.width * 0.04, size.height * 0.22), 70, GameColors.teal),
+      (Offset(size.width * 0.96, size.height * 0.55), 60, GameColors.coral),
+      (Offset(size.width * 0.08, size.height * 0.82), 80, GameColors.violet),
+      (Offset(size.width * 0.55, size.height * 0.97), 55, GameColors.sky),
+    ];
+    for (final (center, radius, color) in blobs) {
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()..color = color.withValues(alpha: alpha),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BlobsPainter old) => old.dark != dark;
 }
 
 /// سطح بطاقة مسطح: لون ثابت وحدّ رقيق وظل خفيف جداً عند الحاجة.
@@ -67,11 +114,18 @@ class GlassSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = context.palette;
     final borderRadius = BorderRadius.circular(radius);
+    final edge = borderColor ?? pal.line;
     final card = Container(
       decoration: BoxDecoration(
-        color: color ?? (gradient == null ? pal.card : PColors.deepBlue),
+        color: color ?? (gradient == null ? pal.card : null),
+        gradient: gradient,
         borderRadius: borderRadius,
-        border: Border.all(color: borderColor ?? pal.line),
+        border: Border(
+          top: BorderSide(color: edge, width: 1.4),
+          left: BorderSide(color: edge, width: 1.4),
+          right: BorderSide(color: edge, width: 1.4),
+          bottom: BorderSide(color: edge, width: glow ? 5 : 3.4),
+        ),
         boxShadow: glow ? GlassTokens.glow(context.isDark) : null,
       ),
       child: ClipRRect(
@@ -97,7 +151,7 @@ class GlassSurface extends StatelessWidget {
         ),
       ),
     );
-    return onTap == null ? card : PressableScale(child: card);
+    return onTap == null ? card : PressableScale(scale: 0.985, child: card);
   }
 }
 
@@ -193,8 +247,12 @@ class IvoryCard extends StatelessWidget {
     return GlassSurface(
       padding: padding ?? const EdgeInsets.all(Space.xl),
       onTap: onTap,
-      color: PColors.ivory,
-      borderColor: PColors.goldSand,
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFFFFF6E3), Color(0xFFFFE9C2)],
+      ),
+      borderColor: const Color(0xFFF0C978),
       child: DefaultTextStyle.merge(
         style: const TextStyle(color: PColors.ink),
         child: IconTheme.merge(
@@ -228,8 +286,8 @@ class NavyCard extends StatelessWidget {
       padding: padding,
       onTap: onTap,
       radius: radius,
-      color: PColors.deepBlue,
-      borderColor: highlight ? PColors.gold : PColors.deepBlue,
+      gradient: PColors.heroGradient,
+      borderColor: highlight ? GameColors.gold : const Color(0xFF075E4A),
       child: DefaultTextStyle.merge(
         style: const TextStyle(color: PColors.ivory),
         child: IconTheme.merge(
@@ -241,7 +299,7 @@ class NavyCard extends StatelessWidget {
   }
 }
 
-/// زر أساسي/ثانوي نظيف بلمس 52px وانكماش فوري هادئ.
+/// زر لعب ثلاثي الأبعاد بحافة سفلية سميكة تنضغط فعلياً.
 class GlassPillButton extends StatelessWidget {
   const GlassPillButton({
     super.key,
@@ -257,39 +315,13 @@ class GlassPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final child = Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ],
-    );
-    return PressableScale(
-      child: filled
-          ? FilledButton(
-              onPressed: onPressed,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(48, 52),
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-              ),
-              child: child,
-            )
-          : OutlinedButton(
-              onPressed: onPressed,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(48, 52),
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-              ),
-              child: child,
-            ),
+    return GameButton(
+      label: label,
+      icon: icon,
+      onPressed: onPressed,
+      gradient: filled ? GameColors.emeraldGradient : GameColors.goldGradient,
+      edgeColor: filled ? GameColors.emeraldDeep : const Color(0xFFC77F0A),
+      foreground: filled ? GameColors.cream : GameColors.ink,
     );
   }
 }
@@ -330,7 +362,7 @@ class GlassIconButton extends StatelessWidget {
   }
 }
 
-/// عنوان قسم بسيط دون زخرفة.
+/// عنوان قسم بشريط لعب ذهبي.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.trailing});
   final String text;
@@ -340,6 +372,15 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
+        Container(
+          width: 7,
+          height: 26,
+          decoration: BoxDecoration(
+            gradient: GameColors.goldGradient,
+            borderRadius: BorderRadius.circular(7),
+          ),
+        ),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             text,
@@ -376,11 +417,13 @@ class GlassHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: context.palette.card,
-              borderRadius: BorderRadius.circular(Radii.md),
-              border: Border.all(color: context.palette.line),
+              gradient: GameColors.goldGradient,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: const [
+                BoxShadow(color: Color(0xFFC77F0A), offset: Offset(0, 4)),
+              ],
             ),
-            child: FluentIcon(iconAsset!, size: 36),
+            child: FluentIcon(iconAsset!, size: 38),
           ),
           const SizedBox(width: 12),
         ],
@@ -415,13 +458,25 @@ class GlassHeader extends StatelessWidget {
   }
 }
 
-/// فاصل بسيط (اسم قديم محفوظ).
+/// فاصل نقاط لعب ملوّنة (اسم قديم محفوظ).
 class GoldDivider extends StatelessWidget {
   const GoldDivider({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      Divider(color: context.palette.line, height: 1, thickness: 1);
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (final color in GameColors.cycleSolid)
+          Container(
+            width: 8,
+            height: 8,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+      ],
+    );
+  }
 }
 
 /// نص بارز بلون ثابت نظيف (اسم قديم محفوظ، بلا تدرج).
@@ -458,8 +513,11 @@ class HankoSeal extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: PColors.deepBlue,
+        gradient: GameColors.emeraldGradient,
         borderRadius: BorderRadius.circular(size * 0.28),
+        boxShadow: const [
+          BoxShadow(color: GameColors.emeraldDeep, offset: Offset(0, 4)),
+        ],
       ),
       alignment: Alignment.center,
       child: Text(
@@ -527,11 +585,19 @@ class FloatingGlassNav extends StatelessWidget {
       margin: EdgeInsets.fromLTRB(horizontal, 6, horizontal, 12),
       decoration: BoxDecoration(
         color: pal.card,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: pal.line),
-        boxShadow: GlassTokens.glow(context.isDark),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: pal.line, width: 1.4),
+        boxShadow: [
+          BoxShadow(
+            color: context.isDark
+                ? const Color(0xFF0A2E27)
+                : const Color(0xFFF0C978),
+            offset: const Offset(0, 5),
+          ),
+          ...GlassTokens.glow(context.isDark),
+        ],
       ),
-      child: ClipRRect(borderRadius: BorderRadius.circular(24), child: child),
+      child: ClipRRect(borderRadius: BorderRadius.circular(28), child: child),
     );
   }
 }
@@ -573,9 +639,7 @@ class AnimatedRing extends StatelessWidget {
                   progress: value,
                   strokeWidth: strokeWidth,
                   track: trackColor ?? context.palette.line,
-                  color: context.isDark
-                      ? const Color(0xFF8FD3C9)
-                      : PColors.deepBlue,
+                  color: context.isDark ? GameColors.gold : GameColors.emerald,
                 ),
               ),
               child,

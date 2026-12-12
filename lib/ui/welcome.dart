@@ -14,13 +14,13 @@ import 'glass.dart' show BrandLogo;
 
 /// أسطح مسطحة نظيفة لشاشة الترحيب.
 abstract final class _WelcomePalette {
-  static const lightBg = Color(0xFFF4F8F7);
-  static const darkBg = Color(0xFF0B2A22);
+  static const lightBg = Color(0xFFFFF6E3);
+  static const darkBg = Color(0xFF0B3D33);
   static const cream = Color(0xFFFFEFD6);
   static const creamSoft = Color(0xFFC9D8CF);
   static const ink = Color(0xFF1C2B25);
   static const inkSoft = Color(0xFF4C5F57);
-  static const gold = Color(0xFFD9B36A);
+  static const gold = Color(0xFFFFC93C);
   static const goldDeep = Color(0xFF8A6414);
 }
 

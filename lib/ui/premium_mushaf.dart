@@ -15,31 +15,31 @@ import '../theme.dart' show MotionPrefs, MotionTokens;
 /// (navy/deep/ivory/gold/teal/ink) بقيم زمردية/كريمية جديدة.
 abstract final class MushafPalette {
   /// زمردي داكن — سطح الوضع الداكن وغلاف المصحف.
-  static const navy = Color(0xFF0C2E26);
+  static const navy = Color(0xFF0B7A5C);
 
   /// زمردي أعمق — غلاف المصحف في الوضع الداكن.
-  static const deep = Color(0xFF08231C);
+  static const deep = Color(0xFF075E4A);
 
   /// كريمي دافئ — نص على الزمردي.
   static const ivory = Color(0xFFFFEFD6);
 
   /// ذهبي دافئ.
-  static const gold = Color(0xFFD9B36A);
+  static const gold = Color(0xFFFFC93C);
 
   /// ذهبي غامق مقروء على الأسطح الفاتحة.
   static const goldDeep = Color(0xFF8A6414);
 
   /// زمردي متوسط — رقائق الأيقونات في الوضع الداكن.
-  static const teal = Color(0xFF1B4A3A);
+  static const teal = Color(0xFF0EA5A4);
 
   /// حبر زمردي داكن — نص الوضع الفاتح.
   static const ink = Color(0xFF1C2B25);
 
   /// سطح فاتح كريمي مائل للنعناع.
-  static const cream = Color(0xFFF4F8F7);
+  static const cream = Color(0xFFFFF6E3);
 
   /// بلاطة فاتحة.
-  static const creamTile = Color(0xFFEAF2F0);
+  static const creamTile = Color(0xFFFFF1D6);
 
   /// رملي كريمي — رقائق الأيقونات في الوضع الفاتح.
   static const sand = Color(0xFFFFEFD6);
@@ -52,7 +52,7 @@ abstract final class MushafPalette {
   static const softDark = Color(0xFFC9D8CF);
 
   /// حدود هادئة فاتحة/داكنة.
-  static const lineLight = Color(0xFFD5E0DB);
+  static const lineLight = Color(0xFFF0D9AE);
   static const lineDark = Color(0xFF24503F);
 }
 

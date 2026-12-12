@@ -135,7 +135,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
             } finally {
                 pending.finish()
             }
-        }, 2500L)
+        }, 4500L) // v5: التشغيل على خيط خلفي قد يثبت أبطأ على أجهزة ضعيفة
     }
 
     private fun showBackupNotification(

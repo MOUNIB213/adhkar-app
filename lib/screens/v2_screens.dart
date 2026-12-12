@@ -1,9 +1,8 @@
 /// شاشات التقويم الهجري، رمضان، يوم الجمعة، البحث، المفضلة،
 /// الإحصائيات — كلها ببيانات محلية وتفضيلات.
 ///
-/// الهوية v4.0 النظيفة: أسطح مسطحة هادئة زمردية/ذهبية/رملية
-/// كريمية، Tajawal، RTL. مفاتيح التفضيلات كما هي. بلا زخارف
-/// أو تدرجات أو توهجات.
+/// الهوية v5.0 Gamification: بطاقات ملوّنة نابضة وتدرجات حية
+/// وحواف لعب سميكة، Tajawal، RTL. مفاتيح التفضيلات كما هي.
 ///
 /// ملاحظة: المسبحة موجودة أصلًا في adhkar_screen.dart
 /// (TasbihScreen، تبويب رئيسي) فلا تُكرَّر هنا.
@@ -23,6 +22,8 @@ import '../features.dart';
 import '../prayer.dart';
 import '../quran_data.dart';
 import '../theme.dart';
+import '../gamification.dart';
+import '../ui/game.dart';
 import '../ui/glass.dart';
 
 // ---------------------------------------------------------------------------
@@ -136,9 +137,9 @@ class V2GradientHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: PColors.navy,
+        gradient: GameColors.heroGradient,
         borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
+        boxShadow: [BoxShadow(color: Color(0xFF075E4A), offset: Offset(0, 6))],
       ),
       child: Row(
         children: [
@@ -146,11 +147,11 @@ class V2GradientHeader extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: PColors.ivory.withValues(alpha: 0.14),
+              gradient: GameColors.goldGradient,
               shape: BoxShape.circle,
-              border: Border.all(color: PColors.gold.withValues(alpha: 0.55)),
+              border: Border.all(color: GameColors.cream, width: 2.2),
             ),
-            child: Icon(icon, color: PColors.goldBright, size: 30),
+            child: Icon(icon, color: GameColors.ink, size: 30),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -1068,15 +1069,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
         ),
         if (inRamadan) ...[
           const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: LinearProgressIndicator(
-              value: hijri.day / ramadanLength,
-              minHeight: 10,
-              backgroundColor: V2Colors.emerald.withValues(alpha: 0.15),
-              color: V2Colors.emerald,
-            ),
-          ),
+          GameProgressBar(value: hijri.day / ramadanLength, height: 14),
         ],
         const SizedBox(height: 14),
         V2Card(
@@ -1239,17 +1232,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: khatma,
-                        minHeight: 9,
-                        backgroundColor: V2Colors.emerald.withValues(
-                          alpha: 0.15,
-                        ),
-                        color: V2Colors.emerald,
-                      ),
-                    ),
+                    GameProgressBar(value: khatma, height: 14),
                     const SizedBox(height: 8),
                     Text(
                       'نحو ${(khatma * 30).toStringAsFixed(1)} جزء من 30 — '
@@ -1500,14 +1483,9 @@ class _FridayScreenState extends State<FridayScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: goal == 0 ? 0 : (count / goal).clamp(0, 1),
-                  minHeight: 9,
-                  backgroundColor: V2Colors.emerald.withValues(alpha: 0.15),
-                  color: V2Colors.emerald,
-                ),
+              GameProgressBar(
+                value: goal == 0 ? 0 : (count / goal).clamp(0, 1),
+                height: 14,
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -2187,6 +2165,10 @@ class StatsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
+        PlayerHud(input: gameInputFrom(app)),
+        const V2SectionTitle('شارات الإنجاز'),
+        BadgesGrid(badges: gameBadges(gameInputFrom(app))),
+        const V2SectionTitle('أرقامك الحقيقية'),
         LayoutBuilder(
           builder: (context, constraints) => GridView.count(
             crossAxisCount: constraints.maxWidth >= 560 ? 3 : 2,
@@ -2312,7 +2294,13 @@ class StatsScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: V2Colors.emerald, size: 26),
+          Icon(
+            icon,
+            color:
+                GameColors.cycleSolid[label.hashCode.abs() %
+                    GameColors.cycleSolid.length],
+            size: 28,
+          ),
           const SizedBox(height: 6),
           Text(
             value,
@@ -2346,18 +2334,7 @@ class StatsScreen extends StatelessWidget {
             ),
           ),
         ),
-        Expanded(
-          flex: 5,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(7),
-            child: LinearProgressIndicator(
-              value: value.clamp(0, 1),
-              minHeight: 8,
-              backgroundColor: V2Colors.emerald.withValues(alpha: 0.15),
-              color: V2Colors.emerald,
-            ),
-          ),
-        ),
+        Expanded(flex: 5, child: GameProgressBar(value: value, height: 12)),
         const SizedBox(width: 10),
         SizedBox(
           width: 44,
@@ -2454,7 +2431,11 @@ class _WeekBarsPainter extends CustomPainter {
         topLeft: const Radius.circular(8),
         topRight: const Radius.circular(8),
       );
-      canvas.drawRRect(filled, Paint()..color = V2Colors.emeraldBright);
+      canvas.drawRRect(
+        filled,
+        Paint()
+          ..color = GameColors.cycleSolid[i % GameColors.cycleSolid.length],
+      );
       final label = TextPainter(
         text: TextSpan(
           text: labels[i],

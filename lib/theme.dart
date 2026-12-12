@@ -1,6 +1,6 @@
-/// نظام تصميم «ذكر» v4.0 — نظيف وهادئ بلا زخارف أو مشتتات.
-/// زمردي داكن وذهبي دافئ وأسطح رملية/كريمية (لا أبيض نقي)،
-/// مساحات سخية، تسلسل بصري واضح، أسطح مسطحة وحدود رقيقة.
+/// نظام تصميم «ذكر» v5.0 — Gamification هادئ يناسب تطبيقاً دينياً:
+/// بطاقات ملوّنة نابضة وتدرجات حية وأسطح كريمية (لا أبيض نقي)،
+/// حواف سفلية سميكة كقطع لعب، وتقدّم مرئي في كل مكان.
 /// الأولويات: تباين واضح، لمس 48px+، تجاوب كل الشاشات،
 /// حركة قصيرة سلسة تحترم Reduce Motion.
 library;
@@ -29,24 +29,24 @@ abstract final class PColors {
   static const goldContainerDark = Color(0xFF412D00);
 
   static const ivory = Color(0xFFFFEFD6);
-  static const ivorySoft = Color(0xFFF4F8F7);
-  static const cardLight = Color(0xFFEAF2F0);
+  static const ivorySoft = Color(0xFFFFF6E3);
+  static const cardLight = Color(0xFFFFF1D6);
   static const ink = Color(0xFF121E1C);
   static const inkSoft = Color(0xFF3F4947);
-  static const line = Color(0xFFD8E5E2);
+  static const line = Color(0xFFF0D9AE);
   static const outlineLight = Color(0xFF6F7977);
 
-  static const darkBg = Color(0xFF0A1514);
-  static const darkCard = Color(0xFF162220);
-  static const darkCardSoft = Color(0xFF212C2B);
+  static const darkBg = Color(0xFF0B2420);
+  static const darkCard = Color(0xFF14342B);
+  static const darkCardSoft = Color(0xFF1B4438);
   static const nightLine = Color(0xFF3F4947);
   static const nightText = Color(0xFFD8E5E2);
   static const nightSoft = Color(0xFFBEC9C6);
-  static const surfaceLowDark = Color(0xFF121E1C);
-  static const surfaceLowLight = Color(0xFFEAF2F0);
-  static const surfaceHighLight = Color(0xFFDEEBE8);
-  static const surfaceHighestDark = Color(0xFF2C3735);
-  static const surfaceHighestLight = Color(0xFFD8E5E2);
+  static const surfaceLowDark = Color(0xFF0F2E27);
+  static const surfaceLowLight = Color(0xFFFFF1D6);
+  static const surfaceHighLight = Color(0xFFFFE9C2);
+  static const surfaceHighestDark = Color(0xFF245244);
+  static const surfaceHighestLight = Color(0xFFF0D9AE);
   static const sakuraSand = Color(0xFFFFEFD6);
 
   static const kaabaSide = Color(0xFF2B2B2B);
@@ -56,14 +56,34 @@ abstract final class PColors {
   static const errorDark = Color(0xFFFFB4AB);
   static const onErrorDark = Color(0xFF690005);
 
-  static const heroGradient = LinearGradient(colors: [deepBlue, deepBlue]);
-  static const nightGradient = LinearGradient(colors: [darkBg, darkBg]);
-  static const dawnGradient = LinearGradient(colors: [ivorySoft, ivorySoft]);
+  static const heroGradient = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFF0B7A5C), Color(0xFF0EA5A4), Color(0xFF2E9BFF)],
+  );
+  static const nightGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFF0F3D33), Color(0xFF0B2420)],
+  );
+  static const dawnGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFFFF6E3), Color(0xFFFFEDCB)],
+  );
   static const dawnGlow = RadialGradient(
     colors: [Color(0x00000000), Color(0x00000000)],
   );
-  static const goldGradient = LinearGradient(colors: [gold, gold]);
-  static const emeraldGradient = LinearGradient(colors: [deepBlue, deepBlue]);
+  static const goldGradient = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFFFFD66B), Color(0xFFF5A623)],
+  );
+  static const emeraldGradient = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFF2ED3A3), Color(0xFF0E9F6E)],
+  );
 }
 
 abstract final class AppBrand {
@@ -80,7 +100,7 @@ abstract final class Space {
 }
 
 abstract final class Radii {
-  static const sm = 12.0, md = 16.0, lg = 20.0, xl = 24.0, pill = 999.0;
+  static const sm = 14.0, md = 18.0, lg = 24.0, xl = 28.0, pill = 999.0;
 }
 
 abstract final class MotionTokens {
@@ -519,9 +539,7 @@ ThemeData buildTheme(Brightness brightness) {
     color: color ?? pal.ink,
     height: 1.4,
   );
-  final pill = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(Radii.pill),
-  );
+  final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(18));
   const transitions = _GlassPageTransitionsBuilder();
 
   return ThemeData(
@@ -571,10 +589,12 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: dark ? Color(0xFF8FD3C9) : PColors.navy,
-        foregroundColor: dark ? Color(0xFF003732) : PColors.ivory,
+        backgroundColor: dark
+            ? const Color(0xFF0E9F6E)
+            : const Color(0xFF0E9F6E),
+        foregroundColor: PColors.ivory,
         disabledBackgroundColor: scheme.surfaceContainerHighest,
-        minimumSize: const Size(48, 52),
+        minimumSize: const Size(48, 54),
         shape: pill,
         textStyle: const TextStyle(
           fontFamily: 'Tajawal',
@@ -587,7 +607,7 @@ ThemeData buildTheme(Brightness brightness) {
       style: OutlinedButton.styleFrom(
         foregroundColor: dark ? Color(0xFF8FD3C9) : PColors.navy,
         backgroundColor: pal.card,
-        minimumSize: const Size(48, 52),
+        minimumSize: const Size(48, 54),
         side: BorderSide(color: pal.line),
         shape: pill,
         textStyle: const TextStyle(
@@ -640,7 +660,7 @@ ThemeData buildTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       height: 80,
-      indicatorColor: dark ? PColors.deepBlue : PColors.goldPale,
+      indicatorColor: dark ? const Color(0xFF0E9F6E) : const Color(0xFFFFD66B),
       indicatorShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.pill),
       ),
@@ -659,7 +679,7 @@ ThemeData buildTheme(Brightness brightness) {
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
-      color: dark ? Color(0xFF8FD3C9) : PColors.deepBlue,
+      color: dark ? const Color(0xFFFFC93C) : const Color(0xFF0E9F6E),
       linearTrackColor: pal.line,
       circularTrackColor: pal.line,
     ),
@@ -684,7 +704,7 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: pal.card,
-      selectedColor: dark ? Color(0xFF8FD3C9) : PColors.navy,
+      selectedColor: const Color(0xFF0E9F6E),
       checkmarkColor: dark ? Color(0xFF003732) : PColors.ivory,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.pill),
@@ -698,10 +718,10 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        minimumSize: const Size(48, 52),
+        minimumSize: const Size(48, 54),
         backgroundColor: pal.card,
         foregroundColor: pal.ink,
-        selectedBackgroundColor: dark ? Color(0xFF8FD3C9) : PColors.navy,
+        selectedBackgroundColor: const Color(0xFF0E9F6E),
         selectedForegroundColor: dark ? Color(0xFF003732) : PColors.ivory,
         side: BorderSide(color: pal.line),
         textStyle: const TextStyle(

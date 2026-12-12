@@ -31,4 +31,4 @@ const String supportEmail = 'khaldimounib1@gmail.com';
 const String appDisplayName = 'ذكر';
 
 /// يجب أن يطابق version في pubspec.yaml (دون رقم البناء بعد +).
-const String appVersion = '4.1.1';
+const String appVersion = '5.0.0';

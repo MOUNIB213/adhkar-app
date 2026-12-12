@@ -1,4 +1,4 @@
-/// شاشة «المزيد» v4.0.0 نظيفة: أقسام ببطاقات مسطحة — العبادة اليومية
+/// شاشة «المزيد» v5.0 Gamification: بطاقات ملوّنة بحواف لعب — العبادة اليومية
 /// (مواقيت/قبلة/مسبحة)، اكتشف (تقويم/رمضان/جمعة/بحث)،
 /// مكتبتي (مفضلة/إحصائيات)، التطبيق (دعم/إعدادات).
 ///
@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import '../theme.dart';
+import '../ui/game.dart';
 import '../ui/glass.dart';
 import 'quran_screen.dart';
 import 'v2_screens.dart';
@@ -162,13 +163,22 @@ class MoreScreen extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 52,
-              height: 52,
+              width: 54,
+              height: 54,
               decoration: BoxDecoration(
-                color: PColors.goldDeep.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+                gradient: GameColors
+                    .cycle[title.hashCode.abs() % GameColors.cycle.length],
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color:
+                        GameColors.cycleEdge[title.hashCode.abs() %
+                            GameColors.cycleEdge.length],
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-              child: Icon(icon, color: context.palette.accentText, size: 27),
+              child: Icon(icon, color: GameColors.cream, size: 28),
             ),
             const SizedBox(width: 13),
             Expanded(

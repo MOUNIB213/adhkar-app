@@ -14,6 +14,7 @@ import '../app_state.dart';
 import '../quran_data.dart';
 import '../recitation.dart';
 import '../theme.dart';
+import '../ui/game.dart';
 import '../ui/glass.dart';
 import '../ui/premium_mushaf.dart';
 import 'recitation_ui.dart';
@@ -405,15 +406,7 @@ class _KhatmaCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: khatma.todayProgress,
-              minHeight: 9,
-              color: _Emerald.primary,
-              backgroundColor: _Emerald.primary.withValues(alpha: 0.15),
-            ),
-          ),
+          GameProgressBar(value: khatma.todayProgress, height: 14),
           const SizedBox(height: 8),
           Text(
             khatma.todayRead >= khatma.goal
