@@ -68,9 +68,14 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
             </intent-filter>
         </receiver>
+        <!-- إيقاف الأذان عبر Broadcast (v4.1.1) لا بدء خدمة من الخلفية. -->
+        <receiver
+            android:name=".AdhanStopReceiver"
+            android:exported="false"/>
         <service
             android:name=".AdhanService"
             android:exported="false"
+            android:stopWithTask="false"
             android:foregroundServiceType="mediaPlayback"/>
         <!-- ودجت الصلاة القادمة على الشاشة الرئيسية. -->
         <receiver

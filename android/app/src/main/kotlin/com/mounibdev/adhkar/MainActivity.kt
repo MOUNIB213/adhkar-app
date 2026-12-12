@@ -62,21 +62,38 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "schedule" -> {
-                    val list = call.argument<List<Map<String, Any?>>>("alarms")
-                        ?: emptyList()
-                    val array = JSONArray()
-                    for (item in list) array.put(JSONObject(item))
-                    AdhanAlarmScheduler.scheduleAll(this, array)
-                    result.success(true)
+                    // false عند الفشل كي يجدول Dart إشعار القناة احتياطًا.
+                    try {
+                        val list = call.argument<List<Map<String, Any?>>>("alarms")
+                            ?: emptyList()
+                        val array = JSONArray()
+                        for (item in list) array.put(JSONObject(item))
+                        AdhanAlarmScheduler.scheduleAll(this, array)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        android.util.Log.e(AdhanService.TAG, "schedule failed", e)
+                        result.success(false)
+                    }
                 }
                 "playNow" -> {
-                    AdhanService.start(
+                    // ok تعني بدء الخدمة فقط؛ يتحقق Dart من التشغيل
+                    // الفعلي بـisPlaying بعد مهلة قصيرة (v4.1.1).
+                    val error = AdhanService.start(
                         this,
                         call.argument<String>("sound") ?: "adhan",
                         call.argument<String>("title") ?: "اختبار الأذان",
                         call.argument<String>("body") ?: "",
                     )
-                    result.success(true)
+                    result.success(mapOf("ok" to (error == null), "error" to error))
+                }
+                "isPlaying" -> {
+                    result.success(
+                        mapOf(
+                            "playing" to AdhanService.isPlayingState,
+                            "error" to AdhanService.lastError,
+                            "volumeRaised" to AdhanService.volumeRaised,
+                        ),
+                    )
                 }
                 "stop" -> {
                     AdhanService.stop(this)
@@ -88,6 +105,8 @@ class MainActivity : FlutterActivity() {
                         mapOf(
                             "batteryUnrestricted" to
                                 power.isIgnoringBatteryOptimizations(packageName),
+                            "playing" to AdhanService.isPlayingState,
+                            "error" to AdhanService.lastError,
                         ),
                     )
                 }

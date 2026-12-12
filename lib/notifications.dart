@@ -14,12 +14,18 @@
 ///   الآن منبّه أندرويد أصلي يوقظ خدمة أمامية تشغّل الملف كاملًا
 ///   بـUSAGE_ALARM مع زر إيقاف، ويُعاد بعد الإقلاع/تغيير الوقت.
 ///   إشعار flutter_local_notifications يبقى احتياطًا إن تعذّر الأصلي.
+/// - إصلاح الصمت (v4.1.1): اختبار الأذان يتحقق من التشغيل الفعلي
+///   بعد مهلة، وإن تعذّر الأصلي شغّل نسخة asset محلية بـaudioplayers
+///   وأعاد نتيجة وصفية تعرضها الإعدادات. كل أصوات الأذان ملفات
+///   داخل التطبيق (res/raw + assets/adhan) والجدولة والتشغيل
+///   والاختبار بلا أي شبكة — الأذان يعمل دون إنترنت تمامًا.
 /// - مفتاحا «قبل/عند» محفوظان هنا مباشرة في SharedPreferences
 ///   (لا في app_state) بمفتاحين خاصين، افتراضيًا مفعّلان.
 /// - الودجت: قناة MethodChannel ترسل الصلاة القادمة للجانب الأصلي
 ///   الذي يحفظها ويطلب تحديث الودجت فورًا.
 library;
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -179,7 +185,40 @@ class AdhanSound {
   /// قناة مستقلة لكل صوت (قنوات أندرويد لا تبدّل صوتها بعد الإنشاء).
   final String channelId;
   bool get isSilent => resource == null;
+
+  /// نسخة asset المحلية للتشغيل الاحتياطي داخل التطبيق (v4.1.1):
+  /// نفس ملف res/raw تمامًا، بلا أي شبكة.
+  String? get assetPath => resource == null ? null : 'adhan/$resource.mp3';
 }
+
+/// نتيجة اختبار/معاينة الأذان (v4.1.1): وصفية لا مجرد true/false،
+/// كي تعرض الإعدادات ما حدث فعلًا بدل الصمت المربك.
+enum AdhanTestOutcome { native, fallback, failed, silent }
+
+class AdhanTestResult {
+  const AdhanTestResult(this.outcome, {this.error});
+  final AdhanTestOutcome outcome;
+
+  /// سبب فشل التشغيل الأصلي باختصار (إن وُجد).
+  final String? error;
+
+  bool get ok =>
+      outcome == AdhanTestOutcome.native ||
+      outcome == AdhanTestOutcome.fallback;
+
+  String get message => switch (outcome) {
+    AdhanTestOutcome.native => 'الأذان يعمل الآن',
+    AdhanTestOutcome.fallback =>
+      'تعذّر التشغيل الأصلي، شُغّل احتياطيًا من داخل التطبيق',
+    AdhanTestOutcome.silent => 'الصوت الحالي: بدون صوت — تنبيه فقط',
+    AdhanTestOutcome.failed =>
+      'تعذّر تشغيل الأذان${error == null ? '' : ': $error'}',
+  };
+}
+
+/// مشغّل احتياطي قابل للحقن في الاختبارات؛ يعيد true إن بدأ الصوت.
+typedef AdhanFallbackPlay = Future<bool> Function(AdhanSound sound);
+typedef AdhanFallbackStop = Future<void> Function();
 
 const List<AdhanSound> adhanSounds = [
   AdhanSound(
@@ -388,17 +427,26 @@ class PrayerNotificationService {
     FlutterLocalNotificationsPlugin? plugin,
     MethodChannel? widgetChannel,
     MethodChannel? adhanChannel,
+    AdhanFallbackPlay? fallbackPlay,
+    AdhanFallbackStop? fallbackStop,
   }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
        _widgetChannel =
            widgetChannel ?? const MethodChannel('com.mounibdev.adhkar/widget'),
        _adhanChannel =
-           adhanChannel ?? const MethodChannel('com.mounibdev.adhkar/adhan');
+           adhanChannel ?? const MethodChannel('com.mounibdev.adhkar/adhan'),
+       _fallbackPlayOverride = fallbackPlay,
+       _fallbackStopOverride = fallbackStop;
 
   static final PrayerNotificationService instance = PrayerNotificationService();
 
   final FlutterLocalNotificationsPlugin _plugin;
   final MethodChannel _widgetChannel;
   final MethodChannel _adhanChannel;
+  final AdhanFallbackPlay? _fallbackPlayOverride;
+  final AdhanFallbackStop? _fallbackStopOverride;
+
+  /// مشغّل الاحتياطي داخل التطبيق (يُنشأ عند الحاجة فقط).
+  AudioPlayer? _fallbackPlayer;
   bool _initialized = false;
 
   static const String notifyBeforeKey = notifyBeforePrefKey;
@@ -623,26 +671,99 @@ class PrayerNotificationService {
     }
   }
 
-  /// اختبار/معاينة فورية بالخدمة الأصلية نفسها المستخدمة وقت الصلاة.
-  Future<bool> testAdhan(AdhanSound sound) async {
-    if (sound.isSilent) return false;
-    try {
-      return await _adhanChannel.invokeMethod<bool>('playNow', {
-            'sound': sound.resource,
-            'title': 'اختبار الأذان',
-            'body': sound.name,
-          }) ??
-          false;
-    } catch (e) {
-      debugPrint('PrayerNotificationService.testAdhan: $e');
-      return false;
+  /// اختبار/معاينة فورية (v4.1.1): الخدمة الأصلية نفسها المستخدمة
+  /// وقت الصلاة، ثم تحقق من التشغيل الفعلي بعد [verifyDelay]، وإن
+  /// لم يعمل شُغّلت نسخة asset المحلية احتياطيًا بـaudioplayers.
+  /// يعيد نتيجة وصفية لتعرضها الواجهة — لا صمت بلا تفسير بعد اليوم.
+  /// كل المسارات محلية: لا شبكة في الاختبار ولا الجدولة ولا التشغيل.
+  Future<AdhanTestResult> testAdhan(
+    AdhanSound sound, {
+    Duration verifyDelay = const Duration(milliseconds: 800),
+  }) async {
+    if (sound.isSilent) {
+      return const AdhanTestResult(AdhanTestOutcome.silent);
     }
+    await _stopFallback();
+    String? nativeError;
+    try {
+      final started = await _adhanChannel.invokeMapMethod<String, Object?>(
+        'playNow',
+        {'sound': sound.resource, 'title': 'اختبار الأذان', 'body': sound.name},
+      );
+      if (started?['ok'] == true) {
+        await Future<void>.delayed(verifyDelay);
+        final state = await _adhanChannel.invokeMapMethod<String, Object?>(
+          'isPlaying',
+        );
+        if (state?['playing'] == true) {
+          return const AdhanTestResult(AdhanTestOutcome.native);
+        }
+        nativeError = state?['error']?.toString() ?? 'لم يبدأ التشغيل الأصلي';
+      } else {
+        nativeError = started?['error']?.toString() ?? 'تعذّر بدء خدمة الأذان';
+      }
+    } catch (e) {
+      // قناة مفقودة/غير أندرويد/خطأ منصة: جرّب الاحتياطي.
+      nativeError = e.toString();
+      debugPrint('PrayerNotificationService.testAdhan native: $e');
+    }
+    try {
+      final fallbackOk = await (_fallbackPlayOverride ?? _playFallback)(sound);
+      if (fallbackOk) {
+        return AdhanTestResult(AdhanTestOutcome.fallback, error: nativeError);
+      }
+    } catch (e) {
+      debugPrint('PrayerNotificationService.testAdhan fallback: $e');
+      nativeError = '$nativeError؛ الاحتياطي: $e';
+    }
+    return AdhanTestResult(AdhanTestOutcome.failed, error: nativeError);
   }
 
+  /// تشغيل احتياطي من asset محلي بـUsage منبه حتى يُسمَع ولو كان
+  /// مستوى صوت الوسائط منخفضًا. يعيد true إن ثبتت حالة التشغيل.
+  Future<bool> _playFallback(AdhanSound sound) async {
+    final asset = sound.assetPath;
+    if (asset == null) return false;
+    final player = _fallbackPlayer ??= AudioPlayer();
+    try {
+      await player.setAudioContext(
+        AudioContext(
+          android: const AudioContextAndroid(
+            usageType: AndroidUsageType.alarm,
+            contentType: AndroidContentType.music,
+            audioFocus: AndroidAudioFocus.gainTransient,
+            stayAwake: true,
+          ),
+        ),
+      );
+    } catch (e) {
+      // سياق الصوت تحسين لا شرط: أكمل بالافتراضي إن رفضته المنصة.
+      debugPrint('PrayerNotificationService.fallbackContext: $e');
+    }
+    await player.play(AssetSource(asset));
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    return player.state == PlayerState.playing;
+  }
+
+  Future<void> _stopFallback() async {
+    final override = _fallbackStopOverride;
+    if (override != null) {
+      try {
+        await override();
+      } catch (_) {}
+      return;
+    }
+    try {
+      await _fallbackPlayer?.stop();
+    } catch (_) {}
+  }
+
+  /// إيقاف الأذان الأصلي والاحتياطي معًا.
   Future<void> stopAdhan() async {
     try {
       await _adhanChannel.invokeMethod<void>('stop');
     } catch (_) {}
+    await _stopFallback();
   }
 
   Future<bool> _scheduleNativeAdhan(

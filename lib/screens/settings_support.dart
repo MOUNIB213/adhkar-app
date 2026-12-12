@@ -418,6 +418,26 @@ class _ReminderCardState extends State<_ReminderCard> {
     if (mounted) setState(() => _adhanStatus = status);
   }
 
+  /// اختبار/معاينة مع نتيجة ظاهرة (v4.1.1): لا صمت بلا تفسير.
+  Future<void> _testAdhanWithFeedback(AdhanSound sound) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('جارٍ اختبار الأذان…'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+    final result = await _service.testAdhan(sound);
+    if (!mounted) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(result.message),
+        duration: Duration(seconds: result.ok ? 4 : 7),
+      ),
+    );
+  }
+
   Future<void> _apply({bool requestPermission = false}) async {
     await _service.applySettings(
       widget.app,
@@ -519,8 +539,8 @@ class _ReminderCardState extends State<_ReminderCard> {
             contentPadding: EdgeInsets.zero,
             title: const Text('الآذان عند دخول الوقت'),
             subtitle: const Text(
-              'يُسمَع الآذان كاملًا حتى والتطبيق مغلق، مستقلًا عن '
-              'تنبيه «عند دخول الوقت».',
+              'يُسمَع الآذان كاملًا حتى والتطبيق مغلق ودون إنترنت '
+              '(الأصوات داخل التطبيق)، مستقلًا عن تنبيه «عند دخول الوقت».',
             ),
             value: _service.adhanAtTime(app.prefs),
             onChanged: (v) async {
@@ -565,7 +585,7 @@ class _ReminderCardState extends State<_ReminderCard> {
                   await _service.setAdhanSound(app.prefs, selected);
                   await _apply(requestPermission: !selected.isSilent);
                   if (!selected.isSilent) {
-                    await _service.testAdhan(selected);
+                    await _testAdhanWithFeedback(selected);
                   }
                 },
               ),
@@ -581,7 +601,7 @@ class _ReminderCardState extends State<_ReminderCard> {
                       ? null
                       : () async {
                           await _service.requestPermission();
-                          await _service.testAdhan(
+                          await _testAdhanWithFeedback(
                             _service.adhanSound(app.prefs),
                           );
                         },
@@ -592,7 +612,18 @@ class _ReminderCardState extends State<_ReminderCard> {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(48, 48),
                   ),
-                  onPressed: _service.stopAdhan,
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    await _service.stopAdhan();
+                    if (!mounted) return;
+                    messenger.hideCurrentSnackBar();
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('أُوقف الأذان'),
+                        duration: Duration(seconds: 3),
+                      ),
+                    );
+                  },
                   child: const Text('إيقاف'),
                 ),
               ],
