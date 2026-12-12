@@ -1,18 +1,59 @@
+/// مدخل المصحف ومنتقي السور وتقليب الصفحات — تصميم نظيف v4.0.0.
+/// أسطح مسطحة زمردية داكنة وذهبية دافئة ورملية كريمية، بلا نجوم
+/// أو توهجات أو هالات أو زجاج أو تدرجات. حركة دخول واحدة هادئة
+/// قصيرة تحترم تقليل الحركة، وتقليب صفحات سلس دون إفراط.
+library;
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../quran_data.dart' show normalizeArabic;
-import '../theme.dart' show MotionPrefs;
+import '../theme.dart' show MotionPrefs, MotionTokens;
 
-/// Palette مشتركة مع هوية Midnight Navy & Champagne.
+/// ألوان مسطحة نظيفة للمصحف. أسماء الثوابت القديمة باقية
+/// (navy/deep/ivory/gold/teal/ink) بقيم زمردية/كريمية جديدة.
 abstract final class MushafPalette {
-  static const navy = Color(0xFF172B3B);
-  static const deep = Color(0xFF203D55);
-  static const ivory = Color(0xFFF3EFE5);
-  static const gold = Color(0xFFC7A66A);
-  static const teal = Color(0xFF456F70);
-  static const ink = Color(0xFF243444);
+  /// زمردي داكن — سطح الوضع الداكن وغلاف المصحف.
+  static const navy = Color(0xFF0C2E26);
+
+  /// زمردي أعمق — غلاف المصحف في الوضع الداكن.
+  static const deep = Color(0xFF08231C);
+
+  /// كريمي دافئ — نص على الزمردي.
+  static const ivory = Color(0xFFFFEFD6);
+
+  /// ذهبي دافئ.
+  static const gold = Color(0xFFD9B36A);
+
+  /// ذهبي غامق مقروء على الأسطح الفاتحة.
+  static const goldDeep = Color(0xFF8A6414);
+
+  /// زمردي متوسط — رقائق الأيقونات في الوضع الداكن.
+  static const teal = Color(0xFF1B4A3A);
+
+  /// حبر زمردي داكن — نص الوضع الفاتح.
+  static const ink = Color(0xFF1C2B25);
+
+  /// سطح فاتح كريمي مائل للنعناع.
+  static const cream = Color(0xFFF4F8F7);
+
+  /// بلاطة فاتحة.
+  static const creamTile = Color(0xFFEAF2F0);
+
+  /// رملي كريمي — رقائق الأيقونات في الوضع الفاتح.
+  static const sand = Color(0xFFFFEFD6);
+
+  /// بلاطة داكنة.
+  static const darkTile = Color(0xFF123A2F);
+
+  /// نص ثانوي فاتح/داكن.
+  static const softLight = Color(0xFF4C5F57);
+  static const softDark = Color(0xFFC9D8CF);
+
+  /// حدود هادئة فاتحة/داكنة.
+  static const lineLight = Color(0xFFD5E0DB);
+  static const lineDark = Color(0xFF24503F);
 }
 
 /// بيانات العرض فقط؛ مرّرها من quran_data.dart ولا تكرر بيانات السور.
@@ -46,8 +87,9 @@ class MushafPositionItem {
   final int ayah;
 }
 
-/// واجهة قسم المصحف: غلاف مصحف تفاعلي فوق حامل، مع خيارات الاستكمال
-/// واختيار السورة والقارئ. لا تحتوي على آيات أو صوت مصطنع.
+/// واجهة قسم المصحف: مدخل مصحف واضح بالضغط يفتح اختيار
+/// السورة/الموضع، مع الاستكمال واختيار القارئ.
+/// لا تحتوي على آيات أو صوت مصطنع.
 class PremiumMushafLanding extends StatefulWidget {
   const PremiumMushafLanding({
     super.key,
@@ -81,15 +123,16 @@ class PremiumMushafLanding extends StatefulWidget {
 }
 
 class _PremiumMushafLandingState extends State<PremiumMushafLanding>
-    with TickerProviderStateMixin {
-  late final AnimationController _float = AnimationController(
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _enter = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 4),
+    duration: MotionTokens.enter,
   );
-  late final AnimationController _glow = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 6),
+  late final Animation<double> _curved = CurvedAnimation(
+    parent: _enter,
+    curve: MotionTokens.enterCurve,
   );
+  bool _started = false;
 
   bool get _reduced => widget.reduceMotion ?? !MotionPrefs.enabled(context);
 
@@ -97,20 +140,23 @@ class _PremiumMushafLandingState extends State<PremiumMushafLanding>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_reduced) {
-      _float.stop();
-      _glow.stop();
-      _float.value = 0;
-      _glow.value = 0.5;
-    } else {
-      if (!_float.isAnimating) _float.repeat(reverse: true);
-      if (!_glow.isAnimating) _glow.repeat(reverse: true);
+      _enter.value = 1;
+      _started = true;
+    } else if (!_started) {
+      _started = true;
+      _enter.forward();
     }
   }
 
   @override
+  void didUpdateWidget(covariant PremiumMushafLanding oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_reduced && _enter.value != 1) _enter.value = 1;
+  }
+
+  @override
   void dispose() {
-    _float.dispose();
-    _glow.dispose();
+    _enter.dispose();
     super.dispose();
   }
 
@@ -132,237 +178,278 @@ class _PremiumMushafLandingState extends State<PremiumMushafLanding>
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final canPop = Navigator.of(context).canPop();
+    final surface = dark ? MushafPalette.navy : MushafPalette.cream;
+    final line = dark ? MushafPalette.lineDark : MushafPalette.lineLight;
+    final ink = dark ? MushafPalette.ivory : MushafPalette.ink;
+    final soft = dark ? MushafPalette.softDark : MushafPalette.softLight;
+
+    final curved = _curved;
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: MushafPalette.gold.withValues(alpha: .45)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .28),
-              blurRadius: 22,
-              offset: const Offset(0, 10),
+      child: FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.03),
+            end: Offset.zero,
+          ).animate(curved),
+          child: Container(
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: line),
             ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color(0xFF203D55),
-                        Color(0xFF101F30),
-                        Color(0xFF091521),
-                      ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final narrow = constraints.maxWidth < 360;
+                final pad = narrow ? 16.0 : 20.0;
+                return Padding(
+                  padding: EdgeInsets.fromLTRB(pad, pad, pad, pad + 4),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 680),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              if (canPop) ...[
+                                _SquareIconButton(
+                                  icon: Icons.arrow_forward_ios_rounded,
+                                  tooltip: 'رجوع',
+                                  dark: dark,
+                                  onTap: () => Navigator.maybePop(context),
+                                ),
+                                const SizedBox(width: 12),
+                              ],
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'المصحف الشريف',
+                                      style: TextStyle(
+                                        color: ink,
+                                        fontSize: 25,
+                                        fontWeight: FontWeight.w800,
+                                        fontFamily: 'Tajawal',
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'رفيق تلاوتك وقراءتك',
+                                      style: TextStyle(
+                                        color: soft,
+                                        fontSize: 13,
+                                        fontFamily: 'Tajawal',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              _SquareIconButton(
+                                icon: Icons.tune_rounded,
+                                tooltip: 'اختيار القارئ',
+                                dark: dark,
+                                onTap: widget.onChooseReciter,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          _MushafEntry(dark: dark, onTap: _showSurahPicker),
+                          const SizedBox(height: 16),
+                          if (narrow) ...[
+                            _ActionTile(
+                              icon: Icons.menu_book_rounded,
+                              title: 'اختيار السورة',
+                              subtitle: '114 سورة',
+                              dark: dark,
+                              onTap: _showSurahPicker,
+                            ),
+                            const SizedBox(height: 12),
+                            _ActionTile(
+                              icon: Icons.record_voice_over_rounded,
+                              title: 'القارئ الحالي',
+                              subtitle: widget.currentReciterName,
+                              dark: dark,
+                              onTap: widget.onChooseReciter,
+                            ),
+                          ] else
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: _ActionTile(
+                                    icon: Icons.menu_book_rounded,
+                                    title: 'اختيار السورة',
+                                    subtitle: '114 سورة',
+                                    dark: dark,
+                                    onTap: _showSurahPicker,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _ActionTile(
+                                    icon: Icons.record_voice_over_rounded,
+                                    title: 'القارئ الحالي',
+                                    subtitle: widget.currentReciterName,
+                                    dark: dark,
+                                    onTap: widget.onChooseReciter,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          if (widget.currentSurah != null) ...[
+                            const SizedBox(height: 12),
+                            _ContinueTile(
+                              surahName:
+                                  (widget.surahs
+                                      .where(
+                                        (s) => s.number == widget.currentSurah,
+                                      )
+                                      .isEmpty
+                                  ? 'متابعة القراءة'
+                                  : widget.surahs
+                                        .firstWhere(
+                                          (s) =>
+                                              s.number == widget.currentSurah,
+                                        )
+                                        .name),
+                              dark: dark,
+                              onTap:
+                                  widget.onContinueReading ??
+                                  () =>
+                                      widget.onOpenSurah(widget.currentSurah!),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          Text(
+                            'اقرأ بتدبّر، واستمع بخشوع',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: soft,
+                              fontSize: 13,
+                              fontFamily: 'Tajawal',
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-              Positioned(
-                top: -90,
-                left: -70,
-                child: _GlowOrb(controller: _glow, size: 250),
-              ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(painter: _StarFieldPainter()),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        if (canPop) ...[
-                          _roundIcon(
-                            Icons.arrow_forward_ios_rounded,
-                            () => Navigator.maybePop(context),
-                          ),
-                          const SizedBox(width: 12),
-                        ],
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'المصحف الشريف',
-                                style: TextStyle(
-                                  color: MushafPalette.ivory,
-                                  fontSize: 25,
-                                  fontWeight: FontWeight.w800,
-                                  fontFamily: 'Tajawal',
-                                ),
-                              ),
-                              Text(
-                                'رفيق تلاوتك وقراءتك',
-                                style: TextStyle(
-                                  color: Color(0xFFC8D2DA),
-                                  fontSize: 13,
-                                  fontFamily: 'Tajawal',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        _roundIcon(Icons.tune_rounded, widget.onChooseReciter),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                    AnimatedBuilder(
-                      animation: Listenable.merge([_float, _glow]),
-                      builder: (context, child) {
-                        final dy = math.sin(_float.value * math.pi) * 8;
-                        return Transform.translate(
-                          offset: Offset(0, -dy),
-                          child: child,
-                        );
-                      },
-                      child: GestureDetector(
-                        onTap: _showSurahPicker,
-                        behavior: HitTestBehavior.opaque,
-                        child: SizedBox(
-                          height: math.min(size.width * .82, 330).toDouble(),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Positioned(
-                                bottom: 20,
-                                left: 20,
-                                right: 20,
-                                child: Container(
-                                  height: 30,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(18),
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFFB48B4E),
-                                        Color(0xFFE5CD91),
-                                        Color(0xFF80602F),
-                                      ],
-                                    ),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Colors.black45,
-                                        blurRadius: 20,
-                                        offset: Offset(0, 12),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                bottom: 44,
-                                left: 42,
-                                right: 42,
-                                child: Container(
-                                  height: 17,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF6C5433),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                              ),
-                              CustomPaint(
-                                size: const Size(280, 280),
-                                painter: _MushafCoverPainter(glow: _glow.value),
-                              ),
-                              const Positioned(
-                                bottom: 4,
-                                child: Text(
-                                  'اضغط لفتح المصحف',
-                                  style: TextStyle(
-                                    color: MushafPalette.gold,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'Tajawal',
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _ActionTile(
-                            icon: Icons.menu_book_rounded,
-                            title: 'اختيار السورة',
-                            subtitle: '114 سورة',
-                            onTap: _showSurahPicker,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _ActionTile(
-                            icon: Icons.record_voice_over_rounded,
-                            title: 'القارئ الحالي',
-                            subtitle: widget.currentReciterName,
-                            onTap: widget.onChooseReciter,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    if (widget.currentSurah != null)
-                      _ContinueTile(
-                        surahName:
-                            (widget.surahs
-                                .where((s) => s.number == widget.currentSurah)
-                                .isEmpty
-                            ? 'متابعة القراءة'
-                            : widget.surahs
-                                  .firstWhere(
-                                    (s) => s.number == widget.currentSurah,
-                                  )
-                                  .name),
-                        onTap:
-                            widget.onContinueReading ??
-                            () => widget.onOpenSurah(widget.currentSurah!),
-                      ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'اقرأ بتدبّر، واستمع بخشوع',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Color(0xFFB7C5D1),
-                        fontSize: 13,
-                        fontFamily: 'Tajawal',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _roundIcon(IconData icon, VoidCallback onTap) => Material(
-    color: Colors.white.withValues(alpha: .08),
-    shape: const CircleBorder(side: BorderSide(color: Color(0x55C7A66A))),
-    child: InkWell(
-      customBorder: const CircleBorder(),
-      onTap: onTap,
-      child: SizedBox(
-        width: 44,
-        height: 44,
-        child: Icon(icon, color: MushafPalette.gold, size: 20),
+/// مدخل المصحف: سطح زمردي مسطح واحد واضح، الضغط يفتح المنتقي.
+class _MushafEntry extends StatelessWidget {
+  const _MushafEntry({required this.dark, required this.onTap});
+  final bool dark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'اضغط لفتح المصحف واختيار السورة',
+      child: Material(
+        color: dark ? MushafPalette.deep : MushafPalette.navy,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final height = (constraints.maxWidth * 0.62).clamp(232.0, 288.0);
+              return SizedBox(
+                height: height,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 20,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.menu_book_rounded,
+                        color: MushafPalette.gold,
+                        size: 44,
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'الْقُرْآنُ الْكَرِيمُ',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: MushafPalette.ivory,
+                          fontSize: 30,
+                          height: 1.25,
+                          fontFamily: 'Amiri',
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'اضغط لفتح المصحف',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: MushafPalette.gold,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Tajawal',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SquareIconButton extends StatelessWidget {
+  const _SquareIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.dark,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String tooltip;
+  final bool dark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: dark ? MushafPalette.darkTile : MushafPalette.creamTile,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Icon(
+            icon,
+            color: dark ? MushafPalette.gold : MushafPalette.goldDeep,
+            size: 21,
+          ),
+        ),
       ),
     ),
   );
@@ -373,113 +460,147 @@ class _ActionTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.dark,
     required this.onTap,
   });
   final IconData icon;
   final String title, subtitle;
+  final bool dark;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: const Color(0xFF1C3449).withValues(alpha: .88),
-    borderRadius: BorderRadius.circular(20),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: MushafPalette.gold.withValues(alpha: .35)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: MushafPalette.gold, size: 25),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: MushafPalette.ivory,
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'Tajawal',
-                    ),
+  Widget build(BuildContext context) {
+    final ink = dark ? MushafPalette.ivory : MushafPalette.ink;
+    final soft = dark ? MushafPalette.softDark : MushafPalette.softLight;
+    return Material(
+      color: dark ? MushafPalette.darkTile : MushafPalette.creamTile,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 80),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: dark ? MushafPalette.teal : MushafPalette.sand,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  const SizedBox(height: 3),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      subtitle,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: const TextStyle(
-                        color: Color(0xFFC1CBD4),
-                        fontSize: 11,
-                        fontFamily: 'Tajawal',
+                  child: Icon(
+                    icon,
+                    color: dark ? MushafPalette.gold : MushafPalette.goldDeep,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: ink,
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'Tajawal',
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 3),
+                      // الاسم كامل دون قص: يصغر عند الحاجة فقط.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          subtitle,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: soft,
+                            fontSize: 12,
+                            fontFamily: 'Tajawal',
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _ContinueTile extends StatelessWidget {
-  const _ContinueTile({required this.surahName, required this.onTap});
+  const _ContinueTile({
+    required this.surahName,
+    required this.dark,
+    required this.onTap,
+  });
   final String surahName;
+  final bool dark;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: const Color(0x22C7A66A),
-    borderRadius: BorderRadius.circular(18),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Row(
-          children: [
-            const Icon(Icons.bookmark_added_rounded, color: MushafPalette.gold),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'متابعة من حيث توقفت',
-                    style: TextStyle(
-                      color: MushafPalette.ivory,
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'Tajawal',
-                    ),
+  Widget build(BuildContext context) {
+    final ink = dark ? MushafPalette.ivory : MushafPalette.ink;
+    final soft = dark ? MushafPalette.softDark : MushafPalette.softLight;
+    final accent = dark ? MushafPalette.gold : MushafPalette.goldDeep;
+    return Material(
+      color: dark ? MushafPalette.darkTile : MushafPalette.sand,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 72),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Icon(Icons.bookmark_added_rounded, color: accent, size: 24),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'متابعة من حيث توقفت',
+                        style: TextStyle(
+                          color: ink,
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'Tajawal',
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'سورة $surahName',
+                        style: TextStyle(
+                          color: soft,
+                          fontSize: 12,
+                          fontFamily: 'Tajawal',
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    'سورة $surahName',
-                    style: const TextStyle(
-                      color: Color(0xFFCCD5DC),
-                      fontSize: 12,
-                      fontFamily: 'Tajawal',
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                Icon(Icons.chevron_left, color: accent),
+              ],
             ),
-            const Icon(Icons.chevron_left, color: MushafPalette.gold),
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SurahPickerSheet extends StatefulWidget {
@@ -496,6 +617,14 @@ class _SurahPickerSheetState extends State<_SurahPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final surface = dark ? MushafPalette.navy : MushafPalette.cream;
+    final tile = dark ? MushafPalette.darkTile : MushafPalette.creamTile;
+    final ink = dark ? MushafPalette.ivory : MushafPalette.ink;
+    final soft = dark ? MushafPalette.softDark : MushafPalette.softLight;
+    final line = dark ? MushafPalette.lineDark : MushafPalette.lineLight;
+    final accent = dark ? MushafPalette.gold : MushafPalette.goldDeep;
+
     final q = normalizeArabic(query);
     final filtered = widget.surahs
         .where(
@@ -505,177 +634,236 @@ class _SurahPickerSheetState extends State<_SurahPickerSheet> {
               s.number.toString() == q,
         )
         .toList();
+    final media = MediaQuery.of(context);
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Container(
-        height: MediaQuery.sizeOf(context).height * .78,
-        decoration: const BoxDecoration(
-          color: MushafPalette.navy,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border(top: BorderSide(color: MushafPalette.gold, width: 1)),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(
-            children: [
-              const SizedBox(height: 12),
-              Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: MushafPalette.gold.withValues(alpha: .7),
-                  borderRadius: BorderRadius.circular(4),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Container(
+              height: media.size.height * .8,
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
                 ),
+                border: Border(top: BorderSide(color: line)),
               ),
-              const Padding(
-                padding: EdgeInsets.all(18),
-                child: Text(
-                  'اختر السورة',
-                  style: TextStyle(
-                    color: MushafPalette.ivory,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: 'Tajawal',
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: TextField(
-                  onChanged: (v) => setState(() => query = v),
-                  style: const TextStyle(color: MushafPalette.ivory),
-                  decoration: InputDecoration(
-                    hintText: 'ابحث عن سورة أو رقمها',
-                    hintStyle: const TextStyle(color: Color(0xFF9EADB9)),
-                    prefixIcon: const Icon(
-                      Icons.search,
-                      color: MushafPalette.gold,
-                    ),
-                    filled: true,
-                    fillColor: Colors.white.withValues(alpha: .07),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              if (q.isEmpty && widget.positions.isNotEmpty) ...[
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(18, 2, 18, 6),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      'مواضع القراءة',
-                      style: TextStyle(
-                        color: MushafPalette.gold,
-                        fontWeight: FontWeight.w800,
-                        fontFamily: 'Tajawal',
-                      ),
-                    ),
-                  ),
-                ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 168),
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Material(
+                type: MaterialType.transparency,
+                child: SafeArea(
+                  top: false,
+                  child: Column(
                     children: [
-                      for (final pos in widget.positions)
-                        ListTile(
-                          dense: true,
-                          onTap: () => Navigator.pop(context, (
-                            surah: pos.surah,
-                            ayah: pos.ayah,
-                          )),
-                          leading: const Icon(
-                            Icons.bookmark_rounded,
-                            color: MushafPalette.gold,
-                          ),
-                          title: Text(
-                            pos.label,
-                            style: const TextStyle(
-                              color: MushafPalette.ivory,
-                              fontWeight: FontWeight.w700,
+                      const SizedBox(height: 12),
+                      Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: line,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            'اختر السورة',
+                            style: TextStyle(
+                              color: ink,
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
                               fontFamily: 'Tajawal',
                             ),
                           ),
-                          subtitle: pos.subtitle == null
-                              ? null
-                              : Text(
-                                  pos.subtitle!,
-                                  style: const TextStyle(
-                                    color: Color(0xFFAFBEC9),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+                        child: TextField(
+                          onChanged: (v) => setState(() => query = v),
+                          style: TextStyle(color: ink, fontFamily: 'Tajawal'),
+                          decoration: InputDecoration(
+                            hintText: 'ابحث عن سورة أو رقمها',
+                            hintStyle: TextStyle(
+                              color: soft,
+                              fontFamily: 'Tajawal',
+                            ),
+                            prefixIcon: Icon(Icons.search, color: accent),
+                            filled: true,
+                            fillColor: tile,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 16,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(color: line),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(color: line),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(color: accent),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      if (q.isEmpty && widget.positions.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              'مواضع القراءة',
+                              style: TextStyle(
+                                color: accent,
+                                fontWeight: FontWeight.w800,
+                                fontFamily: 'Tajawal',
+                              ),
+                            ),
+                          ),
+                        ),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 180),
+                          child: ListView(
+                            shrinkWrap: true,
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                            children: [
+                              for (final pos in widget.positions)
+                                ListTile(
+                                  minTileHeight: 56,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  onTap: () => Navigator.pop(context, (
+                                    surah: pos.surah,
+                                    ayah: pos.ayah,
+                                  )),
+                                  leading: Icon(
+                                    Icons.bookmark_rounded,
+                                    color: accent,
+                                  ),
+                                  title: Text(
+                                    pos.label,
+                                    style: TextStyle(
+                                      color: ink,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'Tajawal',
+                                    ),
+                                  ),
+                                  subtitle: pos.subtitle == null
+                                      ? null
+                                      : Text(
+                                          pos.subtitle!,
+                                          style: TextStyle(
+                                            color: soft,
+                                            fontFamily: 'Tajawal',
+                                          ),
+                                        ),
+                                  trailing: Icon(
+                                    Icons.chevron_left,
+                                    color: accent,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Divider(
+                          color: line,
+                          height: 1,
+                          indent: 20,
+                          endIndent: 20,
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                      Expanded(
+                        child: filtered.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'لا توجد سورة مطابقة',
+                                  style: TextStyle(
+                                    color: soft,
                                     fontFamily: 'Tajawal',
                                   ),
                                 ),
-                          trailing: const Icon(
-                            Icons.chevron_left,
-                            color: MushafPalette.gold,
-                          ),
-                        ),
+                              )
+                            : ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  4,
+                                  12,
+                                  20,
+                                ),
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, _) =>
+                                    Divider(color: line, height: 1),
+                                itemBuilder: (context, index) {
+                                  final s = filtered[index];
+                                  return ListTile(
+                                    minTileHeight: 64,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    onTap: () => Navigator.pop(context, (
+                                      surah: s.number,
+                                      ayah: null,
+                                    )),
+                                    leading: Container(
+                                      width: 44,
+                                      height: 44,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: dark
+                                            ? MushafPalette.teal
+                                            : MushafPalette.sand,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        '${s.number}',
+                                        style: TextStyle(
+                                          color: accent,
+                                          fontWeight: FontWeight.bold,
+                                          fontFamily: 'Tajawal',
+                                        ),
+                                      ),
+                                    ),
+                                    title: Text(
+                                      s.name,
+                                      style: TextStyle(
+                                        color: ink,
+                                        fontWeight: FontWeight.w800,
+                                        fontFamily: 'Amiri',
+                                        fontSize: 19,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      '${s.revelation} • ${s.ayahCount} آية',
+                                      style: TextStyle(
+                                        color: soft,
+                                        fontFamily: 'Tajawal',
+                                      ),
+                                    ),
+                                    trailing: Icon(
+                                      Icons.chevron_left,
+                                      color: accent,
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
                     ],
                   ),
                 ),
-                Divider(
-                  color: Colors.white.withValues(alpha: .12),
-                  height: 1,
-                  indent: 18,
-                  endIndent: 18,
-                ),
-                const SizedBox(height: 6),
-              ],
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, _) => Divider(
-                    color: Colors.white.withValues(alpha: .08),
-                    height: 1,
-                  ),
-                  itemBuilder: (context, index) {
-                    final s = filtered[index];
-                    return ListTile(
-                      onTap: () =>
-                          Navigator.pop(context, (surah: s.number, ayah: null)),
-                      leading: CircleAvatar(
-                        backgroundColor: MushafPalette.gold.withValues(
-                          alpha: .13,
-                        ),
-                        child: Text(
-                          '${s.number}',
-                          style: const TextStyle(
-                            color: MushafPalette.gold,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      title: Text(
-                        s.name,
-                        style: const TextStyle(
-                          color: MushafPalette.ivory,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Amiri',
-                          fontSize: 19,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${s.revelation} • ${s.ayahCount} آية',
-                        style: const TextStyle(
-                          color: Color(0xFFAFBEC9),
-                          fontFamily: 'Tajawal',
-                        ),
-                      ),
-                      trailing: const Icon(
-                        Icons.chevron_left,
-                        color: MushafPalette.gold,
-                      ),
-                    );
-                  },
-                ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -683,138 +871,7 @@ class _SurahPickerSheetState extends State<_SurahPickerSheet> {
   }
 }
 
-class _GlowOrb extends StatelessWidget {
-  const _GlowOrb({required this.controller, required this.size});
-  final Animation<double> controller;
-  final double size;
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: controller,
-    builder: (_, _) => Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            MushafPalette.gold.withValues(alpha: .10 + controller.value * .08),
-            MushafPalette.deep.withValues(alpha: 0),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _StarFieldPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0x88F3EFE5);
-    const points = <Offset>[
-      Offset(.08, .08),
-      Offset(.82, .1),
-      Offset(.94, .27),
-      Offset(.16, .39),
-      Offset(.76, .52),
-      Offset(.09, .67),
-      Offset(.88, .79),
-      Offset(.42, .91),
-      Offset(.58, .23),
-      Offset(.32, .17),
-      Offset(.68, .88),
-      Offset(.97, .58),
-    ];
-    for (final p in points) {
-      canvas.drawCircle(
-        Offset(p.dx * size.width, p.dy * size.height),
-        1.1,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _MushafCoverPainter extends CustomPainter {
-  const _MushafCoverPainter({required this.glow});
-  final double glow;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final book = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: center, width: 188, height: 244),
-      const Radius.circular(15),
-    );
-    canvas.save();
-    canvas.translate(8, 7);
-    canvas.rotate(-.075);
-    final shadow = Paint()
-      ..color = Colors.black.withValues(alpha: .45)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18);
-    canvas.drawRRect(book.shift(const Offset(6, 9)), shadow);
-    final cover = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF34516A), Color(0xFF172B3B), Color(0xFF0B1724)],
-      ).createShader(book.outerRect);
-    canvas.drawRRect(book, cover);
-    final edge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = MushafPalette.gold.withValues(alpha: .8);
-    canvas.drawRRect(book.deflate(7), edge);
-    canvas.drawRRect(
-      book.deflate(13),
-      edge
-        ..strokeWidth = 0.7
-        ..color = MushafPalette.gold.withValues(alpha: .48),
-    );
-    final path = Path()
-      ..moveTo(center.dx, center.dy - 68)
-      ..lineTo(center.dx + 47, center.dy)
-      ..lineTo(center.dx, center.dy + 68)
-      ..lineTo(center.dx - 47, center.dy)
-      ..close();
-    final ornament = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..color = MushafPalette.gold.withValues(alpha: .8 + glow * .15);
-    canvas.drawPath(path, ornament);
-    canvas.drawCircle(center, 24, ornament);
-    final textPainter = TextPainter(
-      text: const TextSpan(
-        text: 'الْقُرْآنُ\nالْكَرِيمُ',
-        style: TextStyle(
-          color: MushafPalette.ivory,
-          fontSize: 21,
-          height: 1.45,
-          fontFamily: 'Amiri',
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      textDirection: TextDirection.rtl,
-      textAlign: TextAlign.center,
-    )..layout(maxWidth: 130);
-    textPainter.paint(
-      canvas,
-      Offset(
-        center.dx - textPainter.width / 2,
-        center.dy - textPainter.height / 2 - 2,
-      ),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _MushafCoverPainter oldDelegate) =>
-      oldDelegate.glow != glow;
-}
-
-/// قلب صفحات منظورياً مع ظلّ الورقة وحافتها.
+/// تقليب صفحات سلس وهادئ حول محتوى حقيقي يمرر إليه.
 /// يجب تمرير صفحات تحتوي نص المصحف الصحيح من مصدر المشروع، لا نصوصاً تجريبية.
 class MushafFlipBook extends StatefulWidget {
   const MushafFlipBook({
@@ -863,6 +920,13 @@ class _MushafFlipBookState extends State<MushafFlipBook> {
   @override
   void didUpdateWidget(covariant MushafFlipBook oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller &&
+        widget.controller != null) {
+      _page = widget.controller!.hasClients
+          ? (widget.controller!.page ?? widget.controller!.initialPage)
+                .toDouble()
+          : widget.controller!.initialPage.toDouble();
+    }
     // إن تقلّص عدد الصفحات (تغيّر حجم الخط) ابقَ داخل النطاق.
     final maxPage = math.max(0, widget.pages.length - 1);
     if (_page > maxPage) {
@@ -886,6 +950,8 @@ class _MushafFlipBookState extends State<MushafFlipBook> {
     if (widget.pages.isEmpty) {
       return const Center(child: Text('لا توجد صفحات متاحة'));
     }
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final reduced = _reduced;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Stack(
@@ -897,68 +963,46 @@ class _MushafFlipBookState extends State<MushafFlipBook> {
               setState(() => _page = index.toDouble());
               widget.onPageChanged?.call(index);
             },
-            itemBuilder: (context, index) => AnimatedBuilder(
-              animation: _controller,
-              child: widget.pages[index],
-              builder: (context, child) {
-                final current = _controller.hasClients
-                    ? (_controller.page ?? _page)
-                    : _page;
-                final delta = (index - current).clamp(-1.0, 1.0);
-                final angle = _reduced ? 0.0 : delta * .16;
-                return Transform(
-                  alignment: delta > 0
-                      ? Alignment.centerLeft
-                      : Alignment.centerRight,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, .0012)
-                    ..rotateY(angle),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      child!,
-                      if (!_reduced && delta.abs() > .02)
-                        IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: delta > 0
-                                    ? Alignment.centerLeft
-                                    : Alignment.centerRight,
-                                end: delta > 0
-                                    ? Alignment.centerRight
-                                    : Alignment.centerLeft,
-                                colors: [
-                                  Colors.black.withValues(
-                                    alpha: .20 * delta.abs(),
-                                  ),
-                                  Colors.transparent,
-                                  Colors.white.withValues(
-                                    alpha: .12 * delta.abs(),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              },
-            ),
+            itemBuilder: (context, index) {
+              if (reduced) return widget.pages[index];
+              return AnimatedBuilder(
+                animation: _controller,
+                child: widget.pages[index],
+                builder: (context, child) {
+                  final current = _controller.hasClients
+                      ? (_controller.page ?? _page)
+                      : _page;
+                  final delta = (index - current).clamp(-1.0, 1.0);
+                  // ميلان منظور خفيف جداً فقط، بلا ظلال أو تدرجات.
+                  return Transform(
+                    alignment: delta > 0
+                        ? Alignment.centerLeft
+                        : Alignment.centerRight,
+                    transform: Matrix4.identity()
+                      ..setEntry(3, 2, .0008)
+                      ..rotateY(delta * .07),
+                    child: child,
+                  );
+                },
+              );
+            },
           ),
           Positioned(
-            bottom: 10,
+            bottom: 12,
             left: 12,
             right: 12,
             child: IgnorePointer(
               child: Center(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: MushafPalette.navy.withValues(alpha: .82),
-                    borderRadius: BorderRadius.circular(30),
+                    color: dark
+                        ? MushafPalette.darkTile
+                        : MushafPalette.creamTile,
+                    borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                      color: MushafPalette.gold.withValues(alpha: .5),
+                      color: dark
+                          ? MushafPalette.lineDark
+                          : MushafPalette.lineLight,
                     ),
                   ),
                   child: Padding(
@@ -968,9 +1012,10 @@ class _MushafFlipBookState extends State<MushafFlipBook> {
                     ),
                     child: Text(
                       '${(_page.round() + 1)} / ${widget.pages.length}',
-                      style: const TextStyle(
-                        color: MushafPalette.ivory,
+                      style: TextStyle(
+                        color: dark ? MushafPalette.ivory : MushafPalette.ink,
                         fontSize: 12,
+                        fontFamily: 'Tajawal',
                       ),
                     ),
                   ),

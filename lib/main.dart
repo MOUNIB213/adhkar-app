@@ -1,6 +1,6 @@
-/// «ذكر» v3.0 — زجاج إسلامي ليلي: سماء زمردية بنجوم وهلال
-/// وأفق مسجد، أسطح زجاجية بحدود ذهبية مضيئة، شاشة ترحيب
-/// متحركة عند البدء، وأيقونات Fluent 3D. عربي RTL كامل.
+/// «ذكر» v4.0 — تصميم نظيف وهادئ بلا زخارف أو مشتتات:
+/// زمردي داكن وذهبي دافئ وأسطح كريمية، أيقونات Fluent 3D،
+/// عربي RTL كامل ومتجاوب مع كل أحجام الشاشات.
 library;
 
 import 'dart:async';
@@ -260,23 +260,23 @@ class _MainShellState extends State<MainShell> {
                 for (var i = 0; i < _destinations.length; i++)
                   NavigationDestination(
                     icon: AnimatedScale(
-                      scale: i == selected ? 1.12 : 1,
+                      scale: i == selected ? 1.06 : 1,
                       duration: MotionPrefs.duration(
                         context,
-                        const Duration(milliseconds: 260),
+                        MotionTokens.fast,
                         Duration.zero,
                       ),
-                      curve: Curves.easeOutBack,
+                      curve: Curves.easeOutCubic,
                       child: FluentIcon(_destinations[i].$1, size: 26),
                     ),
                     selectedIcon: AnimatedScale(
-                      scale: 1.12,
+                      scale: 1.06,
                       duration: MotionPrefs.duration(
                         context,
-                        const Duration(milliseconds: 260),
+                        MotionTokens.fast,
                         Duration.zero,
                       ),
-                      curve: Curves.easeOutBack,
+                      curve: Curves.easeOutCubic,
                       child: FluentIcon(_destinations[i].$1, size: 28),
                     ),
                     label: _destinations[i].$2,
@@ -308,7 +308,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body: PremiumBackground(
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(
+              Responsive.pagePadding(MediaQuery.sizeOf(context).width),
+            ),
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minHeight: MediaQuery.sizeOf(context).height - 96,

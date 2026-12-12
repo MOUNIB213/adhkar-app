@@ -4,7 +4,6 @@ library;
 
 import 'package:adhkar_app/app_state.dart';
 import 'package:adhkar_app/main.dart';
-import 'package:adhkar_app/ui/glass.dart';
 import 'package:adhkar_app/ui/welcome.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,12 +44,20 @@ void main() {
       expect(find.textContaining('التاريخ الميلادي'), findsOneWidget);
       expect(find.textContaining('أهلًا، khaldi mounib'), findsOneWidget);
       // ساعة الصلاة القادمة (نص ذهبي كبير) في وسط الشاشة أفقياً.
-      final times = find.descendant(
-        of: find.byType(GoldGradientText),
-        matching: find.textContaining(RegExp(r'^\d{2}:\d{2}$')),
-      );
+      final times = find.textContaining(RegExp(r'^\d{2}:\d{2}$'));
       expect(times, findsWidgets);
-      final center = tester.getCenter(times.hitTestable().first);
+      // أكبر نص ساعة هو ساعة الصلاة القادمة في البطاقة الرئيسية.
+      var biggest = times.hitTestable().first;
+      var biggestSize = 0.0;
+      for (final element in times.hitTestable().evaluate()) {
+        final widget = element.widget as Text;
+        final size = widget.style?.fontSize ?? 0;
+        if (size > biggestSize) {
+          biggestSize = size;
+          biggest = find.byWidget(widget);
+        }
+      }
+      final center = tester.getCenter(biggest);
       expect(
         (center.dx - width / 2).abs(),
         lessThan(2.0),

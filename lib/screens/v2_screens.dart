@@ -1,8 +1,9 @@
 /// شاشات التقويم الهجري، رمضان، يوم الجمعة، البحث، المفضلة،
 /// الإحصائيات — كلها ببيانات محلية وتفضيلات.
 ///
-/// الهوية v3.0 الزجاجية: أسطح شفافة بحدود ذهبية فوق سماء
-/// الليل/الفجر، Tajawal، RTL. مفاتيح التفضيلات كما هي.
+/// الهوية v4.0 النظيفة: أسطح مسطحة هادئة زمردية/ذهبية/رملية
+/// كريمية، Tajawal، RTL. مفاتيح التفضيلات كما هي. بلا زخارف
+/// أو تدرجات أو توهجات.
 ///
 /// ملاحظة: المسبحة موجودة أصلًا في adhkar_screen.dart
 /// (TasbihScreen، تبويب رئيسي) فلا تُكرَّر هنا.
@@ -43,18 +44,12 @@ abstract final class V2Colors {
   static const line = PColors.line;
   static const nightLine = PColors.nightLine;
   static const warm = PColors.gold;
-
-  static const gradient = LinearGradient(
-    begin: AlignmentDirectional.topStart,
-    end: AlignmentDirectional.bottomEnd,
-    colors: [emeraldBright, emeraldDeep],
-  );
 }
 
 bool v2IsDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
 
-/// بطاقة زجاجية رخيصة دون blur (قوائم طويلة).
+/// بطاقة مسطحة هادئة (قوائم طويلة).
 class V2Card extends StatelessWidget {
   const V2Card({super.key, required this.child, this.padding, this.onTap});
 
@@ -84,14 +79,19 @@ class V2Scaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = v2IsDark(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final hPad = width > 760 ? (width - 720) / 2 : Space.page;
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: context.palette.page,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: context.palette.page,
         elevation: 0,
+        scrolledUnderElevation: 0,
         foregroundColor: dark ? V2Colors.nightText : V2Colors.ink,
         title: Text(
           title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontFamily: 'Tajawal',
             fontWeight: FontWeight.w800,
@@ -100,25 +100,23 @@ class V2Scaffold extends StatelessWidget {
         ),
         actions: actions,
       ),
-      body: PremiumBackground(
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(Space.page, 6, Space.page, 28),
-            children: [
-              for (var i = 0; i < children.length; i++)
-                FadeSlideIn(
-                  delay: MotionTokens.staggerStep * i.clamp(0, 7),
-                  child: children[i],
-                ),
-            ],
-          ),
+      body: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(hPad, 6, hPad, 28),
+          children: [
+            for (var i = 0; i < children.length; i++)
+              FadeSlideIn(
+                delay: MotionTokens.staggerStep * i.clamp(0, 7),
+                child: children[i],
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// بطاقة رأس بتدرّج زمردي داكن.
+/// بطاقة رأس مسطحة زمردية داكنة (الاسم القديم محفوظ للتوافق).
 class V2GradientHeader extends StatelessWidget {
   const V2GradientHeader({
     super.key,
@@ -136,79 +134,54 @@ class V2GradientHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: PColors.heroGradient,
+        color: PColors.navy,
         borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(color: PColors.gold.withValues(alpha: 0.7)),
-        boxShadow: [
-          BoxShadow(
-            color: PColors.navy.withValues(alpha: 0.4),
-            blurRadius: 20,
-            offset: const Offset(0, 9),
-          ),
-        ],
+        border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.xl),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: CrescentStarsPainter(
-                  t: 0.5,
-                  starCount: 26,
-                  showCrescent: false,
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: PColors.ivory.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+              border: Border.all(color: PColors.gold.withValues(alpha: 0.55)),
+            ),
+            child: Icon(icon, color: PColors.goldBright, size: 30),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 20,
+                    height: 1.35,
+                    color: PColors.ivory,
+                  ),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Row(
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.16),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: PColors.gold.withValues(alpha: 0.65),
-                      ),
-                    ),
-                    child: Icon(icon, color: PColors.goldBright, size: 30),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontSize: 13.5,
+                    height: 1.45,
+                    color: PColors.ivory.withValues(alpha: 0.88),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontFamily: 'Tajawal',
-                            fontWeight: FontWeight.w800,
-                            fontSize: 20,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          style: TextStyle(
-                            fontFamily: 'Tajawal',
-                            fontSize: 13.5,
-                            color: Colors.white.withValues(alpha: 0.88),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  ?trailing,
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          ?trailing,
+        ],
       ),
     );
   }
@@ -487,7 +460,7 @@ Future<void> v2ShowTextSheet(
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
                           backgroundColor: V2Colors.emerald,
-                          foregroundColor: Colors.white,
+                          foregroundColor: PColors.ivory,
                           minimumSize: const Size(0, 50),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -633,8 +606,9 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
           trailing: TextButton(
             onPressed: _goToday,
             style: TextButton.styleFrom(
-              backgroundColor: Colors.white.withValues(alpha: 0.18),
-              foregroundColor: Colors.white,
+              backgroundColor: PColors.ivory.withValues(alpha: 0.18),
+              foregroundColor: PColors.ivory,
+              minimumSize: const Size(0, 48),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -650,12 +624,17 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
         ),
         const SizedBox(height: 14),
         V2Card(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
           child: Column(
             children: [
               Row(
                 children: [
                   IconButton(
                     // في RTL: السابق يمينًا.
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
                     onPressed: () => _shiftMonth(-1),
                     icon: const Icon(Icons.chevron_right_rounded),
                     color: V2Colors.emerald,
@@ -687,6 +666,10 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
                     ),
                   ),
                   IconButton(
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
                     onPressed: () => _shiftMonth(1),
                     icon: const Icon(Icons.chevron_left_rounded),
                     color: V2Colors.emerald,
@@ -773,7 +756,7 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
                               fontSize: 15,
                               height: 1.1,
                               color: isToday
-                                  ? Colors.white
+                                  ? PColors.ivory
                                   : isFriday
                                   ? V2Colors.emeraldDeep
                                   : (dark ? V2Colors.nightText : V2Colors.ink),
@@ -786,7 +769,7 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
                               fontSize: 9.5,
                               height: 1.1,
                               color: isToday
-                                  ? Colors.white.withValues(alpha: 0.85)
+                                  ? PColors.ivory.withValues(alpha: 0.85)
                                   : (dark
                                         ? V2Colors.nightSoft
                                         : V2Colors.inkSoft),
@@ -800,13 +783,13 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
                                 if (occasion != null)
                                   _dot(
                                     isToday
-                                        ? Colors.white
+                                        ? PColors.ivory
                                         : V2Colors.emeraldDeep,
                                   ),
                                 if (white)
                                   _dot(
                                     isToday
-                                        ? Colors.white
+                                        ? PColors.ivory
                                         : V2Colors.emeraldBright,
                                   ),
                               ],
@@ -854,6 +837,10 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
                   for (final value in const [-1, 0, 1]) ...[
                     Expanded(
                       child: ChoiceChip(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 12,
+                        ),
                         label: Text(
                           value == 0
                               ? 'دون تعديل'
@@ -869,7 +856,7 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
                         selectedColor: V2Colors.emerald,
                         labelStyle: TextStyle(
                           color: adjust == value
-                              ? Colors.white
+                              ? PColors.ivory
                               : (dark ? V2Colors.nightText : V2Colors.ink),
                         ),
                         onSelected: (_) async {
@@ -1068,7 +1055,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
       title: 'رمضان',
       children: [
         V2GradientHeader(
-          icon: Icons.nights_stay_rounded,
+          icon: Icons.calendar_month_rounded,
           title: inRamadan
               ? 'رمضان مبارك — اليوم ${hijri.day} من $ramadanLength'
               : 'الاستعداد لرمضان',
@@ -1098,19 +1085,25 @@ class _RamadanScreenState extends State<RamadanScreen> {
             children: [
               Text(phaseLabel, style: v2Soft(context, size: 14)),
               const SizedBox(height: 4),
-              Text(
-                _countdown(target.difference(_now)),
-                style: const TextStyle(
-                  fontFamily: 'Tajawal',
-                  fontWeight: FontWeight.w800,
-                  fontSize: 44,
-                  height: 1.1,
-                  color: V2Colors.emeraldDeep,
-                  fontFeatures: [FontFeature.tabularFigures()],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _countdown(target.difference(_now)),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 44,
+                    height: 1.1,
+                    color: V2Colors.emeraldDeep,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
               Text(
                 'في ${app.wilaya.name} — ${v2GregorianText(_now)}',
+                textAlign: TextAlign.center,
                 style: v2Soft(context),
               ),
             ],
@@ -1167,6 +1160,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                 ),
               ),
               IconButton(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 onPressed: imsakMinutes <= 0
                     ? null
                     : () async {
@@ -1187,6 +1181,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                 ),
               ),
               IconButton(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 onPressed: imsakMinutes >= 30
                     ? null
                     : () async {
@@ -1282,18 +1277,31 @@ class _RamadanScreenState extends State<RamadanScreen> {
         children: [
           Icon(icon, color: V2Colors.emerald, size: 30),
           const SizedBox(height: 6),
-          Text(label, style: v2Soft(context, size: 13.5)),
           Text(
-            time,
-            style: TextStyle(
-              fontFamily: 'Tajawal',
-              fontWeight: FontWeight.w800,
-              fontSize: 27,
-              color: v2IsDark(context) ? V2Colors.nightText : V2Colors.ink,
-              fontFeatures: const [FontFeature.tabularFigures()],
+            label,
+            textAlign: TextAlign.center,
+            style: v2Soft(context, size: 13.5),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              time,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontFamily: 'Tajawal',
+                fontWeight: FontWeight.w800,
+                fontSize: 27,
+                color: v2IsDark(context) ? V2Colors.nightText : V2Colors.ink,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
-          Text(note, style: v2Soft(context, size: 12)),
+          Text(
+            note,
+            textAlign: TextAlign.center,
+            style: v2Soft(context, size: 12),
+          ),
         ],
       ),
     );
@@ -1410,7 +1418,8 @@ class _FridayScreenState extends State<FridayScreen> {
               FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: V2Colors.emerald,
-                  foregroundColor: Colors.white,
+                  foregroundColor: PColors.ivory,
+                  minimumSize: const Size(0, 48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -1444,49 +1453,49 @@ class _FridayScreenState extends State<FridayScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              GestureDetector(
-                onTap: () async {
-                  await HapticFeedback.lightImpact();
-                  await prefs.setInt(v2SalawatKey(now), count + 1);
-                  if (mounted) setState(() {});
-                },
-                child: Container(
-                  width: 150,
-                  height: 150,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: V2Colors.gradient,
-                    boxShadow: [
-                      BoxShadow(
-                        color: V2Colors.emeraldDeep.withValues(alpha: 0.4),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
+              Semantics(
+                button: true,
+                label: 'عدّ الصلاة على النبي ﷺ',
+                child: GestureDetector(
+                  onTap: () async {
+                    await HapticFeedback.lightImpact();
+                    await prefs.setInt(v2SalawatKey(now), count + 1);
+                    if (mounted) setState(() {});
+                  },
+                  child: Container(
+                    width: 150,
+                    height: 150,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: PColors.navy,
+                      border: Border.all(
+                        color: PColors.gold.withValues(alpha: 0.55),
                       ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '$count',
-                        style: const TextStyle(
-                          fontFamily: 'Tajawal',
-                          fontWeight: FontWeight.w800,
-                          fontSize: 40,
-                          height: 1.05,
-                          color: Colors.white,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '$count',
+                          style: const TextStyle(
+                            fontFamily: 'Tajawal',
+                            fontWeight: FontWeight.w800,
+                            fontSize: 40,
+                            height: 1.05,
+                            color: PColors.ivory,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                      Text(
-                        'من $goal اليوم — انقر للعدّ',
-                        style: TextStyle(
-                          fontFamily: 'Tajawal',
-                          fontSize: 12.5,
-                          color: Colors.white.withValues(alpha: 0.9),
+                        Text(
+                          'من $goal اليوم — انقر للعدّ',
+                          style: TextStyle(
+                            fontFamily: 'Tajawal',
+                            fontSize: 12.5,
+                            color: PColors.ivory.withValues(alpha: 0.9),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1509,6 +1518,10 @@ class _FridayScreenState extends State<FridayScreen> {
                   Text('الهدف اليومي: ', style: v2Soft(context)),
                   for (final g in const [100, 500, 1000]) ...[
                     ChoiceChip(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 12,
+                      ),
                       label: Text(
                         '$g',
                         style: const TextStyle(
@@ -1520,7 +1533,7 @@ class _FridayScreenState extends State<FridayScreen> {
                       selectedColor: V2Colors.emerald,
                       labelStyle: TextStyle(
                         color: goal == g
-                            ? Colors.white
+                            ? PColors.ivory
                             : (v2IsDark(context)
                                   ? V2Colors.nightText
                                   : V2Colors.ink),
@@ -1593,12 +1606,13 @@ class _FridayScreenState extends State<FridayScreen> {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            gradient: V2Colors.gradient,
+            color: PColors.navy,
             borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
           ),
           child: Column(
             children: [
-              const Icon(Icons.mosque_rounded, color: Colors.white, size: 36),
+              const Icon(Icons.mosque_rounded, color: PColors.ivory, size: 36),
               const SizedBox(height: 10),
               Text(
                 _shareText,
@@ -1607,14 +1621,14 @@ class _FridayScreenState extends State<FridayScreen> {
                   fontFamily: 'Amiri',
                   fontSize: 17.5,
                   height: 1.9,
-                  color: Colors.white,
+                  color: PColors.ivory,
                 ),
               ),
               const SizedBox(height: 14),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: V2Colors.emeraldDeep,
+                  backgroundColor: PColors.ivory,
+                  foregroundColor: PColors.navy,
                   minimumSize: const Size(0, 48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -1714,11 +1728,15 @@ class _SearchScreenState extends State<SearchScreen> {
             suffixIcon: _query.isEmpty
                 ? null
                 : IconButton(
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
                     icon: const Icon(Icons.clear_rounded),
                     onPressed: () => setState(() => _query = ''),
                   ),
             filled: true,
-            fillColor: dark ? V2Colors.darkCard : Colors.white,
+            fillColor: dark ? V2Colors.darkCard : PColors.ivorySoft,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(20),
               borderSide: BorderSide(
@@ -1769,6 +1787,10 @@ class _SearchScreenState extends State<SearchScreen> {
                       'الملك',
                     ])
                       ActionChip(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 12,
+                        ),
                         label: Text(
                           sample,
                           style: const TextStyle(
@@ -2157,62 +2179,64 @@ class StatsScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: done
-                        ? Colors.white
-                        : Colors.white.withValues(alpha: 0.35),
+                        ? PColors.ivory
+                        : PColors.ivory.withValues(alpha: 0.35),
                   ),
                 ),
             ],
           ),
         ),
         const SizedBox(height: 14),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.28,
-          children: [
-            _statCard(
-              context,
-              icon: Icons.local_fire_department_rounded,
-              value: '${app.streakCount}',
-              label: 'يوم سلسلة حالية',
-            ),
-            _statCard(
-              context,
-              icon: Icons.check_circle_rounded,
-              value: '${app.completedDays.length}',
-              label: 'يوم مكتمل (صباح ومساء)',
-            ),
-            _statCard(
-              context,
-              icon: Icons.auto_stories_rounded,
-              value: '${(todayProgress * 100).round()}٪',
-              label: 'أذكار اليوم (صباح ومساء)',
-            ),
-            _statCard(
-              context,
-              icon: Icons.circle_outlined,
-              value: '${tasbih.total}',
-              label: 'مجموع المسبحة (${tasbih.cycles} دورة كاملة)',
-            ),
-            _statCard(
-              context,
-              icon: Icons.menu_book_rounded,
-              value: khatma == null ? '—' : '${(khatma * 100).round()}٪',
-              label: khatma == null
-                  ? 'الختمة: لا علامة مصحف بعد'
-                  : 'تقدّم الختمة (سورة '
-                        '${surahs[bookmark!.surah - 1].name})',
-            ),
-            _statCard(
-              context,
-              icon: Icons.favorite_rounded,
-              value: '$favoritesCount',
-              label: 'عنصر في المفضلة',
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) => GridView.count(
+            crossAxisCount: constraints.maxWidth >= 560 ? 3 : 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: constraints.maxWidth >= 560 ? 1.05 : 1.28,
+            children: [
+              _statCard(
+                context,
+                icon: Icons.local_fire_department_rounded,
+                value: '${app.streakCount}',
+                label: 'يوم سلسلة حالية',
+              ),
+              _statCard(
+                context,
+                icon: Icons.check_circle_rounded,
+                value: '${app.completedDays.length}',
+                label: 'يوم مكتمل (صباح ومساء)',
+              ),
+              _statCard(
+                context,
+                icon: Icons.auto_stories_rounded,
+                value: '${(todayProgress * 100).round()}٪',
+                label: 'أذكار اليوم (صباح ومساء)',
+              ),
+              _statCard(
+                context,
+                icon: Icons.circle_outlined,
+                value: '${tasbih.total}',
+                label: 'مجموع المسبحة (${tasbih.cycles} دورة كاملة)',
+              ),
+              _statCard(
+                context,
+                icon: Icons.menu_book_rounded,
+                value: khatma == null ? '—' : '${(khatma * 100).round()}٪',
+                label: khatma == null
+                    ? 'الختمة: لا علامة مصحف بعد'
+                    : 'تقدّم الختمة (سورة '
+                          '${surahs[bookmark!.surah - 1].name})',
+              ),
+              _statCard(
+                context,
+                icon: Icons.favorite_rounded,
+                value: '$favoritesCount',
+                label: 'عنصر في المفضلة',
+              ),
+            ],
+          ),
         ),
         const V2SectionTitle('نشاط آخر 7 أيام'),
         V2Card(
@@ -2430,15 +2454,7 @@ class _WeekBarsPainter extends CustomPainter {
         topLeft: const Radius.circular(8),
         topRight: const Radius.circular(8),
       );
-      canvas.drawRRect(
-        filled,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.bottomCenter,
-            end: Alignment.topCenter,
-            colors: [V2Colors.emeraldDeep, V2Colors.emeraldBright],
-          ).createShader(filled.outerRect),
-      );
+      canvas.drawRRect(filled, Paint()..color = V2Colors.emeraldBright);
       final label = TextPainter(
         text: TextSpan(
           text: labels[i],
@@ -2449,7 +2465,7 @@ class _WeekBarsPainter extends CustomPainter {
                 ? FontWeight.w800
                 : FontWeight.w500,
             color: i == values.length - 1
-                ? V2Colors.emeraldDeep
+                ? (dark ? PColors.goldBright : V2Colors.emeraldDeep)
                 : (dark ? V2Colors.nightSoft : V2Colors.inkSoft),
           ),
         ),

@@ -1,6 +1,7 @@
-/// الأذكار v3.0 زجاجية: حلقة تقدّم يومي، سلسلة عاجية، بلاطات
-/// أقسام زمردية، بطاقة ذكر عاجية بحلقة عدّاد، وضع تركيز ليلي،
-/// ومسبحة بخرز دائري. نفس المفاتيح والمنطق دون تغيير.
+/// الأذكار v4.0 النظيفة: أسطح مسطحة هادئة زمردية/ذهبية/رملية
+/// كريمية، حلقة تقدّم يومي، بلاطات أقسام، بطاقة ذكر بحلقة
+/// عدّاد، وضع تركيز، ومسبحة بسيطة. نفس المفاتيح والمنطق.
+/// بلا زخارف أو تدرجات أو توهجات.
 library;
 
 import 'dart:math' as math;
@@ -14,8 +15,8 @@ import '../app_state.dart';
 import '../theme.dart';
 import '../ui/glass.dart';
 
-/// ألوان الهوية الكحلية الذهبية (v2) — صريحة للبطاقات البارزة، وباقي
-/// الأسطح من colorScheme كي تتبع ثيم المنسّق.
+/// لون ذهبي دافئ صريح للبطاقات البارزة، وباقي الأسطح من
+/// colorScheme/palette كي تتبع ثيم المنسّق.
 abstract final class _Emerald {
   static const primary = PColors.goldDeep;
   static const ivory = PColors.ivory;
@@ -128,7 +129,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               Scrollable.ensureVisible(
                 ctx,
                 alignment: 0.25,
-                duration: const Duration(milliseconds: 400),
+                duration: MotionPrefs.duration(context, MotionTokens.page),
               );
             }
           });
@@ -172,8 +173,10 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       if (current < 0) current = refs.isEmpty ? null : 0;
     }
 
+    final width = MediaQuery.sizeOf(context).width;
+    final hPad = width > 760 ? (width - 720) / 2 : 18.0;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+      padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 24),
       children: [
         GlassHeader(
           title: 'الأذكار',
@@ -319,7 +322,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   }
 }
 
-/// سطح قائمة زجاجي رخيص دون blur (أداء القوائم الطويلة).
+/// سطح قائمة مسطّح هادئ (أداء القوائم الطويلة).
 class _Card extends StatelessWidget {
   const _Card({required this.child, this.padding});
   final Widget child;
@@ -330,7 +333,7 @@ class _Card extends StatelessWidget {
       WashiCard(padding: padding, child: child);
 }
 
-/// تقدّم اليوم الكلي عبر كل الأقسام، بتدرّج كحلي ليلي بارز.
+/// تقدّم اليوم الكلي عبر كل الأقسام، على سطح زمردي مسطّح.
 class _DailyProgressCard extends StatelessWidget {
   const _DailyProgressCard({required this.app});
   final AppController app;
@@ -347,109 +350,78 @@ class _DailyProgressCard extends StatelessWidget {
     }
     final progress = total == 0 ? 0.0 : done / total;
     return Container(
+      padding: const EdgeInsets.all(Space.xl),
       decoration: BoxDecoration(
-        gradient: PColors.heroGradient,
+        color: PColors.navy,
         borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(color: PColors.gold.withValues(alpha: 0.55)),
-        boxShadow: CardTokens.shadow(true),
+        border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.xl),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: CrescentStarsPainter(
-                  t: 0.5,
-                  starCount: 30,
-                  showCrescent: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              AnimatedRing(
+                progress: progress,
+                size: 92,
+                strokeWidth: 10,
+                trackColor: PColors.ivory.withValues(alpha: 0.22),
+                child: Text(
+                  '${(progress * 100).round()}٪',
+                  style: const TextStyle(
+                    color: PColors.ivory,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 20,
+                    height: 1.1,
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(Space.xl),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      AnimatedRing(
-                        progress: progress,
-                        size: 92,
-                        strokeWidth: 10,
-                        trackColor: Colors.white.withValues(alpha: 0.22),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.star_rounded,
-                              color: PColors.goldBright,
-                              size: 20,
-                            ),
-                            Text(
-                              '${(progress * 100).round()}٪',
-                              style: const TextStyle(
-                                color: PColors.ivory,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 20,
-                                height: 1.1,
-                              ),
-                            ),
-                          ],
-                        ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'تقدّمك اليوم',
+                      style: TextStyle(
+                        color: PColors.ivory,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 19,
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'تقدّمك اليوم',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 19,
-                              ),
-                            ),
-                            Text(
-                              progress >= 1
-                                  ? 'أنت على الطريق الصحيح، تقبّل الله'
-                                  : 'واصل، فكل ذكر يقرّبك',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
+                    ),
+                    Text(
+                      progress >= 1
+                          ? 'أنت على الطريق الصحيح، تقبّل الله'
+                          : 'واصل، فكل ذكر يقرّبك',
+                      style: TextStyle(
+                        color: PColors.ivory.withValues(alpha: 0.85),
+                        fontSize: 13,
+                        height: 1.45,
                       ),
-                      const FluentIcon('assets/icons/sparkles.png', size: 38),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 10,
-                      backgroundColor: Colors.white.withValues(alpha: 0.3),
-                      color: PColors.goldBright,
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    progress >= 1
-                        ? 'أكملت كل أذكار اليوم، تقبّل الله منك'
-                        : 'أنجزت $done من $total تكرارًا في كل الأقسام',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.92),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 10,
+              backgroundColor: PColors.ivory.withValues(alpha: 0.3),
+              color: PColors.goldBright,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            progress >= 1
+                ? 'أكملت كل أذكار اليوم، تقبّل الله منك'
+                : 'أنجزت $done من $total تكرارًا في كل الأقسام',
+            style: TextStyle(color: PColors.ivory.withValues(alpha: 0.92)),
+          ),
+        ],
       ),
     );
   }
@@ -531,7 +503,11 @@ class _StreakCard extends StatelessWidget {
                           : PColors.gold.withValues(alpha: 0.35),
                     ),
                     child: week[i]
-                        ? const Icon(Icons.check, size: 11, color: Colors.white)
+                        ? const Icon(
+                            Icons.check,
+                            size: 11,
+                            color: PColors.ivory,
+                          )
                         : null,
                   ),
                 ),
@@ -561,29 +537,18 @@ class _SectionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return PressableScale(
       child: AnimatedContainer(
-        duration: MotionPrefs.duration(
-          context,
-          const Duration(milliseconds: 280),
-        ),
+        duration: MotionPrefs.duration(context, MotionTokens.fast),
         curve: Curves.easeOutCubic,
         width: 104,
         decoration: BoxDecoration(
-          gradient: PColors.heroGradient,
+          color: selected ? PColors.navy : PColors.deepBlue,
           borderRadius: BorderRadius.circular(Radii.lg),
           border: Border.all(
             color: PColors.gold.withValues(alpha: selected ? 1 : 0.38),
             width: selected ? 2 : 1.1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: PColors.navyDarkest.withValues(alpha: dark ? 0.3 : 0.06),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -615,7 +580,7 @@ class _SectionChip extends StatelessWidget {
                         value: progress,
                         minHeight: 5,
                         color: PColors.gold,
-                        backgroundColor: Colors.white.withValues(alpha: 0.25),
+                        backgroundColor: PColors.ivory.withValues(alpha: 0.25),
                       ),
                     )
                   else
@@ -881,7 +846,7 @@ class _CounterRing extends StatelessWidget {
             tween: Tween<double>(end: total == 0 ? 0 : done / total),
             duration: MotionPrefs.duration(
               context,
-              const Duration(milliseconds: 420),
+              MotionTokens.page,
               Duration.zero,
             ),
             curve: Curves.easeOutCubic,
@@ -890,7 +855,7 @@ class _CounterRing extends StatelessWidget {
               painter: _RingPainter(
                 progress: value,
                 color: onDark ? PColors.goldBright : _Emerald.primary,
-                track: (onDark ? Colors.white : _Emerald.primary).withValues(
+                track: (onDark ? PColors.ivory : _Emerald.primary).withValues(
                   alpha: 0.25,
                 ),
               ),
@@ -912,7 +877,7 @@ class _CounterRing extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         fontSize: 18,
                         color: onDark
-                            ? Colors.white
+                            ? PColors.ivory
                             : Theme.of(context).colorScheme.onSurface,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -1001,23 +966,11 @@ class _DhikrCard extends StatelessWidget {
     return Opacity(
       opacity: done ? 0.62 : 1,
       child: AnimatedContainer(
-        duration: MotionPrefs.duration(
-          context,
-          const Duration(milliseconds: 300),
-        ),
+        duration: MotionPrefs.duration(context, MotionTokens.fast),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           border: isCurrent
               ? Border.all(color: PColors.gold, width: 1.9)
-              : null,
-          boxShadow: isCurrent
-              ? [
-                  BoxShadow(
-                    color: PColors.gold.withValues(alpha: 0.3),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
               : null,
         ),
         child: _Card(
@@ -1032,6 +985,7 @@ class _DhikrCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Column(
@@ -1049,35 +1003,7 @@ class _DhikrCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: isFavorite
-                            ? 'إزالة من المفضلة'
-                            : 'إضافة للمفضلة',
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(
-                          isFavorite ? Icons.favorite : Icons.favorite_border,
-                          color: isFavorite
-                              ? _Emerald.primary
-                              : scheme.onSurfaceVariant,
-                        ),
-                        onPressed: onToggleFavorite,
-                      ),
-                      IconButton(
-                        tooltip: 'نسخ / مشاركة',
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(Icons.copy, color: scheme.onSurfaceVariant),
-                        onPressed: () => _copyDhikr(context, ref),
-                      ),
-                      IconButton(
-                        tooltip: 'وضع التركيز',
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(
-                          Icons.fullscreen,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        onPressed: onFocus,
-                      ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 8),
                       _CounterRing(
                         done: item.count - remaining,
                         total: item.count,
@@ -1102,11 +1028,54 @@ class _DhikrCard extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 6),
-                  Text(
-                    done
-                        ? 'تم ✓'
-                        : 'المتبقي $remaining من ${item.count} — المس البطاقة للعدّ، واضغط مطوّلًا لجعله الذكر الحالي',
-                    style: Theme.of(context).textTheme.bodySmall,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          done
+                              ? 'تم ✓'
+                              : 'المتبقي $remaining من ${item.count} — المس البطاقة للعدّ، واضغط مطوّلًا لجعله الذكر الحالي',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: isFavorite
+                            ? 'إزالة من المفضلة'
+                            : 'إضافة للمفضلة',
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        icon: Icon(
+                          isFavorite ? Icons.favorite : Icons.favorite_border,
+                          color: isFavorite
+                              ? _Emerald.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                        onPressed: onToggleFavorite,
+                      ),
+                      IconButton(
+                        tooltip: 'نسخ / مشاركة',
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        icon: Icon(Icons.copy, color: scheme.onSurfaceVariant),
+                        onPressed: () => _copyDhikr(context, ref),
+                      ),
+                      IconButton(
+                        tooltip: 'وضع التركيز',
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        icon: Icon(
+                          Icons.fullscreen,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        onPressed: onFocus,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -1144,12 +1113,18 @@ class _FocusScreenState extends State<_FocusScreen> {
         final fontSize = (app.prefs.getDouble(_kFontSize) ?? 21)
             .clamp(17, 32)
             .toDouble();
+        final width = MediaQuery.sizeOf(context).width;
+        final hPad = width > 760 ? (width - 720) / 2 : 24.0;
         return Scaffold(
-          backgroundColor: Colors.transparent,
+          backgroundColor: PColors.navyDarkest,
           appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            title: Text('${ref.section.title} — ${item.title}'),
+            backgroundColor: PColors.navyDarkest,
+            foregroundColor: PColors.ivory,
+            title: Text(
+              '${ref.section.title} — ${item.title}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             actions: [
               IconButton(
                 tooltip: 'نسخ / مشاركة',
@@ -1158,125 +1133,127 @@ class _FocusScreenState extends State<_FocusScreen> {
               ),
             ],
           ),
-          body: PremiumBackground(
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            const SizedBox(height: 24),
+          body: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 24),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 24),
+                          Text(
+                            item.text,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Amiri',
+                              fontSize: fontSize + 9,
+                              height: 2,
+                              color: _Emerald.ivory,
+                            ),
+                          ),
+                          if (item.note.isNotEmpty) ...[
+                            const SizedBox(height: 16),
                             Text(
-                              item.text,
+                              item.note,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontFamily: 'Amiri',
-                                fontSize: fontSize + 9,
-                                height: 2,
-                                color: _Emerald.ivory,
+                                color: PColors.ivory.withValues(alpha: 0.8),
                               ),
                             ),
-                            if (item.note.isNotEmpty) ...[
-                              const SizedBox(height: 16),
-                              Text(
-                                item.note,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.75),
-                                ),
-                              ),
-                            ],
                           ],
-                        ),
+                        ],
                       ),
                     ),
-                    _CounterRing(
-                      done: item.count - remaining,
-                      total: item.count,
-                      onDark: true,
-                      size: 110,
-                    ),
-                    const SizedBox(height: 18),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: PColors.gold,
-                        foregroundColor: PColors.navy,
-                        minimumSize: const Size(double.infinity, 60),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        textStyle: const TextStyle(
-                          fontFamily: 'Tajawal',
-                          fontWeight: FontWeight.w800,
-                          fontSize: 18,
-                        ),
+                  ),
+                  _CounterRing(
+                    done: item.count - remaining,
+                    total: item.count,
+                    onDark: true,
+                    size: 110,
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: PColors.gold,
+                      foregroundColor: PColors.navy,
+                      minimumSize: const Size(double.infinity, 60),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
                       ),
-                      onPressed: done
-                          ? null
-                          : () {
-                              HapticFeedback.lightImpact();
-                              final next = app.remainingFor(ref.section);
-                              next[ref.index] = next[ref.index] - 1;
-                              app.saveRemaining(ref.section, next);
-                              final autoAdvance =
-                                  app.prefs.getBool(_kAutoAdvance) ?? true;
-                              if (next[ref.index] == 0 && autoAdvance) {
-                                // التالي غير المكتمل داخل القائمة نفسها.
-                                for (
-                                  var step = 1;
-                                  step <= widget.refs.length;
-                                  step++
-                                ) {
-                                  final p = (_pos + step) % widget.refs.length;
-                                  final r = widget.refs[p];
-                                  final rem = r.section.key == ref.section.key
-                                      ? next[r.index]
-                                      : app.remainingFor(r.section)[r.index];
-                                  if (rem > 0) {
-                                    setState(() => _pos = p);
-                                    break;
-                                  }
+                      textStyle: const TextStyle(
+                        fontFamily: 'Tajawal',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                      ),
+                    ),
+                    onPressed: done
+                        ? null
+                        : () {
+                            HapticFeedback.lightImpact();
+                            final next = app.remainingFor(ref.section);
+                            next[ref.index] = next[ref.index] - 1;
+                            app.saveRemaining(ref.section, next);
+                            final autoAdvance =
+                                app.prefs.getBool(_kAutoAdvance) ?? true;
+                            if (next[ref.index] == 0 && autoAdvance) {
+                              // التالي غير المكتمل داخل القائمة نفسها.
+                              for (
+                                var step = 1;
+                                step <= widget.refs.length;
+                                step++
+                              ) {
+                                final p = (_pos + step) % widget.refs.length;
+                                final r = widget.refs[p];
+                                final rem = r.section.key == ref.section.key
+                                    ? next[r.index]
+                                    : app.remainingFor(r.section)[r.index];
+                                if (rem > 0) {
+                                  setState(() => _pos = p);
+                                  break;
                                 }
                               }
-                            },
-                      icon: Icon(done ? Icons.check : Icons.add),
-                      label: Text(done ? 'اكتمل هذا الذكر' : 'زيادة العداد +'),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                            foregroundColor: Colors.white,
-                          ),
-                          onPressed: _pos > 0
-                              ? () => setState(() => _pos--)
-                              : null,
-                          icon: const Icon(Icons.arrow_forward_ios, size: 16),
-                          label: const Text('السابق'),
+                            }
+                          },
+                    icon: Icon(done ? Icons.check : Icons.add),
+                    label: Text(done ? 'اكتمل هذا الذكر' : 'زيادة العداد +'),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: PColors.ivory,
+                          minimumSize: const Size(0, 48),
                         ),
-                        Text(
-                          '${_pos + 1} / ${widget.refs.length}',
-                          style: const TextStyle(color: Colors.white70),
+                        onPressed: _pos > 0
+                            ? () => setState(() => _pos--)
+                            : null,
+                        icon: const Icon(Icons.arrow_forward_ios, size: 16),
+                        label: const Text('السابق'),
+                      ),
+                      Text(
+                        '${_pos + 1} / ${widget.refs.length}',
+                        style: TextStyle(
+                          color: PColors.ivory.withValues(alpha: 0.75),
                         ),
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                            foregroundColor: Colors.white,
-                          ),
-                          onPressed: _pos < widget.refs.length - 1
-                              ? () => setState(() => _pos++)
-                              : null,
-                          icon: const Icon(Icons.arrow_back_ios_new, size: 16),
-                          label: const Text('التالي'),
+                      ),
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: PColors.ivory,
+                          minimumSize: const Size(0, 48),
                         ),
-                      ],
-                    ),
-                  ],
-                ),
+                        onPressed: _pos < widget.refs.length - 1
+                            ? () => setState(() => _pos++)
+                            : null,
+                        icon: const Icon(Icons.arrow_back_ios_new, size: 16),
+                        label: const Text('التالي'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -1286,7 +1263,7 @@ class _FocusScreenState extends State<_FocusScreen> {
   }
 }
 
-/// المسبحة الإلكترونية 33/33/33 مع المجاميع والدورات (هوية كحلية/ذهبية).
+/// المسبحة الإلكترونية 33/33/33 مع المجاميع والدورات (سطح زمردي مسطّح).
 class TasbihScreen extends StatelessWidget {
   const TasbihScreen({super.key});
 
@@ -1295,8 +1272,10 @@ class TasbihScreen extends StatelessWidget {
     final app = AppScope.of(context);
     final tasbih = app.tasbih;
 
+    final width = MediaQuery.sizeOf(context).width;
+    final hPad = width > 760 ? (width - 720) / 2 : 18.0;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+      padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 24),
       children: [
         GlassHeader(
           title: 'المسبحة',
@@ -1309,87 +1288,92 @@ class TasbihScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        Center(
-          child: PressableScale(
-            scale: 0.965,
-            child: GestureDetector(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                app.saveTasbih(tasbih.tap());
-              },
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: PColors.heroGradient,
-                  border: Border.all(
-                    color: PColors.gold.withValues(alpha: 0.65),
-                    width: 1.4,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: PColors.gold.withValues(alpha: 0.3),
-                      blurRadius: 38,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    const Positioned.fill(
-                      child: CustomPaint(painter: _BeadsPainter()),
-                    ),
-                    CustomPaint(
-                      size: const Size(238, 238),
-                      painter: _RingPainter(
-                        progress: tasbih.count / TasbihState.target,
-                        color: PColors.goldBright,
-                        track: Colors.white.withValues(alpha: 0.22),
-                      ),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Padding(
-                        padding: const EdgeInsets.all(28),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              tasbih.phrase,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: 'Amiri',
-                                fontWeight: FontWeight.w700,
-                                fontSize: 32,
-                                color: Colors.white,
-                              ),
-                            ),
-                            Text(
-                              '${tasbih.count} / ${TasbihState.target}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 42,
-                                color: Colors.white,
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                            Text(
-                              'المس للعدّ',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.85),
-                              ),
-                            ),
-                          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final size = constraints.maxWidth < 300
+                ? constraints.maxWidth
+                : 300.0;
+            return Center(
+              child: PressableScale(
+                scale: 0.965,
+                child: Semantics(
+                  button: true,
+                  label: 'المسبحة: ${tasbih.phrase}، المس للعدّ',
+                  child: GestureDetector(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      app.saveTasbih(tasbih.tap());
+                    },
+                    child: Container(
+                      width: size,
+                      height: size,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: PColors.navy,
+                        border: Border.all(
+                          color: PColors.gold.withValues(alpha: 0.55),
+                          width: 1.4,
                         ),
                       ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          CustomPaint(
+                            size: Size(size * 0.8, size * 0.8),
+                            painter: _RingPainter(
+                              progress: tasbih.count / TasbihState.target,
+                              color: PColors.goldBright,
+                              track: PColors.ivory.withValues(alpha: 0.22),
+                            ),
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Padding(
+                              padding: const EdgeInsets.all(28),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    tasbih.phrase,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontFamily: 'Amiri',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 32,
+                                      color: PColors.ivory,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${tasbih.count} / ${TasbihState.target}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 42,
+                                      color: PColors.ivory,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    'المس للعدّ',
+                                    style: TextStyle(
+                                      color: PColors.ivory.withValues(
+                                        alpha: 0.85,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
         const SizedBox(height: 20),
         Row(
@@ -1399,12 +1383,9 @@ class TasbihScreen extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
-                    gradient: i == tasbih.phraseIndex
-                        ? PColors.emeraldGradient
-                        : null,
                     color: i == tasbih.phraseIndex
-                        ? null
-                        : context.palette.glass,
+                        ? PColors.navy
+                        : context.palette.card,
                     border: Border.all(
                       color: PColors.gold.withValues(
                         alpha: i == tasbih.phraseIndex ? 0.9 : 0.35,
@@ -1426,7 +1407,7 @@ class TasbihScreen extends StatelessWidget {
                                 ? FontWeight.w700
                                 : FontWeight.w400,
                             color: i == tasbih.phraseIndex
-                                ? Colors.white
+                                ? PColors.ivory
                                 : null,
                           ),
                         ),
@@ -1435,7 +1416,7 @@ class TasbihScreen extends StatelessWidget {
                         i == tasbih.phraseIndex ? '${tasbih.count}/33' : '33',
                         style: TextStyle(
                           color: i == tasbih.phraseIndex
-                              ? Colors.white.withValues(alpha: 0.9)
+                              ? PColors.ivory.withValues(alpha: 0.9)
                               : Theme.of(context).textTheme.bodySmall?.color,
                           fontSize: 12,
                         ),
@@ -1484,37 +1465,4 @@ class TasbihScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-/// خرز مسبحة ذهبي/زمردي حول الدائرة (33 خرزة).
-class _BeadsPainter extends CustomPainter {
-  const _BeadsPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 17;
-    for (var i = 0; i < 33; i++) {
-      final a = -math.pi / 2 + i * math.pi * 2 / 33;
-      final c = center + Offset(radius * math.cos(a), radius * math.sin(a));
-      final bead = Rect.fromCircle(center: c, radius: 8.5);
-      canvas.drawCircle(
-        c,
-        8.5,
-        Paint()
-          ..shader = const RadialGradient(
-            center: Alignment(-0.4, -0.4),
-            colors: [PColors.goldPale, PColors.gold, PColors.goldDeep],
-          ).createShader(bead),
-      );
-      canvas.drawCircle(
-        c + const Offset(-2.5, -2.5),
-        2.2,
-        Paint()..color = Colors.white.withValues(alpha: 0.75),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BeadsPainter old) => false;
 }

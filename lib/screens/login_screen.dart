@@ -1,11 +1,9 @@
-/// شاشة الدخول v3.0 زجاجية: بطاقة زجاجية تميل بمنظور Matrix4
-/// يتبع السحب، أيقونات Fluent 3D عائمة في أقراص زجاجية
-/// (parallax)، حلقة ذهبية دوّارة خلف اللوغو، قلب flip بين
-/// الدخول وإنشاء الحساب، وعلامة نجاح. تحترم تعطيل الحركة.
+/// شاشة الدخول v4.0 النظيفة: سطح مسطّح هادئ، شعار واسم في
+/// المنتصف، وبطاقة نموذج بسيطة. بلا زخارف أو أيقونات عائمة
+/// أو ميلان أو قلب. تحترم تعطيل الحركة.
 library;
 
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,8 +31,6 @@ class _LoginScreenState extends State<LoginScreen>
   final _email = TextEditingController();
   final _password = TextEditingController();
 
-  late final AnimationController _ensoSpin;
-  late final AnimationController _flip;
   late final AnimationController _success;
 
   bool _signUp = false;
@@ -48,41 +44,15 @@ class _LoginScreenState extends State<LoginScreen>
   bool _showSuccess = false;
   String? _error;
 
-  double _tiltX = 0; // دوران حول X (ميلان عمودي)
-  double _tiltY = 0; // دوران حول Y (ميلان أفقي)
-
   @override
   void initState() {
     super.initState();
-    _ensoSpin = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 40),
-    );
-    _flip = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 650),
-    );
-    _success = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MotionPrefs.enabled(context)) {
-      if (!_ensoSpin.isAnimating) _ensoSpin.repeat();
-    } else {
-      _ensoSpin.stop();
-    }
+    _success = AnimationController(vsync: this, duration: MotionTokens.enter);
   }
 
   @override
   void dispose() {
     _tgTicker?.cancel();
-    _ensoSpin.dispose();
-    _flip.dispose();
     _success.dispose();
     _name.dispose();
     _email.dispose();
@@ -98,8 +68,13 @@ class _LoginScreenState extends State<LoginScreen>
       _showSuccess = true;
       _error = null;
     });
-    await _success.forward(from: 0);
-    await Future<void>.delayed(const Duration(milliseconds: 450));
+    if (mounted && MotionPrefs.enabled(context)) {
+      await _success.forward(from: 0);
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+    } else {
+      _success.value = 1;
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    }
     if (mounted) widget.onSignedIn(session);
   }
 
@@ -198,17 +173,13 @@ class _LoginScreenState extends State<LoginScreen>
     return '$m:$sec';
   }
 
-  void _toggleMode() {
-    setState(() => _signUp = !_signUp);
-    _flip.forward(from: 0);
-  }
+  void _toggleMode() => setState(() => _signUp = !_signUp);
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      // خلفية الدخول الجديدة v3.1 (نجوم/توهّج/حلقة ذهبية) تغلّف
-      // المحتوى الحالي كما هو؛ التمرير يبقى للشاشة نفسها.
+      backgroundColor: context.palette.page,
       body: PremiumLoginMotion(
         scrollable: false,
         child: Stack(
@@ -216,28 +187,27 @@ class _LoginScreenState extends State<LoginScreen>
             SafeArea(
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  final minHeight = constraints.maxHeight > 36
+                      ? constraints.maxHeight - 36
+                      : 0.0;
                   return SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 22,
                       vertical: 18,
                     ),
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: constraints.maxHeight - 36,
-                      ),
+                      constraints: BoxConstraints(minHeight: minHeight),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 460),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _header(dark),
+                              _header(),
                               const SizedBox(height: 18),
                               _waitingTelegram
                                   ? _telegramWaitingCard(dark)
-                                  : _tiltCard(dark),
-                              const SizedBox(height: 14),
-                              const VerticalJapanese(),
+                                  : _formCard(dark),
                             ],
                           ),
                         ),
@@ -254,136 +224,36 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  Widget _header(bool dark) {
-    return Stack(
-      alignment: Alignment.center,
+  Widget _header() {
+    return Column(
       children: [
-        // أيقونات عائمة بأعماق مختلفة (parallax مع الميلان)
-        _floatingIcon('assets/icons/crescent.png', -120, -34, 44, 26),
-        _floatingIcon('assets/icons/tasbih.png', 118, -26, 48, 18),
-        _floatingIcon('assets/icons/book.png', -128, 44, 40, 12),
-        _floatingIcon('assets/icons/bell.png', 126, 52, 38, 30),
-        Column(
-          children: [
-            SizedBox(
-              width: 168,
-              height: 168,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  AnimatedBuilder(
-                    animation: _ensoSpin,
-                    builder: (context, _) => CustomPaint(
-                      size: const Size(168, 168),
-                      painter: EnsoPainter(
-                        color: dark ? JColors.nightText : JColors.ai,
-                        rotation: _ensoSpin.value * math.pi * 2,
-                      ),
-                    ),
-                  ),
-                  const BrandLogo(size: 100),
-                  const Positioned(
-                    bottom: 6,
-                    left: 10,
-                    child: HankoSeal(size: 44),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            const GoldGradientText(
-              AppBrand.name,
-              style: TextStyle(
-                fontFamily: 'Amiri',
-                fontWeight: FontWeight.w700,
-                fontSize: 48,
-                height: 1.15,
-              ),
-            ),
-            Text(
-              '${AppBrand.tagline} • بوت @$botUsername',
-              style: Theme.of(context).textTheme.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-          ],
+        const BrandLogo(size: 96),
+        const SizedBox(height: 12),
+        Text(
+          AppBrand.name,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'Amiri',
+            fontWeight: FontWeight.w700,
+            fontSize: 44,
+            height: 1.15,
+            color: context.palette.accentText,
+          ),
+        ),
+        Text(
+          '${AppBrand.tagline} • بوت @$botUsername',
+          style: Theme.of(context).textTheme.bodySmall,
+          textAlign: TextAlign.center,
         ),
       ],
     );
   }
 
-  Widget _floatingIcon(
-    String asset,
-    double dx,
-    double dy,
-    double size,
-    double depth,
-  ) {
-    return Transform.translate(
-      offset: Offset(dx + _tiltY * depth, dy - _tiltX * depth),
-      child: GlassSurface(
-        radius: Radii.pill,
-        padding: const EdgeInsets.all(7),
-        glow: false,
-        child: FluentIcon(asset, size: size),
-      ),
-    );
-  }
-
-  Widget _tiltCard(bool dark) {
-    return GestureDetector(
-      onPanUpdate: (details) {
-        setState(() {
-          _tiltY = (_tiltY + details.delta.dx * 0.004).clamp(-0.32, 0.32);
-          _tiltX = (_tiltX - details.delta.dy * 0.004).clamp(-0.24, 0.24);
-        });
-      },
-      onPanEnd: (_) {
-        // عودة ناعمة للاستواء
-        final startX = _tiltX;
-        final startY = _tiltY;
-        final anim = AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 500),
-        );
-        anim.addListener(() {
-          if (!mounted) return;
-          final t = Curves.easeOutCubic.transform(anim.value);
-          setState(() {
-            _tiltX = startX * (1 - t);
-            _tiltY = startY * (1 - t);
-          });
-        });
-        anim.forward().whenComplete(anim.dispose);
-      },
-      child: Transform(
-        alignment: Alignment.center,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 0.0012) // منظور حقيقي
-          ..rotateX(_tiltX)
-          ..rotateY(_tiltY),
-        child: PremiumCard(
-          radius: Radii.xl,
-          padding: const EdgeInsets.all(22),
-          child: AnimatedBuilder(
-            animation: _flip,
-            builder: (context, child) {
-              final t = Curves.easeInOutCubic.transform(_flip.value);
-              final angle = math.sin(t * math.pi) * math.pi / 2;
-              return Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.identity()
-                  ..setEntry(3, 2, 0.0012)
-                  ..rotateY(angle),
-                child: Opacity(
-                  opacity: 1 - math.sin(t * math.pi) * 0.35,
-                  child: child,
-                ),
-              );
-            },
-            child: _form(dark),
-          ),
-        ),
-      ),
+  Widget _formCard(bool dark) {
+    return PremiumCard(
+      radius: Radii.xl,
+      padding: const EdgeInsets.all(22),
+      child: _form(dark),
     );
   }
 
@@ -402,6 +272,7 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               ),
               TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
                 onPressed: _busy ? null : _toggleMode,
                 child: Text(_signUp ? 'لديّ حساب' : 'حساب جديد'),
               ),
@@ -482,7 +353,7 @@ class _LoginScreenState extends State<LoginScreen>
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.4,
-                      color: Colors.white,
+                      color: PColors.ivory,
                     ),
                   )
                 : Text(_signUp ? 'إنشاء الحساب' : 'دخول بالإيميل'),
@@ -500,31 +371,48 @@ class _LoginScreenState extends State<LoginScreen>
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
             onPressed: _busy ? null : _telegram,
             icon: const FluentIcon('assets/icons/chat.png', size: 26),
-            label: const Text('الدخول بتيليجرام (@$botUsername)'),
+            label: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'الدخول بتيليجرام (@$botUsername)',
+                maxLines: 1,
+                softWrap: false,
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
             onPressed: _busy ? null : () => _run(_auth.signInWithGoogle),
             icon: const FluentIcon('assets/icons/sparkles.png', size: 26),
             label: const Text('الدخول بغوغل'),
           ),
           const SizedBox(height: 10),
           TextButton.icon(
+            style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
             onPressed: _busy
                 ? null
                 : () => _run(() async => _auth.guestSession()),
             icon: const FluentIcon('assets/icons/heart.png', size: 24),
-            label: const Text('المتابعة كضيف — كل الميزات تعمل محليًا'),
+            label: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'المتابعة كضيف — كل الميزات تعمل محليًا',
+                maxLines: 1,
+                softWrap: false,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  /// شاشة انتظار تأكيد تيليجرام: إنسو دوّار، رمز تحقق قصير للمطابقة
-  /// مع رسالة البوت، زر فتح البوت، حالة الانتظار، مهلة وإلغاء.
+  /// شاشة انتظار تأكيد تيليجرام: رمز تحقق قصير للمطابقة مع رسالة
+  /// البوت، زر فتح البوت، حالة الانتظار، مهلة وإلغاء.
   Widget _telegramWaitingCard(bool dark) {
     return PremiumCard(
       radius: Radii.xl,
@@ -533,25 +421,15 @@ class _LoginScreenState extends State<LoginScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
-            child: SizedBox(
-              width: 132,
-              height: 132,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  AnimatedBuilder(
-                    animation: _ensoSpin,
-                    builder: (context, _) => CustomPaint(
-                      size: const Size(132, 132),
-                      painter: EnsoPainter(
-                        color: dark ? JColors.nightText : JColors.ai,
-                        rotation: _ensoSpin.value * math.pi * 2,
-                      ),
-                    ),
-                  ),
-                  const FluentIcon('assets/icons/chat.png', size: 58),
-                ],
+            child: Container(
+              width: 88,
+              height: 88,
+              decoration: const BoxDecoration(
+                color: PColors.navy,
+                shape: BoxShape.circle,
               ),
+              alignment: Alignment.center,
+              child: const FluentIcon('assets/icons/chat.png', size: 52),
             ),
           ),
           const SizedBox(height: 14),
@@ -572,12 +450,10 @@ class _LoginScreenState extends State<LoginScreen>
             padding: const EdgeInsets.symmetric(vertical: 14),
             decoration: BoxDecoration(
               color: dark
-                  ? JColors.ai.withValues(alpha: 0.35)
-                  : JColors.ai.withValues(alpha: 0.08),
+                  ? PColors.navy.withValues(alpha: 0.45)
+                  : PColors.ivory,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: dark ? JColors.nightLine : JColors.paperLine,
-              ),
+              border: Border.all(color: PColors.gold.withValues(alpha: 0.5)),
             ),
             child: Column(
               children: [
@@ -585,14 +461,19 @@ class _LoginScreenState extends State<LoginScreen>
                   'رمز التحقق',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-                Text(
-                  _tgShortCode ?? '------',
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    fontFamily: 'Tajawal',
-                    fontWeight: FontWeight.w800,
-                    fontSize: 36,
-                    letterSpacing: 6,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _tgShortCode ?? '------',
+                    textDirection: TextDirection.ltr,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: const TextStyle(
+                      fontFamily: 'Tajawal',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 36,
+                      letterSpacing: 6,
+                    ),
                   ),
                 ),
               ],
@@ -600,9 +481,17 @@ class _LoginScreenState extends State<LoginScreen>
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
             onPressed: _openBot,
             icon: const FluentIcon('assets/icons/chat.png', size: 26),
-            label: const Text('افتح @$botUsername للتأكيد'),
+            label: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'افتح @$botUsername للتأكيد',
+                maxLines: 1,
+                softWrap: false,
+              ),
+            ),
           ),
           const SizedBox(height: 14),
           Row(
@@ -624,6 +513,7 @@ class _LoginScreenState extends State<LoginScreen>
           ),
           const SizedBox(height: 8),
           TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
             onPressed: _cancelTelegram,
             child: const Text('إلغاء طلب الدخول'),
           ),
@@ -635,16 +525,16 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _successOverlay() {
     return Positioned.fill(
       child: ColoredBox(
-        color: Colors.black.withValues(alpha: 0.35),
+        color: PColors.navyDarkest.withValues(alpha: 0.45),
         child: Center(
           child: AnimatedBuilder(
             animation: _success,
             builder: (context, _) {
-              final t = Curves.easeOutBack.transform(
+              final t = Curves.easeOutCubic.transform(
                 _success.value.clamp(0, 1),
               );
-              return Transform.scale(
-                scale: 0.6 + 0.4 * t,
+              return Opacity(
+                opacity: t,
                 child: PremiumCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 34,
@@ -653,29 +543,7 @@ class _LoginScreenState extends State<LoginScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SizedBox(
-                        width: 96,
-                        height: 96,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            CustomPaint(
-                              size: const Size(96, 96),
-                              painter: EnsoPainter(
-                                color: JColors.ai,
-                                progress: _success.value,
-                              ),
-                            ),
-                            Opacity(
-                              opacity: _success.value,
-                              child: const FluentIcon(
-                                'assets/icons/check.png',
-                                size: 52,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      const FluentIcon('assets/icons/check.png', size: 64),
                       const SizedBox(height: 12),
                       Text(
                         'أهلًا بك',

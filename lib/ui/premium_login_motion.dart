@@ -1,11 +1,20 @@
-import 'dart:math' as math;
+/// غلاف بصري نظيف لصفحة الدخول — v4.0.0.
+/// سطح مسطح واحد (كريمي فاتح / زمردي داكن) وحركة دخول هادئة
+/// قصيرة، بلا نجوم أو توهجات أو حلقات أو تدرجات.
+/// لا يحتوي على أي منطق مصادقة: لفّ به واجهة تسجيل الدخول
+/// الحالية للمحافظة على Firebase وTelegram كما هي.
+library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../theme.dart';
+import '../theme.dart' show MotionPrefs, MotionTokens;
 
-/// غلاف بصري متحرك لصفحة الدخول. لا يحتوي على أي منطق مصادقة.
-/// لفّ به واجهة تسجيل الدخول الحالية للمحافظة على Firebase وTelegram.
+/// أسطح مسطحة نظيفة لخلفية الدخول.
+abstract final class _LoginPalette {
+  static const lightBg = Color(0xFFF4F8F7);
+  static const darkBg = Color(0xFF0B2A22);
+}
+
 class PremiumLoginMotion extends StatefulWidget {
   const PremiumLoginMotion({
     super.key,
@@ -29,10 +38,15 @@ class PremiumLoginMotion extends StatefulWidget {
 
 class _PremiumLoginMotionState extends State<PremiumLoginMotion>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
+  late final AnimationController _enter = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 18),
+    duration: MotionTokens.enter,
   );
+  late final Animation<double> _curved = CurvedAnimation(
+    parent: _enter,
+    curve: MotionTokens.enterCurve,
+  );
+  bool _started = false;
 
   bool get _reduced => widget.reduceMotion ?? !MotionPrefs.enabled(context);
 
@@ -40,130 +54,73 @@ class _PremiumLoginMotionState extends State<PremiumLoginMotion>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_reduced) {
-      _controller.stop();
-      _controller.value = 0;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
+      _enter.value = 1;
+      _started = true;
+    } else if (!_started) {
+      _started = true;
+      _enter.forward();
     }
   }
 
   @override
   void didUpdateWidget(covariant PremiumLoginMotion oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_reduced) {
-      _controller.stop();
-      _controller.value = 0;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
+    if (_reduced && _enter.value != 1) _enter.value = 1;
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _enter.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomRight,
-                colors: dark
-                    ? const [
-                        Color(0xFF203D55),
-                        Color(0xFF172B3B),
-                        Color(0xFF081521),
-                      ]
-                    : const [
-                        Color(0xFFF3EFE5),
-                        Color(0xFFE9E0CB),
-                        Color(0xFFDCE7EA),
-                      ],
+    final curved = _curved;
+    final content = FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.03),
+          end: Offset.zero,
+        ).animate(curved),
+        child: widget.child,
+      ),
+    );
+    return ColoredBox(
+      color: dark ? _LoginPalette.darkBg : _LoginPalette.lightBg,
+      child: widget.scrollable
+          ? SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final horizontal = constraints.maxWidth < 360 ? 16.0 : 24.0;
+                  const vertical = 24.0;
+                  final minHeight = constraints.hasBoundedHeight
+                      ? (constraints.maxHeight - vertical * 2).clamp(
+                          0.0,
+                          double.infinity,
+                        )
+                      : 0.0;
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontal,
+                      vertical: vertical,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: minHeight),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 560),
+                          child: content,
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
-            ),
-          ),
-        ),
-        Positioned.fill(
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) => CustomPaint(
-              painter: _LoginAtmospherePainter(
-                progress: _reduced ? 0 : _controller.value,
-              ),
-            ),
-          ),
-        ),
-        if (widget.scrollable)
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 24,
-                ),
-                child: widget.child,
-              ),
-            ),
-          )
-        else
-          widget.child,
-      ],
+            )
+          : content,
     );
   }
-}
-
-class _LoginAtmospherePainter extends CustomPainter {
-  const _LoginAtmospherePainter({required this.progress});
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * .22);
-    final glow = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0x44C7A66A)
-              .withValues(alpha: .35 + .15 * math.sin(progress * math.pi * 2)),
-          const Color(0x00C7A66A),
-        ],
-      ).createShader(Rect.fromCircle(center: center, radius: size.width * .65));
-    canvas.drawCircle(center, size.width * .65, glow);
-
-    final starPaint = Paint()..color = const Color(0x99F3EFE5);
-    for (var i = 0; i < 42; i++) {
-      final x = ((i * 73.0) % 997) / 997 * size.width;
-      final y = ((i * 137.0) % 991) / 991 * size.height;
-      final pulse = .45 + .35 * math.sin(progress * math.pi * 2 + i);
-      canvas.drawCircle(
-        Offset(x, y),
-        i % 5 == 0 ? 1.5 : 0.8,
-        starPaint..color = const Color(0x99F3EFE5).withValues(alpha: pulse),
-      );
-    }
-
-    final ringRect = Rect.fromCenter(center: center, width: 150, height: 150);
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..shader = const SweepGradient(
-        colors: [Color(0x00C7A66A), Color(0xFFC7A66A), Color(0x00C7A66A)],
-      ).createShader(ringRect);
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.rotate(progress * math.pi * 2);
-    canvas.translate(-center.dx, -center.dy);
-    canvas.drawOval(ringRect, ring);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _LoginAtmospherePainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }

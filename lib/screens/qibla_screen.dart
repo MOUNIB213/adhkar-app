@@ -1,5 +1,5 @@
-/// شاشة القبلة v2.0.0: قرص بوصلة دائري N/E/S/W بإبرة ذهبية
-/// وكعبة مرسومة في المركز، وبوصلة حيّة بالمستشعرات تدير القرص
+/// شاشة القبلة v4.0.0 نظيفة: قرص بوصلة دائري مسطح N/E/S/W
+/// بإبرة واضحة وكعبة مرسومة في المركز، وبوصلة حيّة تدير القرص
 /// مع اتجاه الجهاز فتشير الإبرة للقبلة نسبةً لأعلى الهاتف.
 ///
 /// إن غاب حسّاس المغناطومتر أو أخطأ يبقى القرص اليدوي: الزاوية
@@ -97,8 +97,10 @@ class _QiblaScreenState extends State<QiblaScreen> {
         ? null
         : relativeQiblaAngle(qiblaBearing: bearing, heading: heading);
 
+    final width = MediaQuery.sizeOf(context).width;
+    final side = width > 716 ? (width - 680) / 2 : Space.page;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Space.page, 8, Space.page, 28),
+      padding: EdgeInsets.fromLTRB(side, 8, side, 28),
       children: [
         GlassHeader(
           title: 'اتجاه القبلة',
@@ -151,9 +153,13 @@ class _QiblaScreenState extends State<QiblaScreen> {
         ),
         const SizedBox(height: 20),
         Center(
-          child: NavyCard(
+          child: Container(
             padding: const EdgeInsets.all(Space.lg),
-            radius: Radii.xl,
+            decoration: BoxDecoration(
+              color: context.palette.card,
+              borderRadius: BorderRadius.circular(Radii.lg),
+              border: Border.all(color: context.palette.line),
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 320),
               child: AspectRatio(
@@ -186,20 +192,13 @@ class _QiblaScreenState extends State<QiblaScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        // بطاقة الزاوية الكحلية بإطار ذهبي.
+        // بطاقة الزاوية: سطح صلب هادئ بلا تدرج أو ظل.
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
           decoration: BoxDecoration(
-            gradient: PColors.heroGradient,
+            color: PColors.navy,
             borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: V2Colors.warm.withValues(alpha: 0.65)),
-            boxShadow: [
-              BoxShadow(
-                color: V2Colors.emeraldDeep.withValues(alpha: 0.35),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
+            border: Border.all(color: PColors.gold.withValues(alpha: 0.55)),
           ),
           child: Row(
             children: [
@@ -210,7 +209,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                   fontWeight: FontWeight.w800,
                   fontSize: 42,
                   height: 1.05,
-                  color: Colors.white,
+                  color: PColors.ivory,
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
@@ -225,7 +224,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                         fontFamily: 'Tajawal',
                         fontWeight: FontWeight.w800,
                         fontSize: 16,
-                        color: Colors.white,
+                        color: PColors.ivory,
                       ),
                     ),
                     Text(
@@ -239,7 +238,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                       style: TextStyle(
                         fontFamily: 'Tajawal',
                         fontSize: 13.5,
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: PColors.ivory.withValues(alpha: 0.85),
                       ),
                     ),
                   ],
@@ -248,7 +247,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
               if (facing)
                 const Icon(
                   Icons.check_circle_rounded,
-                  color: Colors.white,
+                  color: PColors.ivory,
                   size: 34,
                 ),
             ],
@@ -333,9 +332,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.palette.glass,
+        color: context.palette.card,
         borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(color: context.palette.glassBorder),
+        border: Border.all(color: context.palette.line),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,7 +387,7 @@ class QiblaDialPainter extends CustomPainter {
   /// للقبلة نسبةً لأعلى الهاتف.
   final double? heading;
 
-  /// هل يواجه الجهاز القبلة الآن؟ (توهّج أخضر حول القرص).
+  /// هل يواجه الجهاز القبلة الآن؟ (حلقة واضحة حول القرص).
   final bool facing;
 
   Offset _point(Offset center, double radius, double bearingDeg) {
@@ -430,23 +429,15 @@ class QiblaDialPainter extends CustomPainter {
     final inkColor = dark ? V2Colors.nightText : V2Colors.ink;
     final softColor = dark ? V2Colors.nightSoft : V2Colors.inkSoft;
 
-    // ظل وتوهّج عند مواجهة القبلة (لا يدوران مع القرص).
-    canvas.drawCircle(
-      center + const Offset(0, 6),
-      radius,
-      Paint()
-        ..color = Colors.black.withValues(alpha: dark ? 0.35 : 0.10)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
-    );
+    // حلقة مسطحة عند مواجهة القبلة (لا تدور مع القرص).
     if (facing) {
       canvas.drawCircle(
         center,
         radius + 3,
         Paint()
-          ..color = V2Colors.warm.withValues(alpha: 0.65)
+          ..color = PColors.gold
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 5
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+          ..strokeWidth = 3,
       );
     }
 
@@ -457,32 +448,19 @@ class QiblaDialPainter extends CustomPainter {
       canvas.translate(-center.dx, -center.dy);
     }
 
-    // وجه القرص وحلقتاه.
+    // وجه القرص المسطح وحلقتاه.
     canvas.drawCircle(
       center,
       radius,
-      Paint()
-        ..shader = RadialGradient(
-          colors: dark
-              ? [PColors.deepBlue, PColors.navyDarkest]
-              : [Colors.white, PColors.ivory],
-        ).createShader(Rect.fromCircle(center: center, radius: radius)),
+      Paint()..color = dark ? PColors.navyDarkest : PColors.ivory,
     );
     canvas.drawCircle(
       center,
       radius,
       Paint()
-        ..color = PColors.gold.withValues(alpha: 0.8)
+        ..color = PColors.gold.withValues(alpha: 0.7)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = ringColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6,
+        ..strokeWidth = 1.5,
     );
     canvas.drawCircle(
       center,
@@ -538,7 +516,7 @@ class QiblaDialPainter extends CustomPainter {
       'N',
       _point(center, labelRadius, 0),
       21,
-      PColors.gold,
+      dark ? PColors.goldBright : PColors.goldDeep,
       weight: FontWeight.w800,
     );
     _label(canvas, 'E', _point(center, labelRadius, 90), 18, inkColor);
@@ -560,9 +538,7 @@ class QiblaDialPainter extends CustomPainter {
       center,
       tip,
       Paint()
-        ..shader = const LinearGradient(
-          colors: [PColors.teal, PColors.goldBright],
-        ).createShader(Rect.fromPoints(center, tip))
+        ..color = dark ? PColors.goldBright : PColors.goldDeep
         ..strokeWidth = 6
         ..strokeCap = StrokeCap.round,
     );
@@ -574,7 +550,10 @@ class QiblaDialPainter extends CustomPainter {
       ..lineTo(headBase.dx + perp.dx * 12, headBase.dy + perp.dy * 12)
       ..lineTo(headBase.dx - perp.dx * 12, headBase.dy - perp.dy * 12)
       ..close();
-    canvas.drawPath(head, Paint()..color = PColors.gold);
+    canvas.drawPath(
+      head,
+      Paint()..color = dark ? PColors.goldBright : PColors.goldDeep,
+    );
 
     // مركز القرص: الكعبة مرسومة (مكعب أسود بحزام فاتح).
     _drawKaaba(canvas, center, radius * 0.30);

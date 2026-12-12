@@ -1,5 +1,5 @@
 /// الإعدادات (ولاية/طريقة/مذهب/مظهر/تذكيرات/حساب) والدعم والتواصل
-/// بأيقونات Fluent 3D وروابط url_launcher.
+/// v4.0.0 نظيفة: أسطح مسطحة وأيقونات Fluent وروابط url_launcher.
 library;
 
 import 'dart:convert';
@@ -41,8 +41,10 @@ class SettingsScreen extends StatelessWidget {
     final app = AppScope.of(context);
     final session = app.session;
 
+    final width = MediaQuery.sizeOf(context).width;
+    final side = width > 796 ? (width - 760) / 2 : Space.page;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Space.page, 8, Space.page, 24),
+      padding: EdgeInsets.fromLTRB(side, 8, side, 24),
       children: [
         const GlassHeader(
           title: 'الإعدادات',
@@ -82,6 +84,9 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
                 onPressed: () async {
                   await AuthService().signOut();
                   await app.setSession(null);
@@ -149,16 +154,19 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(value: 1, label: Text('الجمهور (×1)')),
-                  ButtonSegment(value: 2, label: Text('الحنفية (×2)')),
-                ],
-                selected: {app.asrFactor},
-                onSelectionChanged: (s) async {
-                  await app.setAsrFactor(s.first);
-                  await PrayerNotificationService.instance.applySettings(app);
-                },
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment(value: 1, label: Text('الجمهور (×1)')),
+                    ButtonSegment(value: 2, label: Text('الحنفية (×2)')),
+                  ],
+                  selected: {app.asrFactor},
+                  onSelectionChanged: (s) async {
+                    await app.setAsrFactor(s.first);
+                    await PrayerNotificationService.instance.applySettings(app);
+                  },
+                ),
               ),
             ],
           ),
@@ -180,26 +188,32 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              SegmentedButton<ThemeMode>(
-                segments: const [
-                  ButtonSegment(value: ThemeMode.system, label: Text('النظام')),
-                  ButtonSegment(value: ThemeMode.light, label: Text('نهاري')),
-                  ButtonSegment(value: ThemeMode.dark, label: Text('ليلي')),
-                ],
-                selected: {app.themeMode},
-                onSelectionChanged: (s) => app.setThemeMode(s.first),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      label: Text('النظام'),
+                    ),
+                    ButtonSegment(value: ThemeMode.light, label: Text('نهاري')),
+                    ButtonSegment(value: ThemeMode.dark, label: Text('ليلي')),
+                  ],
+                  selected: {app.themeMode},
+                  onSelectionChanged: (s) => app.setThemeMode(s.first),
+                ),
               ),
               const Divider(height: 26),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                secondary: const Icon(
+                secondary: Icon(
                   Icons.motion_photos_off_outlined,
-                  color: PColors.gold,
+                  color: context.palette.accentText,
                 ),
                 title: const Text('تعطيل الحركة والأنيميشن'),
                 subtitle: const Text(
-                  'يوقف الانتقالات والتوهجات والنجوم المتحركة داخل '
-                  'التطبيق (ويُحترم إعداد تقليل الحركة في النظام أيضًا)',
+                  'يوقف الانتقالات والحركات داخل التطبيق '
+                  '(ويُحترم إعداد تقليل الحركة في النظام أيضًا)',
                 ),
                 value: app.reduceMotion,
                 onChanged: app.setReduceMotion,
@@ -207,7 +221,7 @@ class SettingsScreen extends StatelessWidget {
               const Divider(height: 26),
               Row(
                 children: [
-                  const Icon(Icons.text_fields, color: PColors.gold),
+                  Icon(Icons.text_fields, color: context.palette.accentText),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -289,6 +303,9 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
                 onPressed: () => checkForUpdateManually(context),
                 icon: const Icon(Icons.system_update),
                 label: const Text('التحقق من التحديثات'),
@@ -303,7 +320,7 @@ class SettingsScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const HankoSeal(size: 44),
+                  const FluentIcon('assets/icons/book.png', size: 44),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -445,6 +462,7 @@ class _ReminderCardState extends State<_ReminderCard> {
           ),
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               for (final minutes in [5, 10, 15, 30])
                 ChoiceChip(
@@ -525,6 +543,7 @@ class _ReminderCardState extends State<_ReminderCard> {
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: () => openExternal(context, botUrl!),
             icon: const FluentIcon('assets/icons/bell.png', size: 24),
             label: const Text('فتح بوت الأذكار @$botUsername'),
@@ -603,6 +622,9 @@ class _SyncCard extends StatelessWidget {
                 ],
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
                   onPressed: service.isSyncing
                       ? null
                       : () async {
@@ -636,14 +658,15 @@ class SupportScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final side = width > 796 ? (width - 760) / 2 : Space.page;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Space.page, 8, Space.page, 24),
+      padding: EdgeInsets.fromLTRB(side, 8, side, 24),
       children: [
         const GlassHeader(
           title: 'الدعم والتواصل',
           subtitle: 'يسعدنا سماع ملاحظاتك واقتراحاتك',
           iconAsset: 'assets/icons/support.png',
-          trailing: HankoSeal(size: 44),
         ),
         const SizedBox(height: 18),
         _supportTile(
@@ -726,6 +749,10 @@ class SupportScreen extends StatelessWidget {
       child: WashiCard(
         padding: EdgeInsets.zero,
         child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 8,
+          ),
           leading: FluentIcon(icon, size: 44),
           title: Text(title, style: Theme.of(context).textTheme.titleMedium),
           subtitle: Text(subtitle),
@@ -797,7 +824,7 @@ class _V2PrayerCard extends StatelessWidget {
                   },
                 ),
                 SizedBox(
-                  width: 52,
+                  width: 44,
                   child: Text(
                     '${(offsets[p.key] ?? 0) >= 0 ? '+' : ''}${offsets[p.key] ?? 0} د',
                     textAlign: TextAlign.center,
@@ -893,6 +920,9 @@ class _V2DataCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
                 icon: const Icon(Icons.upload),
                 label: const Text('تصدير بياناتي'),
                 onPressed: () async {
@@ -909,6 +939,9 @@ class _V2DataCard extends StatelessWidget {
                 },
               ),
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
                 icon: const Icon(Icons.download),
                 label: const Text('استعادة من الحافظة'),
                 onPressed: () async {
@@ -958,6 +991,9 @@ class _V2DataCard extends StatelessWidget {
                 },
               ),
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('حذف بياناتي المحلية'),
                 onPressed: () async {

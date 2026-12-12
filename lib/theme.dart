@@ -1,96 +1,69 @@
-/// نظام تصميم «ذكر» v3.0 — زجاج إسلامي ليلي من الصفر.
-/// ليل كحلي عميق (Midnight Navy) تطفو فوقه أسطح زجاجية بحدود ذهبية مضيئة،
-/// وفجر نعناعي عاجي بزجاج أبيض في الوضع الفاتح.
-/// الأولويات: تباين 4.5:1، لمس 44px+، blur باقتصاد،
-/// حركة ذات معنى تحترم Reduce Motion، تنقّل ≤5.
-/// الطبقات: Primitive (PColors) ← Semantic (AppPalette) ←
-/// Component (Space/Radii/MotionTokens/GlassTokens).
-/// المكوّنات البصرية في ui/glass.dart.
+/// نظام تصميم «ذكر» v4.0 — نظيف وهادئ بلا زخارف أو مشتتات.
+/// زمردي داكن وذهبي دافئ وأسطح رملية/كريمية (لا أبيض نقي)،
+/// مساحات سخية، تسلسل بصري واضح، أسطح مسطحة وحدود رقيقة.
+/// الأولويات: تباين واضح، لمس 48px+، تجاوب كل الشاشات،
+/// حركة قصيرة سلسة تحترم Reduce Motion.
 library;
 
 import 'dart:async';
 
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 abstract final class PColors {
-  static const abyss = Color(0xFF060D16);
-  static const navyDarkest = Color(0xFF0B1A29);
-  static const navyDeep = Color(0xFF12283C);
-  static const navy = Color(0xFF172B3B);
-  static const deepBlue = Color(0xFF203D55);
-  static const skyTop = Color(0xFF2E5A7B);
-  static const teal = Color(0xFF456F70);
-  static const dawnWarm = Color(0xFF5A4A26);
+  static const abyss = Color(0xFF06100F);
+  static const navyDarkest = Color(0xFF0A1514);
+  static const navyDeep = Color(0xFF0D2B27);
+  static const navy = Color(0xFF00433D);
+  static const deepBlue = Color(0xFF0D5C54);
+  static const skyTop = Color(0xFF216961);
+  static const teal = Color(0xFF0D5C54);
+  static const dawnWarm = Color(0xFF7B5900);
 
-  static const gold = Color(0xFFE3BC72);
-  static const goldBright = Color(0xFFF6DE9C);
-  static const goldPale = Color(0xFFFFF0C4);
-  static const goldSand = Color(0xFFDCC08A);
-  static const goldDeep = Color(0xFF7E5E1B);
-  static const goldContainerLight = Color(0xFFF4E8C8);
-  static const goldContainerDark = Color(0xFF3D341E);
+  static const gold = Color(0xFFD2A444);
+  static const goldBright = Color(0xFFF0BF5C);
+  static const goldPale = Color(0xFFFFEFD6);
+  static const goldSand = Color(0xFFFFDEA4);
+  static const goldDeep = Color(0xFF7B5900);
+  static const goldContainerLight = Color(0xFFFFEFD6);
+  static const goldContainerDark = Color(0xFF412D00);
 
-  static const ivory = Color(0xFFF6EFDB);
-  static const ivorySoft = Color(0xFFFBF7EA);
-  static const cardLight = Color(0xFFFFFEF8);
-  static const ink = Color(0xFF142636);
-  static const inkSoft = Color(0xFF46586A);
-  static const line = Color(0xFFD8DEE6);
-  static const outlineLight = Color(0xFFB4C0CE);
+  static const ivory = Color(0xFFFFEFD6);
+  static const ivorySoft = Color(0xFFF4F8F7);
+  static const cardLight = Color(0xFFEAF2F0);
+  static const ink = Color(0xFF121E1C);
+  static const inkSoft = Color(0xFF3F4947);
+  static const line = Color(0xFFD8E5E2);
+  static const outlineLight = Color(0xFF6F7977);
 
-  static const darkBg = Color(0xFF081420);
-  static const darkCard = Color(0xFF12283C);
-  static const darkCardSoft = Color(0xFF18344C);
-  static const nightLine = Color(0xFF2E4E68);
-  static const nightText = Color(0xFFF6EFDB);
-  static const nightSoft = Color(0xFFC3D2DE);
-  static const surfaceLowDark = Color(0xFF0D1E30);
-  static const surfaceLowLight = Color(0xFFF3EFE5);
-  static const surfaceHighLight = Color(0xFFEAE4D6);
-  static const surfaceHighestDark = Color(0xFF23455F);
-  static const surfaceHighestLight = Color(0xFFDFE3E8);
-  static const sakuraSand = Color(0xFFF0E6C8);
+  static const darkBg = Color(0xFF0A1514);
+  static const darkCard = Color(0xFF162220);
+  static const darkCardSoft = Color(0xFF212C2B);
+  static const nightLine = Color(0xFF3F4947);
+  static const nightText = Color(0xFFD8E5E2);
+  static const nightSoft = Color(0xFFBEC9C6);
+  static const surfaceLowDark = Color(0xFF121E1C);
+  static const surfaceLowLight = Color(0xFFEAF2F0);
+  static const surfaceHighLight = Color(0xFFDEEBE8);
+  static const surfaceHighestDark = Color(0xFF2C3735);
+  static const surfaceHighestLight = Color(0xFFD8E5E2);
+  static const sakuraSand = Color(0xFFFFEFD6);
 
   static const kaabaSide = Color(0xFF2B2B2B);
   static const kaabaRoof = Color(0xFF3A3A3A);
   static const kaabaFront = Color(0xFF141414);
-  static const errorLight = Color(0xFFB3261E);
-  static const errorDark = Color(0xFFF0B4A6);
-  static const onErrorDark = Color(0xFF601410);
+  static const errorLight = Color(0xFFBA1A1A);
+  static const errorDark = Color(0xFFFFB4AB);
+  static const onErrorDark = Color(0xFF690005);
 
-  static const heroGradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [skyTop, deepBlue, navy, navyDarkest],
-    stops: [0, 0.36, 0.72, 1],
-  );
-  static const nightGradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFF16324A), Color(0xFF062A20), abyss],
-    stops: [0, 0.45, 1],
-  );
-  static const dawnGradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFFE2EAF2), Color(0xFFF5F1E8), ivorySoft],
-    stops: [0, 0.5, 1],
-  );
+  static const heroGradient = LinearGradient(colors: [deepBlue, deepBlue]);
+  static const nightGradient = LinearGradient(colors: [darkBg, darkBg]);
+  static const dawnGradient = LinearGradient(colors: [ivorySoft, ivorySoft]);
   static const dawnGlow = RadialGradient(
-    center: Alignment(0, 1.15),
-    radius: 1.1,
-    colors: [Color(0x66F6DE9C), Color(0x00F6DE9C)],
+    colors: [Color(0x00000000), Color(0x00000000)],
   );
-  static const goldGradient = LinearGradient(
-    begin: Alignment.topRight,
-    end: Alignment.bottomLeft,
-    colors: [goldPale, goldBright, gold, goldDeep],
-  );
-  static const emeraldGradient = LinearGradient(
-    begin: Alignment.topRight,
-    end: Alignment.bottomLeft,
-    colors: [Color(0xFF456F70), Color(0xFF274E6B), navy],
-  );
+  static const goldGradient = LinearGradient(colors: [gold, gold]);
+  static const emeraldGradient = LinearGradient(colors: [deepBlue, deepBlue]);
 }
 
 abstract final class AppBrand {
@@ -102,37 +75,33 @@ abstract final class AppBrand {
 abstract final class Space {
   static const xs = 4.0, sm = 8.0, md = 12.0, lg = 16.0;
   static const xl = 20.0, xxl = 24.0, xxxl = 32.0;
-  static const page = 18.0;
-  static const sectionGap = 22.0;
+  static const page = 20.0;
+  static const sectionGap = 24.0;
 }
 
 abstract final class Radii {
-  static const sm = 16.0, md = 22.0, lg = 28.0, xl = 34.0, pill = 999.0;
+  static const sm = 12.0, md = 16.0, lg = 20.0, xl = 24.0, pill = 999.0;
 }
 
 abstract final class MotionTokens {
-  static const press = Duration(milliseconds: 130);
-  static const fast = Duration(milliseconds: 240);
-  static const enter = Duration(milliseconds: 560);
-  static const page = Duration(milliseconds: 400);
-  static const staggerStep = Duration(milliseconds: 65);
-  static const enterCurve = Curves.easeOutCubic;
-  static const pressCurve = Curves.easeOut;
+  static const press = Duration(milliseconds: 120);
+  static const fast = Duration(milliseconds: 180);
+  static const enter = Duration(milliseconds: 300);
+  static const page = Duration(milliseconds: 360);
+  static const staggerStep = Duration(milliseconds: 50);
+  static const enterCurve = Curves.easeOutQuart;
+  static const pressCurve = Curves.easeOutCubic;
 }
 
 abstract final class GlassTokens {
-  static const blurSigma = 16.0;
-  static const borderWidth = 1.1;
+  // أسماء محفوظة للتوافق؛ v4 بلا blur ولا توهج.
+  static const blurSigma = 0.0;
+  static const borderWidth = 1.0;
   static List<BoxShadow> glow(bool dark) => [
     BoxShadow(
-      color: PColors.abyss.withValues(alpha: dark ? 0.5 : 0.14),
-      blurRadius: 30,
-      offset: const Offset(0, 14),
-    ),
-    BoxShadow(
-      color: PColors.gold.withValues(alpha: dark ? 0.16 : 0.1),
-      blurRadius: 36,
-      offset: const Offset(0, 4),
+      color: PColors.abyss.withValues(alpha: dark ? 0.22 : 0.07),
+      blurRadius: 16,
+      offset: const Offset(0, 6),
     ),
   ];
 }
@@ -159,33 +128,33 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color glass, glassStrong, glassBorder, accentText;
 
   static const light = AppPalette(
-    page: Color(0xFFF5F1E8),
-    card: Color(0xE6FFFEF8),
-    cardRaised: Color(0xFFF6EFDB),
+    page: PColors.ivorySoft,
+    card: PColors.cardLight,
+    cardRaised: PColors.ivory,
     ink: PColors.ink,
     soft: PColors.inkSoft,
     line: PColors.line,
-    goldLine: Color(0x66C79A45),
+    goldLine: PColors.line,
     onNavy: PColors.ivory,
-    onNavySoft: Color(0xD9F6EFDB),
-    glass: Color(0x99FFFFFF),
-    glassStrong: Color(0xD9FFFEF8),
-    glassBorder: Color(0x8CC79A45),
+    onNavySoft: PColors.goldSand,
+    glass: PColors.cardLight,
+    glassStrong: PColors.cardLight,
+    glassBorder: PColors.line,
     accentText: PColors.goldDeep,
   );
   static const dark = AppPalette(
     page: PColors.darkBg,
-    card: Color(0xB30B2E25),
-    cardRaised: Color(0xCC0F3D30),
+    card: PColors.darkCard,
+    cardRaised: PColors.darkCardSoft,
     ink: PColors.nightText,
     soft: PColors.nightSoft,
     line: PColors.nightLine,
-    goldLine: Color(0x59E3BC72),
+    goldLine: PColors.nightLine,
     onNavy: PColors.ivory,
-    onNavySoft: Color(0xD9F6EFDB),
-    glass: Color(0x4D17705A),
-    glassStrong: Color(0xA60C3D30),
-    glassBorder: Color(0x73E3BC72),
+    onNavySoft: PColors.goldSand,
+    glass: PColors.darkCard,
+    glassStrong: PColors.darkCard,
+    glassBorder: PColors.nightLine,
     accentText: PColors.goldBright,
   );
 
@@ -308,7 +277,7 @@ abstract final class MotionPrefs {
 PageRoute<T> premiumRoute<T>(WidgetBuilder builder) {
   return PageRouteBuilder<T>(
     transitionDuration: MotionTokens.page,
-    reverseTransitionDuration: const Duration(milliseconds: 320),
+    reverseTransitionDuration: const Duration(milliseconds: 240),
     pageBuilder: (context, animation, secondary) => builder(context),
     transitionsBuilder: (context, animation, secondary, child) {
       if (!MotionPrefs.enabled(context)) {
@@ -319,20 +288,20 @@ PageRoute<T> premiumRoute<T>(WidgetBuilder builder) {
       }
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
+        curve: Curves.fastOutSlowIn,
         reverseCurve: Curves.easeInCubic,
       );
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(-0.06, 0.02),
+            begin: Offset(
+              Directionality.of(context) == TextDirection.rtl ? -0.04 : 0.04,
+              0,
+            ),
             end: Offset.zero,
           ).animate(curved),
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.98, end: 1).animate(curved),
-            child: child,
-          ),
+          child: child,
         ),
       );
     },
@@ -365,7 +334,10 @@ class _GlassPageTransitionsBuilder extends PageTransitionsBuilder {
       opacity: curved,
       child: SlideTransition(
         position: Tween<Offset>(
-          begin: const Offset(-0.06, 0.02),
+          begin: Offset(
+            Directionality.of(context) == TextDirection.rtl ? -0.04 : 0.04,
+            0,
+          ),
           end: Offset.zero,
         ).animate(curved),
         child: child,
@@ -379,7 +351,7 @@ class FadeSlideIn extends StatefulWidget {
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.offset = const Offset(0, 0.05),
+    this.offset = const Offset(0, 0.03),
   });
 
   final Widget child;
@@ -432,7 +404,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
   Widget build(BuildContext context) {
     final curved = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeOutCubic,
+      curve: MotionTokens.enterCurve,
     );
     return FadeTransition(
       opacity: curved,
@@ -441,10 +413,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
           begin: widget.offset,
           end: Offset.zero,
         ).animate(curved),
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.97, end: 1).animate(curved),
-          child: widget.child,
-        ),
+        child: widget.child,
       ),
     );
   }
@@ -462,7 +431,7 @@ class StaggerIn extends StatelessWidget {
 }
 
 class PressableScale extends StatefulWidget {
-  const PressableScale({super.key, required this.child, this.scale = 0.965});
+  const PressableScale({super.key, required this.child, this.scale = 0.96});
   final Widget child;
   final double scale;
 
@@ -478,18 +447,30 @@ class _PressableScaleState extends State<PressableScale> {
     final enabled = MotionPrefs.enabled(context);
     return Listener(
       onPointerDown: (_) {
-        if (enabled) setState(() => _pressed = true);
+        if (enabled) {
+          HapticFeedback.lightImpact();
+          setState(() => _pressed = true);
+        }
       },
       onPointerUp: (_) => setState(() => _pressed = false),
       onPointerCancel: (_) => setState(() => _pressed = false),
       child: AnimatedScale(
         scale: _pressed ? widget.scale : 1,
         duration: MotionTokens.press,
-        curve: Curves.easeOut,
+        curve: MotionTokens.pressCurve,
         child: widget.child,
       ),
     );
   }
+}
+
+/// عرض محتوى متجاوب: هوامش 20 على الهاتف، وسقف مريح على
+/// الشاشات الواسعة حتى لا تتمدد الأسطر بلا حد.
+abstract final class Responsive {
+  static double pagePadding(double width) => width < 360 ? 16 : 20;
+  static double contentMaxWidth(double width) =>
+      width >= 1024 ? 880 : (width >= 800 ? 760 : double.infinity);
+  static bool isWide(double width) => width >= 800;
 }
 
 ThemeData buildTheme(Brightness brightness) {
@@ -497,21 +478,19 @@ ThemeData buildTheme(Brightness brightness) {
   final pal = dark ? AppPalette.dark : AppPalette.light;
   final scheme = ColorScheme(
     brightness: brightness,
-    primary: dark ? PColors.gold : PColors.navy,
-    onPrimary: dark ? PColors.navyDarkest : PColors.ivory,
-    primaryContainer: dark ? PColors.deepBlue : PColors.ivory,
-    onPrimaryContainer: dark ? PColors.nightText : PColors.navy,
-    secondary: PColors.gold,
-    onSecondary: PColors.navyDarkest,
-    secondaryContainer: dark
-        ? PColors.goldContainerDark
-        : PColors.goldContainerLight,
-    onSecondaryContainer: dark ? PColors.goldBright : PColors.goldDeep,
-    tertiary: PColors.teal,
-    onTertiary: Colors.white,
+    primary: dark ? Color(0xFF8FD3C9) : PColors.navy,
+    onPrimary: dark ? Color(0xFF003732) : PColors.ivory,
+    primaryContainer: PColors.deepBlue,
+    onPrimaryContainer: Color(0xFF8ED2C7),
+    secondary: dark ? PColors.goldBright : PColors.goldDeep,
+    onSecondary: dark ? Color(0xFF412D00) : PColors.ivory,
+    secondaryContainer: dark ? Color(0xFF8A6400) : Color(0xFFFCCA66),
+    onSecondaryContainer: dark ? Color(0xFFFFE9C6) : Color(0xFF755400),
+    tertiary: dark ? Color(0xFFFFB4A1) : Color(0xFF6B220E),
+    onTertiary: dark ? Color(0xFF5D1805) : PColors.ivory,
     error: dark ? PColors.errorDark : PColors.errorLight,
-    onError: dark ? PColors.onErrorDark : Colors.white,
-    surface: dark ? PColors.darkCard : PColors.cardLight,
+    onError: dark ? PColors.onErrorDark : PColors.ivory,
+    surface: pal.page,
     onSurface: pal.ink,
     surfaceContainerLowest: dark ? PColors.darkBg : PColors.ivorySoft,
     surfaceContainerLow: dark
@@ -531,7 +510,7 @@ ThemeData buildTheme(Brightness brightness) {
     scrim: PColors.abyss,
     inverseSurface: dark ? PColors.ivory : PColors.navy,
     onInverseSurface: dark ? PColors.navy : PColors.ivory,
-    inversePrimary: dark ? PColors.navy : PColors.goldBright,
+    inversePrimary: dark ? Color(0xFF216961) : Color(0xFF8FD3C9),
   );
   TextStyle ts(double size, FontWeight weight, [Color? color]) => TextStyle(
     fontFamily: 'Tajawal',
@@ -562,24 +541,24 @@ ThemeData buildTheme(Brightness brightness) {
       },
     ),
     textTheme: TextTheme(
-      displaySmall: ts(38, FontWeight.w800),
-      headlineMedium: ts(27, FontWeight.w800),
-      headlineSmall: ts(23, FontWeight.w800),
-      titleLarge: ts(22, FontWeight.w800),
-      titleMedium: ts(16.5, FontWeight.w700),
-      titleSmall: ts(14.5, FontWeight.w700),
+      displaySmall: ts(32, FontWeight.w800),
+      headlineMedium: ts(28, FontWeight.w800),
+      headlineSmall: ts(22, FontWeight.w800),
+      titleLarge: ts(18, FontWeight.w800),
+      titleMedium: ts(16, FontWeight.w700),
+      titleSmall: ts(14, FontWeight.w700),
       bodyLarge: ts(16, FontWeight.w500),
-      bodyMedium: ts(14.5, FontWeight.w500),
-      bodySmall: ts(13, FontWeight.w500, pal.soft),
-      labelLarge: ts(14.5, FontWeight.w800),
-      labelMedium: ts(12.5, FontWeight.w700),
+      bodyMedium: ts(14, FontWeight.w500),
+      bodySmall: ts(12, FontWeight.w500, pal.soft),
+      labelLarge: ts(14, FontWeight.w800),
+      labelMedium: ts(12, FontWeight.w700),
     ),
     cardTheme: CardThemeData(
-      color: pal.glassStrong,
+      color: pal.card,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.lg),
-        side: BorderSide(color: pal.glassBorder),
+        side: BorderSide(color: pal.line),
       ),
       margin: EdgeInsets.zero,
     ),
@@ -592,10 +571,10 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: dark ? PColors.gold : PColors.navy,
-        foregroundColor: dark ? PColors.navyDarkest : PColors.ivory,
+        backgroundColor: dark ? Color(0xFF8FD3C9) : PColors.navy,
+        foregroundColor: dark ? Color(0xFF003732) : PColors.ivory,
         disabledBackgroundColor: scheme.surfaceContainerHighest,
-        minimumSize: const Size(0, 54),
+        minimumSize: const Size(48, 52),
         shape: pill,
         textStyle: const TextStyle(
           fontFamily: 'Tajawal',
@@ -606,10 +585,10 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: pal.accentText,
-        backgroundColor: pal.glass,
-        minimumSize: const Size(0, 54),
-        side: BorderSide(color: PColors.gold.withValues(alpha: 0.8)),
+        foregroundColor: dark ? Color(0xFF8FD3C9) : PColors.navy,
+        backgroundColor: pal.card,
+        minimumSize: const Size(48, 52),
+        side: BorderSide(color: pal.line),
         shape: pill,
         textStyle: const TextStyle(
           fontFamily: 'Tajawal',
@@ -621,7 +600,7 @@ ThemeData buildTheme(Brightness brightness) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: pal.accentText,
-        minimumSize: const Size(44, 44),
+        minimumSize: const Size(48, 48),
         textStyle: const TextStyle(
           fontFamily: 'Tajawal',
           fontWeight: FontWeight.w700,
@@ -631,37 +610,39 @@ ThemeData buildTheme(Brightness brightness) {
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         foregroundColor: pal.ink,
-        minimumSize: const Size(44, 44),
+        minimumSize: const Size(48, 48),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: pal.glass,
+      fillColor: pal.card,
       hintStyle: TextStyle(fontFamily: 'Tajawal', color: pal.soft),
       labelStyle: TextStyle(fontFamily: 'Tajawal', color: pal.soft),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: BorderSide(color: pal.glassBorder),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: pal.line),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: BorderSide(color: pal.glassBorder),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: pal.line),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: const BorderSide(color: PColors.gold, width: 1.8),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(
+          color: dark ? Color(0xFF8FD3C9) : PColors.deepBlue,
+          width: 1.6,
+        ),
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.transparent,
+      backgroundColor: pal.card,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      height: 74,
-      indicatorColor: PColors.gold.withValues(alpha: dark ? 0.34 : 0.3),
+      height: 80,
+      indicatorColor: dark ? PColors.deepBlue : PColors.goldPale,
       indicatorShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.pill),
-        side: BorderSide(color: PColors.gold.withValues(alpha: 0.75)),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
@@ -670,45 +651,46 @@ ThemeData buildTheme(Brightness brightness) {
               ? FontWeight.w800
               : FontWeight.w600,
           fontSize: 12.5,
+          height: 1.15,
           color: states.contains(WidgetState.selected)
-              ? pal.accentText
+              ? (dark ? Color(0xFF8FD3C9) : PColors.navy)
               : pal.soft,
         ),
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
-      color: PColors.gold,
-      linearTrackColor: PColors.gold.withValues(alpha: 0.22),
-      circularTrackColor: PColors.gold.withValues(alpha: 0.22),
+      color: dark ? Color(0xFF8FD3C9) : PColors.deepBlue,
+      linearTrackColor: pal.line,
+      circularTrackColor: pal.line,
     ),
     sliderTheme: SliderThemeData(
-      activeTrackColor: PColors.gold,
-      thumbColor: PColors.goldBright,
-      inactiveTrackColor: PColors.gold.withValues(alpha: 0.3),
-      overlayColor: PColors.gold.withValues(alpha: 0.16),
+      activeTrackColor: dark ? Color(0xFF8FD3C9) : PColors.deepBlue,
+      thumbColor: PColors.gold,
+      inactiveTrackColor: pal.line,
+      overlayColor: PColors.gold.withValues(alpha: 0.12),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? (dark ? PColors.navyDarkest : Colors.white)
+            ? (dark ? Color(0xFF003732) : PColors.ivory)
             : pal.soft,
       ),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? (dark ? PColors.gold : PColors.teal)
+            ? (dark ? Color(0xFF8FD3C9) : PColors.deepBlue)
             : scheme.surfaceContainerHighest,
       ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: pal.glass,
-      selectedColor: dark ? PColors.gold : PColors.navy,
-      checkmarkColor: dark ? PColors.navyDarkest : PColors.ivory,
+      backgroundColor: pal.card,
+      selectedColor: dark ? Color(0xFF8FD3C9) : PColors.navy,
+      checkmarkColor: dark ? Color(0xFF003732) : PColors.ivory,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.pill),
-        side: BorderSide(color: pal.glassBorder),
+        side: BorderSide(color: pal.line),
       ),
-      side: BorderSide(color: pal.glassBorder),
+      side: BorderSide(color: pal.line),
       labelStyle: const TextStyle(
         fontFamily: 'Tajawal',
         fontWeight: FontWeight.w700,
@@ -716,11 +698,12 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
-        backgroundColor: pal.glass,
+        minimumSize: const Size(48, 52),
+        backgroundColor: pal.card,
         foregroundColor: pal.ink,
-        selectedBackgroundColor: dark ? PColors.gold : PColors.navy,
-        selectedForegroundColor: dark ? PColors.navyDarkest : PColors.ivory,
-        side: BorderSide(color: pal.glassBorder),
+        selectedBackgroundColor: dark ? Color(0xFF8FD3C9) : PColors.navy,
+        selectedForegroundColor: dark ? Color(0xFF003732) : PColors.ivory,
+        side: BorderSide(color: pal.line),
         textStyle: const TextStyle(
           fontFamily: 'Tajawal',
           fontWeight: FontWeight.w700,
@@ -730,45 +713,39 @@ ThemeData buildTheme(Brightness brightness) {
     listTileTheme: ListTileThemeData(
       titleTextStyle: ts(15.5, FontWeight.w700),
       subtitleTextStyle: ts(12.5, FontWeight.w500, pal.soft),
-      iconColor: pal.accentText,
-      minTileHeight: 52,
+      iconColor: dark ? Color(0xFF8FD3C9) : PColors.deepBlue,
+      minTileHeight: 56,
     ),
-    dividerTheme: DividerThemeData(
-      color: pal.glassBorder.withValues(alpha: 0.6),
-      thickness: 1,
-    ),
+    dividerTheme: DividerThemeData(color: pal.line, thickness: 1),
     dialogTheme: DialogThemeData(
-      backgroundColor: dark ? const Color(0xF20B2E25) : const Color(0xF7FFFEF8),
+      backgroundColor: pal.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.lg),
-        side: BorderSide(color: pal.glassBorder),
+        side: BorderSide(color: pal.line),
       ),
       titleTextStyle: ts(19, FontWeight.w800),
       contentTextStyle: ts(14.5, FontWeight.w500),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: dark ? const Color(0xF20B2E25) : const Color(0xF7FFFEF8),
+      backgroundColor: pal.card,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        side: BorderSide(color: pal.glassBorder),
+        side: BorderSide(color: pal.line),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: PColors.navy,
+      backgroundColor: dark ? PColors.darkCardSoft : PColors.navy,
       contentTextStyle: const TextStyle(
         fontFamily: 'Tajawal',
         fontWeight: FontWeight.w700,
         color: PColors.ivory,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: PColors.gold.withValues(alpha: 0.6)),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     expansionTileTheme: ExpansionTileThemeData(
-      iconColor: pal.accentText,
+      iconColor: dark ? Color(0xFF8FD3C9) : PColors.deepBlue,
       collapsedIconColor: pal.soft,
       shape: const Border(),
       collapsedShape: const Border(),

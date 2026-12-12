@@ -1,6 +1,6 @@
 /// اختبارات v2.1.0: اختيار القارئ وحفظه وروابطه المتحقق منها،
 /// إعدادات التلاوة (سورة تالية/تكرار/آخر موضع/معاينة/سحب)،
-/// وهوية الزجاج الإسلامي الليلي v3.0.
+/// وهوية «ذكر» النظيفة v4.0.
 library;
 
 import 'dart:async';
@@ -290,27 +290,29 @@ void main() {
     });
   });
 
-  group('هوية الزجاج الإسلامي v3.0', () {
+  group('هوية نظيفة v4.0 بلا أبيض أو زجاج', () {
     test('ألوان الهوية النهائية', () {
-      expect(PColors.navy, const Color(0xFF172B3B));
-      expect(PColors.deepBlue, const Color(0xFF203D55));
-      expect(PColors.ivory, const Color(0xFFF6EFDB));
-      expect(PColors.gold, const Color(0xFFE3BC72));
-      expect(PColors.teal, const Color(0xFF456F70));
-      // أسطح زجاجية شفافة في الوضعين.
-      expect(AppPalette.dark.glass.a, lessThan(1));
-      expect(AppPalette.light.glass.a, lessThan(1));
+      expect(PColors.navy, const Color(0xFF00433D));
+      expect(PColors.deepBlue, const Color(0xFF0D5C54));
+      expect(PColors.ivory, const Color(0xFFFFEFD6));
+      expect(PColors.gold, const Color(0xFFD2A444));
+      expect(PColors.teal, const Color(0xFF0D5C54));
+      // أسطح مسطحة معتمة في الوضعين، لا زجاج شفاف.
+      expect(AppPalette.dark.glass.a, 1);
+      expect(AppPalette.light.glass.a, 1);
+      expect(AppPalette.light.page, isNot(const Color(0xFFFFFFFF)));
+      expect(AppPalette.dark.page, isNot(const Color(0xFFFFFFFF)));
     });
 
-    test('فجر عاجي نهارًا وليل زمردي بذهبي', () {
+    test('فاتح كريمي وداكن زمردي عميق', () {
       final light = buildTheme(Brightness.light);
       expect(light.scaffoldBackgroundColor, AppPalette.light.page);
       expect(light.colorScheme.primary, PColors.navy);
-      expect(light.colorScheme.secondary, PColors.gold);
+      expect(light.colorScheme.secondary, PColors.goldDeep);
       final dark = buildTheme(Brightness.dark);
       expect(dark.scaffoldBackgroundColor, PColors.darkBg);
-      expect(dark.colorScheme.primary, PColors.gold);
-      expect(dark.colorScheme.surface, PColors.darkCard);
+      expect(dark.colorScheme.primary, const Color(0xFF8FD3C9));
+      expect(dark.colorScheme.surface, PColors.darkBg);
     });
   });
 

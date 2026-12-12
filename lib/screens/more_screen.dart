@@ -1,4 +1,4 @@
-/// شاشة «المزيد» v3.0 زجاجية: أقسام ببطاقات — العبادة اليومية
+/// شاشة «المزيد» v4.0.0 نظيفة: أقسام ببطاقات مسطحة — العبادة اليومية
 /// (مواقيت/قبلة/مسبحة)، اكتشف (تقويم/رمضان/جمعة/بحث)،
 /// مكتبتي (مفضلة/إحصائيات)، التطبيق (دعم/إعدادات).
 ///
@@ -35,9 +35,11 @@ class MoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final side = width > 796 ? (width - 760) / 2 : 18.0;
     return ListView(
       scrollCacheExtent: ScrollCacheExtent.pixels(3000),
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+      padding: EdgeInsets.fromLTRB(side, 8, side, 28),
       children: [
         const GlassHeader(
           title: 'المزيد',
@@ -132,11 +134,12 @@ class MoreScreen extends StatelessWidget {
           onTap: () => onOpenPage(MorePages.settings),
         ),
         const SizedBox(height: 14),
-        const GoldDivider(),
+        Divider(height: 1, color: context.palette.line),
         const SizedBox(height: 12),
         Center(
           child: Text(
             '$appDisplayName — ${AppBrand.tagline} • الإصدار $appVersion',
+            textAlign: TextAlign.center,
             style: v2Soft(context, size: 12.5),
           ),
         ),
@@ -162,11 +165,10 @@ class MoreScreen extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                gradient: PColors.heroGradient,
+                color: PColors.goldDeep.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
-                border: Border.all(color: PColors.gold.withValues(alpha: 0.6)),
               ),
-              child: Icon(icon, color: PColors.goldBright, size: 27),
+              child: Icon(icon, color: context.palette.accentText, size: 27),
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -188,9 +190,9 @@ class MoreScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_left_rounded,
-              color: PColors.gold,
+              color: context.palette.soft,
               size: 26,
             ),
           ],

@@ -1,7 +1,7 @@
-/// الرئيسية v3.0 زجاجية: ترويسة زجاجية، بطاقة بطل سينمائية
-/// بقوس محراب مموّج وفوانيس وعدّاد حي وإضاءة ذهبية تتنفس،
-/// مواقيت زجاجية، ذكر اليوم العاجي، حلقة تقدّم اليوم، سلسلة
-/// الاستمرار، واختصارات Fluent 3D. وشاشة المواقيت الكاملة.
+/// الرئيسية v4.0 النظيفة: أسطح مسطحة هادئة (زمردي داكن/ذهبي
+/// دافئ/رملي كريمي)، بطاقة صلاة قادمة بسيطة في المنتصف، مواقيت
+/// اليوم، ذكر اليوم، تقدّم اليوم، السلسلة، واختصارات Fluent.
+/// وشاشة المواقيت الكاملة. بلا زخارف أو تدرجات أو توهجات.
 library;
 
 import 'dart:async';
@@ -74,9 +74,11 @@ class _HomeScreenState extends State<HomeScreen> {
       offsetsMinutes: app.prayerOffsets,
     );
     final session = app.session;
+    final width = MediaQuery.sizeOf(context).width;
+    final hPad = width > 760 ? (width - 720) / 2 : 18.0;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+      padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 24),
       children: [
         Row(
           children: [
@@ -98,8 +100,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Text(
                     AppBrand.subtitle,
-                    maxLines: 1,
-                    softWrap: false,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -107,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             GlassSurface(
               radius: Radii.pill,
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
               glow: false,
               onTap: () => widget.onOpenTab(MorePages.prayer),
               child: Row(
@@ -154,7 +154,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
         const SizedBox(height: 10),
+        // التواريخ كاملة دون قص: جنباً إلى جنب وتصغّر عند الحاجة.
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: _DateCard(
@@ -175,7 +177,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         const SizedBox(height: 14),
-        // بطاقة الصلاة القادمة السينمائية (ليلي/فجري حسب الوقت).
         FadeSlideIn(
           child: _NextPrayerHero(
             wilayaName: wilaya.name,
@@ -184,10 +185,6 @@ class _HomeScreenState extends State<HomeScreen> {
             isPrayer: next.info.isPrayer,
             timeText: next.timeText,
             countdown: _countdown(next.at.difference(_now)),
-            dawn:
-                next.info.key == 'fajr' ||
-                next.info.key == 'sunrise' ||
-                (_now.hour >= 4 && _now.hour < 7),
           ),
         ),
         const SizedBox(height: Space.md),
@@ -199,12 +196,12 @@ class _HomeScreenState extends State<HomeScreen> {
         const SectionTitle('مواقيت اليوم'),
         const SizedBox(height: 8),
         GridView.count(
-          crossAxisCount: 3,
+          crossAxisCount: width >= 600 ? 6 : 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          childAspectRatio: 1.05,
+          childAspectRatio: width >= 600 ? 0.95 : 1.05,
           children: [
             for (final e in events)
               _PrayerTile(
@@ -304,7 +301,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// ذكر/آية اليوم أسفل الإنسو في بطاقة البطل.
+/// ذكر/آية اليوم في بطاقة كريمية مسطحة.
 class _DailyDhikrQuote extends StatelessWidget {
   const _DailyDhikrQuote({required this.dhikr});
   final DailyDhikr dhikr;
@@ -326,85 +323,61 @@ class _DailyDhikrQuote extends StatelessWidget {
   Widget build(BuildContext context) {
     return IvoryCard(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-      child: Stack(
+      child: Column(
         children: [
-          // قوس محراب شبحي خلف النص.
-          PositionedDirectional(
-            start: -6,
-            top: -4,
-            width: 74,
-            height: 104,
-            child: CustomPaint(
-              painter: _ArchGhostPainter(
-                color: PColors.gold.withValues(alpha: 0.4),
-              ),
+          Text(
+            'ذكر اليوم',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: PColors.goldDeep,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          Column(
+          const SizedBox(height: Space.sm),
+          Text(
+            dhikr.text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Amiri',
+              fontSize: 20,
+              height: 1.7,
+              fontWeight: FontWeight.w700,
+              color: PColors.ink,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            dhikr.source,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: PColors.inkSoft),
+          ),
+          const SizedBox(height: Space.md),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: Space.sm,
+            runSpacing: Space.sm,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const FluentIcon('assets/icons/sparkles.png', size: 22),
-                  const SizedBox(width: 6),
-                  Text(
-                    'ذكر اليوم',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: PColors.goldDeep,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: Space.sm),
-              Text(
-                dhikr.text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: 'Amiri',
-                  fontSize: 20,
-                  height: 1.7,
-                  fontWeight: FontWeight.w700,
-                  color: PColors.ink,
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: PColors.navy,
+                  foregroundColor: PColors.ivory,
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                 ),
+                onPressed: () => _copy(context),
+                icon: const Icon(Icons.copy, size: 16),
+                label: const Text('نسخ'),
               ),
-              const SizedBox(height: 2),
-              Text(
-                dhikr.source,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: PColors.inkSoft),
-              ),
-              const SizedBox(height: Space.md),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: PColors.navy,
-                        foregroundColor: PColors.ivory,
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                      ),
-                      onPressed: () => _copy(context),
-                      icon: const Icon(Icons.copy, size: 16),
-                      label: const Text('نسخ'),
-                    ),
-                    const SizedBox(width: Space.sm),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: PColors.navy,
-                        minimumSize: const Size(0, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                      ),
-                      onPressed: () => _copy(context),
-                      icon: const Icon(Icons.share, size: 16),
-                      label: const Text('مشاركة'),
-                    ),
-                  ],
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: PColors.navy,
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                 ),
+                onPressed: () => _copy(context),
+                icon: const Icon(Icons.share, size: 16),
+                label: const Text('مشاركة'),
               ),
             ],
           ),
@@ -412,27 +385,6 @@ class _DailyDhikrQuote extends StatelessWidget {
       ),
     );
   }
-}
-
-/// قوس محراب مفرّغ خفيف لزخرفة البطاقات العاجية.
-class _ArchGhostPainter extends CustomPainter {
-  _ArchGhostPainter({required this.color});
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..color = color;
-    canvas.drawPath(mihrabArchPath(Offset.zero & size), paint);
-    canvas.drawPath(
-      mihrabArchPath((Offset.zero & size).deflate(7)),
-      paint..color = color.withValues(alpha: 0.55),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ArchGhostPainter old) => old.color != color;
 }
 
 /// تقدّم اليوم: حلقة ذهبية بنسبة إكمال أقسام الأذكار.
@@ -460,11 +412,6 @@ class _TodayProgressCard extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.star_rounded,
-                  size: 17,
-                  color: context.palette.accentText,
-                ),
                 Text(
                   '$pct٪',
                   style: const TextStyle(
@@ -575,7 +522,7 @@ class _StreakCard extends StatelessWidget {
                           ? const Icon(
                               Icons.check,
                               size: 16,
-                              color: Colors.white,
+                              color: PColors.navyDarkest,
                             )
                           : null,
                     ),
@@ -625,35 +572,12 @@ class _PrayerTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: isNext
-            ? const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [PColors.teal, PColors.deepBlue, PColors.navy],
-              )
-            : LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  PColors.deepBlue.withValues(alpha: 0.88),
-                  PColors.navyDarkest.withValues(alpha: 0.94),
-                ],
-              ),
+        color: isNext ? PColors.navy : PColors.deepBlue,
         borderRadius: BorderRadius.circular(Radii.md + 4),
         border: Border.all(
           color: PColors.gold.withValues(alpha: isNext ? 1 : 0.38),
-          width: isNext ? 2.2 : 1.1,
+          width: isNext ? 2 : 1.1,
         ),
-        boxShadow: isNext
-            ? [
-                BoxShadow(
-                  color: PColors.gold.withValues(alpha: 0.5),
-                  blurRadius: 14,
-                  spreadRadius: 1,
-                  offset: const Offset(0, 3),
-                ),
-              ]
-            : null,
       ),
       child: Stack(
         children: [
@@ -707,7 +631,7 @@ class _PrayerTile extends StatelessWidget {
                   child: const Text(
                     'قادم الآن',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: PColors.navyDarkest,
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       height: 1.3,
@@ -785,8 +709,10 @@ class PrayerScreen extends StatelessWidget {
       offsetsMinutes: app.prayerOffsets,
     );
 
+    final width = MediaQuery.sizeOf(context).width;
+    final hPad = width > 760 ? (width - 720) / 2 : 18.0;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+      padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 24),
       children: [
         GlassHeader(
           title: 'مواقيت الصلاة',
@@ -829,7 +755,7 @@ class PrayerScreen extends StatelessWidget {
         for (final e in events) ...[
           GlassSurface(
             radius: Radii.md,
-            glow: e.info.key == next.info.key && e.date == next.date,
+            glow: false,
             borderColor: e.info.key == next.info.key && e.date == next.date
                 ? PColors.gold
                 : null,
@@ -857,7 +783,7 @@ class PrayerScreen extends StatelessWidget {
                     child: const Text(
                       'القادمة',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: PColors.navyDarkest,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -901,7 +827,7 @@ class _DateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return WashiCard(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Row(
         children: [
           Icon(icon, color: PColors.gold, size: 20),
@@ -919,7 +845,8 @@ class _DateCard extends StatelessWidget {
                     softWrap: false,
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 13,
+                      fontSize: 13.5,
+                      height: 1.25,
                     ),
                   ),
                 ),
@@ -980,10 +907,9 @@ class _ResumeReadingCard extends StatelessWidget {
   }
 }
 
-/// بطاقة الصلاة القادمة السينمائية: سماء ليلية/فجرية، هلال ونجوم،
-/// أفق مسجد مرسوم، فانوسان، وإضاءة ذهبية تتنفس ببطء شديد.
-/// تتوقف الحركة خارج الشاشة (TickerMode) وعند تعطيل الحركة.
-class _NextPrayerHero extends StatefulWidget {
+/// بطاقة الصلاة القادمة: سطح زمردي مسطّح نظيف، وكل المحتوى
+/// (الولاية والطريقة، اسم الصلاة، الساعة، العدّاد) في الوسط تمامًا.
+class _NextPrayerHero extends StatelessWidget {
   const _NextPrayerHero({
     required this.wilayaName,
     required this.methodName,
@@ -991,7 +917,6 @@ class _NextPrayerHero extends StatefulWidget {
     required this.isPrayer,
     required this.timeText,
     required this.countdown,
-    required this.dawn,
   });
 
   final String wilayaName;
@@ -1000,290 +925,98 @@ class _NextPrayerHero extends StatefulWidget {
   final bool isPrayer;
   final String timeText;
   final String countdown;
-  final bool dawn;
-
-  @override
-  State<_NextPrayerHero> createState() => _NextPrayerHeroState();
-}
-
-class _NextPrayerHeroState extends State<_NextPrayerHero>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _glow;
-
-  @override
-  void initState() {
-    super.initState();
-    _glow = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 7),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MotionPrefs.enabled(context)) {
-      if (!_glow.isAnimating) _glow.repeat(reverse: true);
-    } else {
-      _glow.stop();
-      _glow.value = 0.5;
-    }
-  }
-
-  @override
-  void dispose() {
-    _glow.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
-    final dawn = widget.dawn;
-    return RepaintBoundary(
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: PColors.navy.withValues(alpha: 0.45),
-              blurRadius: 30,
-              offset: Offset(0, 14),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+      decoration: BoxDecoration(
+        color: PColors.navy,
+        borderRadius: BorderRadius.circular(Radii.xl),
+        border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            '$wilayaName • $methodName',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: PColors.ivory.withValues(alpha: 0.85),
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              height: 1.4,
             ),
-          ],
-        ),
-        child: ClipPath(
-          clipper: const ScallopArchClipper(),
-          child: AnimatedBuilder(
-            animation: _glow,
-            builder: (context, _) {
-              final t = _glow.value;
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  // خلفية القوس: تدرّج ليلي/فجري.
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: dawn
-                              ? const [
-                                  PColors.skyTop,
-                                  PColors.deepBlue,
-                                  PColors.dawnWarm,
-                                ]
-                              : const [
-                                  PColors.skyTop,
-                                  PColors.navy,
-                                  PColors.navyDeep,
-                                ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // سماء: نجوم وهلال + توهج أفق ذهبي يتنفس.
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: CrescentStarsPainter(
-                        t: t,
-                        starCount: dawn ? 22 : 44,
-                        showCrescent: false,
-                      ),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
-                          center: const Alignment(0, 1.25),
-                          radius: 1.05,
-                          colors: [
-                            PColors.goldBright.withValues(
-                              alpha: (dawn ? 0.34 : 0.2) + 0.13 * t,
-                            ),
-                            PColors.goldBright.withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // أفق المسجد أسفل البطاقة.
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 92,
-                    child: CustomPaint(
-                      painter: MosqueSkylinePainter(
-                        silhouette: PColors.navyDarkest.withValues(alpha: 0.82),
-                        glow: 0.45 + 0.5 * t,
-                      ),
-                    ),
-                  ),
-                  // فانوسان جانبيان.
-                  Positioned(
-                    top: 52,
-                    right: 10,
-                    width: 42,
-                    height: 96,
-                    child: CustomPaint(painter: LanternPainter(glow: t)),
-                  ),
-                  Positioned(
-                    top: 52,
-                    left: 10,
-                    width: 42,
-                    height: 96,
-                    child: CustomPaint(painter: LanternPainter(glow: 1 - t)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 62, 20, 50),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          GlassCard(
-                            radius: 999,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 5,
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.place,
-                                    size: 15,
-                                    color: PColors.goldBright,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    '${widget.wilayaName} • ${widget.methodName}',
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                      color: PColors.ivory,
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            widget.isPrayer ? 'الصلاة القادمة' : 'القادم',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: PColors.ivory.withValues(alpha: 0.85),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                          Text(
-                            widget.nextName,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: PColors.goldBright,
-                              fontFamily: 'Amiri',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 40,
-                              height: 1.25,
-                              shadows: [
-                                Shadow(
-                                  color: PColors.navyDarkest,
-                                  blurRadius: 12,
-                                  offset: Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                          ),
-                          GoldGradientText(
-                            widget.timeText,
-                            style: const TextStyle(
-                              fontFamily: 'Tajawal',
-                              fontWeight: FontWeight.w800,
-                              fontSize: 54,
-                              height: 1.05,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          GlassCard(
-                            radius: 999,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 7,
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  // حبة زجاجية ذهبية نابضة بهدوء.
-                                  Container(
-                                    width: 13,
-                                    height: 13,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      gradient: RadialGradient(
-                                        center: const Alignment(-0.4, -0.4),
-                                        colors: [
-                                          PColors.goldPale,
-                                          PColors.goldBright.withValues(
-                                            alpha: 0.75 + 0.25 * t,
-                                          ),
-                                          PColors.goldDeep,
-                                        ],
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: PColors.goldBright.withValues(
-                                            alpha: 0.35 + 0.4 * t,
-                                          ),
-                                          blurRadius: 10,
-                                          spreadRadius: 1,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'بعد ${widget.countdown}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w800,
-                                      fontFeatures: [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // حدّ ذهبي مزدوج على قوس المحراب.
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: ScallopArchBorderPainter(glow: t),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
           ),
-        ),
+          const SizedBox(height: 10),
+          Text(
+            isPrayer ? 'الصلاة القادمة' : 'القادم',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: PColors.ivory.withValues(alpha: 0.85),
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              nextName,
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: PColors.goldBright,
+                fontFamily: 'Amiri',
+                fontWeight: FontWeight.w700,
+                fontSize: 40,
+                height: 1.25,
+              ),
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              timeText,
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: PColors.ivory,
+                fontFamily: 'Tajawal',
+                fontWeight: FontWeight.w800,
+                fontSize: 54,
+                height: 1.05,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+            decoration: BoxDecoration(
+              color: PColors.deepBlue,
+              borderRadius: BorderRadius.circular(Radii.pill),
+              border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'بعد $countdown',
+                maxLines: 1,
+                softWrap: false,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: PColors.ivory,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

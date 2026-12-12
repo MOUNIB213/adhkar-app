@@ -1,5 +1,4 @@
-/// اختبارات إعادة التصميم الزجاجية v3.0: شاشة الترحيب،
-/// التنقّل العائم الزجاجي، واحترام تقليل الحركة.
+/// اختبارات الترحيب والتنقّل النظيف v4.0 واحترام تقليل الحركة.
 library;
 
 import 'package:adhkar_app/app_state.dart';
@@ -52,7 +51,7 @@ void main() {
     expect(find.byType(WelcomeSplash), findsNothing);
   });
 
-  testWidgets('بطاقة زجاجية رئيسية تستعمل blur والقائمة لا', (tester) async {
+  testWidgets('البطاقات نظيفة مسطحة بلا blur', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(Brightness.dark),
@@ -67,7 +66,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

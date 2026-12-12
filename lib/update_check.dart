@@ -273,33 +273,42 @@ Future<void> showUpdateDialog(BuildContext context, ReleaseInfo release) {
   return showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      // سطح مسطح هادئ؛ حشوة جانبية آمنة عند عرض 320.
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: Row(
         children: [
-          const FluentIcon('assets/icons/sparkles.png', size: 40),
+          const FluentIcon('assets/icons/sparkles.png', size: 36),
           const SizedBox(width: 10),
           const Expanded(child: Text('يوجد تحديث جديد 🎉')),
         ],
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'الإصدار ${release.version} متاح الآن '
-              '(إصدارك الحالي $appVersion).',
-              style: Theme.of(dialogContext).textTheme.bodyLarge,
-            ),
-            if (notes.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(notes, style: Theme.of(dialogContext).textTheme.bodyMedium),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'الإصدار ${release.version} متاح الآن '
+                '(إصدارك الحالي $appVersion).',
+                style: Theme.of(dialogContext).textTheme.bodyLarge,
+              ),
+              if (notes.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  notes,
+                  style: Theme.of(dialogContext).textTheme.bodyMedium,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       actions: [
         TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: () async {
             final prefs = await SharedPreferences.getInstance();
             await UpdateChecker(prefs: prefs).dismiss(release.version);
@@ -308,6 +317,7 @@ Future<void> showUpdateDialog(BuildContext context, ReleaseInfo release) {
           child: const Text('لاحقاً'),
         ),
         FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: () async {
             final ok = await launchUrl(
               Uri.parse(release.downloadUrl),

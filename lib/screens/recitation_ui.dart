@@ -1,4 +1,4 @@
-/// واجهة التلاوة v2.1: اختيار القارئ (بحث/معاينة/مؤشر محدد)،
+/// واجهة التلاوة v4.0.0 نظيفة: اختيار القارئ (بحث/معاينة/مؤشر محدد)،
 /// إعدادات التلاوة والكاش، شريط المشغّل الكامل داخل القارئ،
 /// والمشغّل المصغّر أثناء التنقل. كلها على المشغّل العالمي
 /// الواحد [RecitationService] — لا مشغّلان معًا أبدًا.
@@ -201,9 +201,26 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
                 const SizedBox(height: 12),
                 TextField(
                   onChanged: (v) => setState(() => _query = v),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'ابحث باسم القارئ…',
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    fillColor: context.palette.card,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: context.palette.line),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: context.palette.line),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(
+                        color: PColors.gold,
+                        width: 1.4,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -243,13 +260,12 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
                                 width: 46,
                                 height: 46,
                                 decoration: BoxDecoration(
-                                  gradient: isSelected
-                                      ? PColors.goldGradient
-                                      : PColors.heroGradient,
+                                  color: isSelected
+                                      ? PColors.goldDeep
+                                      : PColors.goldDeep.withValues(
+                                          alpha: 0.12,
+                                        ),
                                   shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: PColors.gold.withValues(alpha: 0.7),
-                                  ),
                                 ),
                                 alignment: Alignment.center,
                                 child: Icon(
@@ -257,8 +273,8 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
                                       ? Icons.check
                                       : Icons.record_voice_over,
                                   color: isSelected
-                                      ? PColors.navy
-                                      : PColors.goldBright,
+                                      ? PColors.ivory
+                                      : context.palette.accentText,
                                   size: 23,
                                 ),
                               ),
@@ -304,7 +320,7 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
                                             ? Icons.pause_circle_filled
                                             : Icons.play_circle_outline,
                                         size: 32,
-                                        color: PColors.gold,
+                                        color: context.palette.accentText,
                                       ),
                                 onPressed: () => _preview(app, reciter),
                               ),
@@ -410,7 +426,7 @@ class _RecitationSettingsCardState extends State<RecitationSettingsCard> {
   Widget build(BuildContext context) {
     final app = widget.app;
     final last = app.lastRecitation;
-    return PremiumCard(
+    return WashiCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -439,6 +455,7 @@ class _RecitationSettingsCardState extends State<RecitationSettingsCard> {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () async {
                 await showReciterPicker(context);
                 await _loadCacheInfo();
@@ -460,25 +477,31 @@ class _RecitationSettingsCardState extends State<RecitationSettingsCard> {
           const SizedBox(height: 4),
           Text('التكرار', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
-          SegmentedButton<RecitationRepeat>(
-            segments: const [
-              ButtonSegment(value: RecitationRepeat.off, label: Text('بلا')),
-              ButtonSegment(value: RecitationRepeat.ayah, label: Text('الآية')),
-              ButtonSegment(
-                value: RecitationRepeat.surah,
-                label: Text('السورة'),
-              ),
-            ],
-            selected: {app.repeatMode},
-            onSelectionChanged: (s) async {
-              await app.setRepeatMode(s.first);
-              configureRecitation(app);
-            },
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<RecitationRepeat>(
+              segments: const [
+                ButtonSegment(value: RecitationRepeat.off, label: Text('بلا')),
+                ButtonSegment(
+                  value: RecitationRepeat.ayah,
+                  label: Text('الآية'),
+                ),
+                ButtonSegment(
+                  value: RecitationRepeat.surah,
+                  label: Text('السورة'),
+                ),
+              ],
+              selected: {app.repeatMode},
+              onSelectionChanged: (s) async {
+                await app.setRepeatMode(s.first);
+                configureRecitation(app);
+              },
+            ),
           ),
           const Divider(height: 26),
           Row(
             children: [
-              const Icon(Icons.history, color: PColors.gold),
+              Icon(Icons.history, color: context.palette.accentText),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -500,6 +523,9 @@ class _RecitationSettingsCardState extends State<RecitationSettingsCard> {
               ),
               if (last != null && widget.onResumeLast != null)
                 FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
                   onPressed: () => widget.onResumeLast!(last.surah, last.ayah),
                   child: const Text('استئناف'),
                 ),
@@ -508,7 +534,7 @@ class _RecitationSettingsCardState extends State<RecitationSettingsCard> {
           const Divider(height: 26),
           Row(
             children: [
-              const Icon(Icons.storage_outlined, color: PColors.gold),
+              Icon(Icons.storage_outlined, color: context.palette.accentText),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -526,6 +552,9 @@ class _RecitationSettingsCardState extends State<RecitationSettingsCard> {
                 ),
               ),
               OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                ),
                 onPressed: (_cacheBytes ?? 0) == 0 ? null : _clearCache,
                 child: const Text('مسح'),
               ),
@@ -554,8 +583,7 @@ class _TransportButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = controller.status;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = dark ? PColors.goldBright : PColors.navy;
+    final accent = context.palette.accentText;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -563,7 +591,6 @@ class _TransportButtons extends StatelessWidget {
           tooltip: controller.isFullSurahMode
               ? 'السورة السابقة'
               : 'الآية السابقة',
-          visualDensity: compact ? VisualDensity.compact : null,
           icon: const Icon(Icons.skip_next),
           onPressed: controller.isActive && !controller.isPreview
               ? controller.previous
@@ -606,7 +633,6 @@ class _TransportButtons extends StatelessWidget {
           tooltip: controller.isFullSurahMode
               ? 'السورة التالية'
               : 'الآية التالية',
-          visualDensity: compact ? VisualDensity.compact : null,
           icon: const Icon(Icons.skip_previous),
           onPressed: controller.isActive && !controller.isPreview
               ? controller.next
@@ -646,10 +672,13 @@ class FullPlayerBar extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-            child: GlassSurface(
-              blur: true,
-              radius: Radii.lg,
+            child: Container(
               padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+              decoration: BoxDecoration(
+                color: context.palette.card,
+                borderRadius: BorderRadius.circular(Radii.lg),
+                border: Border.all(color: context.palette.line),
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -701,6 +730,9 @@ class FullPlayerBar extends StatelessWidget {
                         onPressed: () => showReciterPicker(context),
                       ),
                       TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
                         onPressed: onCycleRate,
                         child: Text(
                           '${rate == rate.roundToDouble() ? rate.toInt() : rate}×',
@@ -801,76 +833,91 @@ class MiniPlayerBar extends StatelessWidget {
         }
         final surah = controller.surah!;
         final ayah = controller.ayah ?? 1;
-        final dark = Theme.of(context).brightness == Brightness.dark;
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-          child: GlassCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            radius: 22,
-            onTap: controller.isPreview ? null : () => onOpen(surah, ayah),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    gradient: PColors.heroGradient,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.graphic_eq,
-                    color: PColors.goldBright,
-                    size: 21,
-                  ),
+          child: Material(
+            color: context.palette.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: context.palette.line),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: controller.isPreview ? null : () => onOpen(surah, ayah),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Row(
                     children: [
-                      Text(
-                        controller.isPreview
-                            ? 'معاينة: ${controller.reciter.nameAr}'
-                            : controller.isFullSurahMode
-                            ? 'سورة ${surahs[surah - 1].name} • كاملة'
-                            : 'سورة ${surahs[surah - 1].name} • الآية $ayah',
-                        style: Theme.of(context).textTheme.titleSmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        switch (controller.status) {
-                          RecitationStatus.loading =>
-                            controller.isFullSurahMode
-                                ? 'جارٍ تحميل السورة كاملة…'
-                                : 'جارٍ تحميل الآية…',
-                          RecitationStatus.error =>
-                            controller.error ?? 'تعذّرت التلاوة',
-                          _ => 'بصوت ${controller.reciter.nameAr}',
-                        },
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: dark ? PColors.nightSoft : PColors.inkSoft,
+                      // الأيقونة الزخرفية تختفي في العرض الضيق كي
+                      // تبقى أزرار التحكم 48 ولا يُقصّ النص.
+                      if (constraints.maxWidth >= 380) ...[
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: PColors.goldDeep.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.graphic_eq,
+                            color: context.palette.accentText,
+                            size: 21,
+                          ),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              controller.isPreview
+                                  ? 'معاينة: ${controller.reciter.nameAr}'
+                                  : controller.isFullSurahMode
+                                  ? 'سورة ${surahs[surah - 1].name} • كاملة'
+                                  : 'سورة ${surahs[surah - 1].name} • الآية $ayah',
+                              style: Theme.of(context).textTheme.titleSmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              switch (controller.status) {
+                                RecitationStatus.loading =>
+                                  controller.isFullSurahMode
+                                      ? 'جارٍ تحميل السورة كاملة…'
+                                      : 'جارٍ تحميل الآية…',
+                                RecitationStatus.error =>
+                                  controller.error ?? 'تعذّرت التلاوة',
+                                _ => 'بصوت ${controller.reciter.nameAr}',
+                              },
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: context.palette.soft),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      _TransportButtons(
+                        controller: controller,
+                        compact: true,
+                        onPlay: () => controller.playFrom(surah, ayah),
+                      ),
+                      IconButton(
+                        tooltip: 'إيقاف التلاوة',
+                        icon: const Icon(Icons.close),
+                        onPressed: controller.stop,
                       ),
                     ],
                   ),
                 ),
-                _TransportButtons(
-                  controller: controller,
-                  compact: true,
-                  onPlay: () => controller.playFrom(surah, ayah),
-                ),
-                IconButton(
-                  tooltip: 'إيقاف التلاوة',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close),
-                  onPressed: controller.stop,
-                ),
-              ],
+              ),
             ),
           ),
         );
