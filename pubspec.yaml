@@ -1,7 +1,7 @@
 name: adhkar_app
 description: "ذكر — أذكار ومواقيت الصلاة: تطبيق جزائري نظيف وهادئ بلا زخارف (Adhkar & prayer times)."
 publish_to: 'none'
-version: 4.0.0+14
+version: 4.1.0+15
 
 environment:
   sdk: ^3.14.0

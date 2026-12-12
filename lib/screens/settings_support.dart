@@ -405,13 +405,40 @@ class _ReminderCard extends StatefulWidget {
 
 class _ReminderCardState extends State<_ReminderCard> {
   PrayerNotificationService get _service => PrayerNotificationService.instance;
+  AdhanPermissionStatus? _adhanStatus;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshAdhanStatus();
+  }
+
+  Future<void> _refreshAdhanStatus() async {
+    final status = await _service.adhanPermissionStatus();
+    if (mounted) setState(() => _adhanStatus = status);
+  }
 
   Future<void> _apply({bool requestPermission = false}) async {
     await _service.applySettings(
       widget.app,
       requestPermission: requestPermission,
     );
+    await _refreshAdhanStatus();
     if (mounted) setState(() {});
+  }
+
+  Widget _permissionRow(String label, bool ok, VoidCallback onGrant) {
+    return Row(
+      children: [
+        Expanded(child: Text('$label: ${ok ? 'مفعّل' : 'غير مفعّل'}')),
+        if (!ok)
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: onGrant,
+            child: const Text('تفعيل'),
+          ),
+      ],
+    );
   }
 
   @override
@@ -492,17 +519,116 @@ class _ReminderCardState extends State<_ReminderCard> {
             contentPadding: EdgeInsets.zero,
             title: const Text('الآذان عند دخول الوقت'),
             subtitle: const Text(
-              'يُسمَع الآذان كاملًا بدل نغمة التنبيه. قد يقطعه إلغاء '
-              'الإشعار، وقد يكتمه «عدم الإزعاج» حسب إعدادات الجهاز.',
+              'يُسمَع الآذان كاملًا حتى والتطبيق مغلق، مستقلًا عن '
+              'تنبيه «عند دخول الوقت».',
             ),
             value: _service.adhanAtTime(app.prefs),
-            onChanged: master && notifyAt
-                ? (v) async {
-                    await _service.setAdhanAtTime(app.prefs, v);
-                    await _apply(requestPermission: v);
-                  }
-                : null,
+            onChanged: (v) async {
+              await _service.setAdhanAtTime(app.prefs, v);
+              await _apply(requestPermission: v);
+            },
           ),
+          if (_service.adhanAtTime(app.prefs)) ...[
+            const Text(
+              'الصلوات التي يُرفع فيها الأذان',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+            for (final prayer in prayers.where((e) => e.isPrayer))
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text('أذان ${prayer.name}'),
+                value: _service.adhanForPrayer(app.prefs, prayer.key),
+                onChanged: (v) async {
+                  await _service.setAdhanForPrayer(app.prefs, prayer.key, v);
+                  await _apply(requestPermission: v);
+                },
+              ),
+            const SizedBox(height: 8),
+            const Text(
+              'صوت الأذان',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+            for (final sound in adhanSounds)
+              RadioListTile<String>(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(sound.name),
+                subtitle: Text(sound.description),
+                value: sound.id,
+                // ignore: deprecated_member_use
+                groupValue: _service.adhanSound(app.prefs).id,
+                // ignore: deprecated_member_use
+                onChanged: (id) async {
+                  if (id == null) return;
+                  final selected = adhanSoundById(id);
+                  await _service.setAdhanSound(app.prefs, selected);
+                  await _apply(requestPermission: !selected.isSilent);
+                  if (!selected.isSilent) {
+                    await _service.testAdhan(selected);
+                  }
+                },
+              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: _service.adhanSound(app.prefs).isSilent
+                      ? null
+                      : () async {
+                          await _service.requestPermission();
+                          await _service.testAdhan(
+                            _service.adhanSound(app.prefs),
+                          );
+                        },
+                  icon: const FluentIcon('assets/icons/bell.png', size: 24),
+                  label: const Text('اختبار الأذان الآن'),
+                ),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: _service.stopAdhan,
+                  child: const Text('إيقاف'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (_adhanStatus != null) ...[
+              _permissionRow(
+                'إذن الإشعارات',
+                _adhanStatus!.notifications,
+                () async {
+                  await _service.requestPermission();
+                  await _apply();
+                },
+              ),
+              _permissionRow(
+                'المنبّهات الدقيقة (الأذان في وقته)',
+                _adhanStatus!.exactAlarms,
+                () async {
+                  await _service.requestExactAlarmsPermission();
+                  await _apply();
+                },
+              ),
+              _permissionRow(
+                'استثناء توفير البطارية',
+                _adhanStatus!.batteryUnrestricted,
+                () async {
+                  await _service.requestBatteryUnrestricted();
+                  await _refreshAdhanStatus();
+                },
+              ),
+              const Text(
+                'إن بقي إذن ناقصًا فقد يتأخر الأذان أو لا يظهر إشعاره. '
+                'فعّل الثلاثة، ولا تقيّد التطبيق من إعدادات البطارية.',
+              ),
+            ],
+          ],
           const Divider(height: 26),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

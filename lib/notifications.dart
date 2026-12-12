@@ -9,11 +9,11 @@
 ///   (v1.4.0) فيُجدول دقيقًا ([AndroidScheduleMode.exactAllowWhileIdle])
 ///   إن مُنح إذن SCHEDULE_EXACT_ALARM — يُطلب من الإعدادات فقط —
 ///   وإلا رجع لغير الدقيق تلقائيًا دون كسر أي تنبيه.
-/// - الآذان (v1.4.0): قناة منفصلة بصوت آذان كامل
-///   (res/raw/adhan.mp3) واستعمال صوت «منبّه» (USAGE_ALARM) كي
-///   يُسمَع حتى في الوضع الصامت عادةً. حدوده: إلغاء الإشعار أو
-///   النقر عليه قد يقطع الصوت، و«عدم الإزعاج» قد يكتمه حسب
-///   إعدادات الجهاز، وبعض الشركات تقطع أصوات القنوات الطويلة.
+/// - الآذان (v4.1.0): لم يعد صوت إشعار طويلًا فقط؛ فبعض الشركات
+///   تقطع أصوات القنوات الطويلة أو تكتمها بإعدادات القناة. يُجدول
+///   الآن منبّه أندرويد أصلي يوقظ خدمة أمامية تشغّل الملف كاملًا
+///   بـUSAGE_ALARM مع زر إيقاف، ويُعاد بعد الإقلاع/تغيير الوقت.
+///   إشعار flutter_local_notifications يبقى احتياطًا إن تعذّر الأصلي.
 /// - مفتاحا «قبل/عند» محفوظان هنا مباشرة في SharedPreferences
 ///   (لا في app_state) بمفتاحين خاصين، افتراضيًا مفعّلان.
 /// - الودجت: قناة MethodChannel ترسل الصلاة القادمة للجانب الأصلي
@@ -144,6 +144,8 @@ enum NotificationKind { normal, atTime, adhan }
 NotificationKind notificationKindFor(
   PlannedNotification n, {
   required bool adhanEnabled,
+  Set<String>? adhanPrayers,
+  bool soundEnabled = true,
 }) {
   final isAtTimePrayer =
       !n.isBefore &&
@@ -151,7 +153,116 @@ NotificationKind notificationKindFor(
       n.prayerKey != kahfPayload &&
       !n.prayerKey.startsWith('adhkar:');
   if (!isAtTimePrayer) return NotificationKind.normal;
-  return adhanEnabled ? NotificationKind.adhan : NotificationKind.atTime;
+  final prayerEnabled = adhanPrayers?.contains(n.prayerKey) ?? true;
+  return adhanEnabled && prayerEnabled && soundEnabled
+      ? NotificationKind.adhan
+      : NotificationKind.atTime;
+}
+
+/// صوت أذان قابل للاختيار. المصادر والتراخيص موثقة في
+/// ADHAN_SOUNDS.md؛ لا صوت مولّد ولا من مصدر محمي.
+class AdhanSound {
+  const AdhanSound({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.resource,
+    required this.channelId,
+  });
+  final String id;
+  final String name;
+  final String description;
+
+  /// اسم ملف res/raw دون امتداد، أو null لخيار التنبيه فقط.
+  final String? resource;
+
+  /// قناة مستقلة لكل صوت (قنوات أندرويد لا تبدّل صوتها بعد الإنشاء).
+  final String channelId;
+  bool get isSilent => resource == null;
+}
+
+const List<AdhanSound> adhanSounds = [
+  AdhanSound(
+    id: 'beautiful',
+    name: 'الأذان الحالي',
+    description: 'Beautiful adhan — Adam-synagda (CC0)',
+    resource: 'adhan',
+    channelId: 'adhan_at_time_v2_beautiful',
+  ),
+  AdhanSound(
+    id: 'azeez',
+    name: 'أذان قصير — عاقب عزيز',
+    description: 'The Adhan — Aaqib Azeez / Atcovi (CC0)',
+    resource: 'adhan_azeez',
+    channelId: 'adhan_at_time_v2_azeez',
+  ),
+  AdhanSound(
+    id: 'andrewler',
+    name: 'أذان هادئ — أندرولر',
+    description: 'Azan.ogg — Andrewler (CC BY-SA 4.0)',
+    resource: 'adhan_andrewler',
+    channelId: 'adhan_at_time_v2_andrewler',
+  ),
+  AdhanSound(
+    id: 'silent',
+    name: 'بدون صوت — تنبيه فقط',
+    description: 'إشعار عند دخول الوقت دون تشغيل أذان',
+    resource: null,
+    channelId: 'prayer_reminders',
+  ),
+];
+
+AdhanSound adhanSoundById(String? id) => adhanSounds.firstWhere(
+  (sound) => sound.id == id,
+  orElse: () => adhanSounds.first,
+);
+
+const List<String> adhanPrayerKeys = [
+  'fajr',
+  'dhuhr',
+  'asr',
+  'maghrib',
+  'isha',
+];
+
+/// منبّهات الأذان الأصلية المخططة (نقية وقابلة للاختبار).
+List<PlannedNotification> planAdhanAlarms({
+  required DateTime now,
+  required Wilaya wilaya,
+  String method = 'MWL',
+  int asrFactor = 1,
+  Map<String, int> offsetsMinutes = const {},
+  required bool globalEnabled,
+  required Set<String> enabledPrayers,
+  required AdhanSound sound,
+  int days = 7,
+}) {
+  if (!globalEnabled || sound.isSilent || enabledPrayers.isEmpty) {
+    return const [];
+  }
+  return planNotifications(
+    now: now,
+    wilaya: wilaya,
+    method: method,
+    asrFactor: asrFactor,
+    remindBeforeMinutes: 0,
+    atTime: true,
+    before: false,
+    days: days,
+    offsetsMinutes: offsetsMinutes,
+  ).where((n) => enabledPrayers.contains(n.prayerKey)).toList();
+}
+
+/// حالة أذونات الأذان لعرضها في الإعدادات.
+class AdhanPermissionStatus {
+  const AdhanPermissionStatus({
+    required this.notifications,
+    required this.exactAlarms,
+    required this.batteryUnrestricted,
+  });
+  final bool notifications;
+  final bool exactAlarms;
+  final bool batteryUnrestricted;
 }
 
 /// حمولات نقر تذكيرات v1.3.0.
@@ -276,14 +387,18 @@ class PrayerNotificationService {
   PrayerNotificationService({
     FlutterLocalNotificationsPlugin? plugin,
     MethodChannel? widgetChannel,
+    MethodChannel? adhanChannel,
   }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
        _widgetChannel =
-           widgetChannel ?? const MethodChannel('com.mounibdev.adhkar/widget');
+           widgetChannel ?? const MethodChannel('com.mounibdev.adhkar/widget'),
+       _adhanChannel =
+           adhanChannel ?? const MethodChannel('com.mounibdev.adhkar/adhan');
 
   static final PrayerNotificationService instance = PrayerNotificationService();
 
   final FlutterLocalNotificationsPlugin _plugin;
   final MethodChannel _widgetChannel;
+  final MethodChannel _adhanChannel;
   bool _initialized = false;
 
   static const String notifyBeforeKey = notifyBeforePrefKey;
@@ -317,8 +432,10 @@ class PrayerNotificationService {
 
   static const String _channelId = 'prayer_reminders';
   static const String _channelName = 'تذكيرات الصلاة';
-  static const String _adhanChannelId = 'adhan_at_time';
   static const String _adhanChannelName = 'الآذان عند دخول الوقت';
+  static const String adhanSoundKey = 'adhkar:adhan:sound';
+  static String adhanPrayerKey(String prayerKey) =>
+      'adhkar:adhan:prayer:$prayerKey';
 
   // ---- مفتاحا قبل/عند (افتراضيًا مفعّلان) ----
 
@@ -338,6 +455,32 @@ class PrayerNotificationService {
 
   Future<void> setAdhanAtTime(SharedPreferences prefs, bool value) =>
       _setToggle(prefs, adhanKey, value);
+
+  /// أذان كل صلاة مستقلًا (افتراضيًا مفعّل للخمس).
+  bool adhanForPrayer(SharedPreferences prefs, String prayerKey) =>
+      prefs.getBool(adhanPrayerKey(prayerKey)) ?? true;
+
+  Set<String> adhanEnabledPrayers(SharedPreferences prefs) => {
+    for (final key in adhanPrayerKeys)
+      if (adhanForPrayer(prefs, key)) key,
+  };
+
+  Future<void> setAdhanForPrayer(
+    SharedPreferences prefs,
+    String prayerKey,
+    bool value,
+  ) => _setToggle(prefs, adhanPrayerKey(prayerKey), value);
+
+  AdhanSound adhanSound(SharedPreferences prefs) =>
+      adhanSoundById(prefs.getString(adhanSoundKey));
+
+  Future<void> setAdhanSound(SharedPreferences prefs, AdhanSound sound) async {
+    await prefs.setString(adhanSoundKey, sound.id);
+    await prefs.setInt(
+      syncSettingsUpdatedAtKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+  }
 
   // ---- مفاتيح v1.3.0: الكهف وأذكار الصباح/المساء (افتراضيًا مفعّلة،
   // مستقلة عن مفتاح تذكيرات الصلاة الرئيسي) ----
@@ -442,6 +585,99 @@ class PrayerNotificationService {
     }
   }
 
+  Future<bool> notificationsEnabled() async {
+    try {
+      await initialize();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      return await android?.areNotificationsEnabled() ?? true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<AdhanPermissionStatus> adhanPermissionStatus() async {
+    var battery = true;
+    try {
+      final status = await _adhanChannel.invokeMapMethod<String, Object?>(
+        'status',
+      );
+      battery = status?['batteryUnrestricted'] == true;
+    } catch (_) {
+      // غير أندرويد/اختبارات.
+    }
+    return AdhanPermissionStatus(
+      notifications: await notificationsEnabled(),
+      exactAlarms: await canScheduleExact(),
+      batteryUnrestricted: battery,
+    );
+  }
+
+  Future<void> requestBatteryUnrestricted() async {
+    try {
+      await _adhanChannel.invokeMethod<void>('requestBatteryUnrestricted');
+    } catch (e) {
+      debugPrint('PrayerNotificationService.battery: $e');
+    }
+  }
+
+  /// اختبار/معاينة فورية بالخدمة الأصلية نفسها المستخدمة وقت الصلاة.
+  Future<bool> testAdhan(AdhanSound sound) async {
+    if (sound.isSilent) return false;
+    try {
+      return await _adhanChannel.invokeMethod<bool>('playNow', {
+            'sound': sound.resource,
+            'title': 'اختبار الأذان',
+            'body': sound.name,
+          }) ??
+          false;
+    } catch (e) {
+      debugPrint('PrayerNotificationService.testAdhan: $e');
+      return false;
+    }
+  }
+
+  Future<void> stopAdhan() async {
+    try {
+      await _adhanChannel.invokeMethod<void>('stop');
+    } catch (_) {}
+  }
+
+  Future<bool> _scheduleNativeAdhan(
+    List<PlannedNotification> alarms,
+    AdhanSound sound,
+    tz.Location location,
+  ) async {
+    try {
+      return await _adhanChannel.invokeMethod<bool>('schedule', {
+            'alarms': [
+              for (final n in alarms)
+                {
+                  'id': n.id,
+                  'atMillis': tz.TZDateTime(
+                    location,
+                    n.at.year,
+                    n.at.month,
+                    n.at.day,
+                    n.at.hour,
+                    n.at.minute,
+                  ).millisecondsSinceEpoch,
+                  'title': n.title,
+                  'body': n.body,
+                  'sound': sound.resource,
+                  'prayerKey': n.prayerKey,
+                },
+            ],
+          }) ??
+          false;
+    } catch (e) {
+      debugPrint('PrayerNotificationService.nativeAdhan: $e');
+      return false;
+    }
+  }
+
   // ---- الجدولة ----
 
   /// إلغاء الكل وإعادة الجدولة حسب إعدادات [app] الحالية،
@@ -488,17 +724,35 @@ class PrayerNotificationService {
           eveningAdhkar: adhkarEveningReminder(app.prefs),
         ),
       ];
-      if (planned.isEmpty) return;
       final adhanEnabled = adhanAtTime(app.prefs);
-      // إذن الدقة يُطلب فقط عند تفعيل «عند الوقت» من الإعدادات.
+      final enabledAdhanPrayers = adhanEnabledPrayers(app.prefs);
+      final sound = adhanSound(app.prefs);
       var exact = await canScheduleExact();
-      if (requestPermission && at && app.remindersEnabled && !exact) {
+      if (requestPermission && (at || adhanEnabled) && !exact) {
         await requestExactAlarmsPermission();
         exact = await canScheduleExact();
       }
-      // المواقيت وقت جداري جزائري: نبني TZDateTime من مكوّنات الجدار
-      // في منطقة Africa/Algiers كي تصحّ اللحظة حتى لو منطقة الجهاز مختلفة.
       final algiers = tz.getLocation('Africa/Algiers');
+      // الأذان مستقل عن مفتاحي التذكيرات و«عند الوقت»: إطفاء تنبيه
+      // عادي لا يجب أن يلغي الأذان بصمت (سبب خفي لعدم الأذان).
+      final adhanAlarms = planAdhanAlarms(
+        now: effectiveNow,
+        wilaya: app.wilaya,
+        method: app.method,
+        asrFactor: app.asrFactor,
+        offsetsMinutes: app.prayerOffsets,
+        globalEnabled: adhanEnabled,
+        enabledPrayers: enabledAdhanPrayers,
+        sound: sound,
+      );
+      final nativeScheduled = await _scheduleNativeAdhan(
+        adhanAlarms,
+        sound,
+        algiers,
+      );
+      final nativeIds = nativeScheduled
+          ? adhanAlarms.map((n) => n.id).toSet()
+          : const <int>{};
       const details = NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
@@ -508,45 +762,72 @@ class PrayerNotificationService {
           priority: Priority.high,
         ),
       );
-      // قناة الآذان: صوت كامل من res/raw، استعمال «منبّه» وأهمية
-      // قصوى. ملاحظة: إعدادات القناة تُثبَّت عند أول إنشاء على
-      // الجهاز؛ تغيير الصوت لاحقًا يحتاج معرّف قناة جديدًا.
-      const adhanDetails = NotificationDetails(
+      // احتياط فقط إن تعذّرت الخدمة الأصلية: قناة مستقلة لكل صوت.
+      final adhanDetails = NotificationDetails(
         android: AndroidNotificationDetails(
-          _adhanChannelId,
+          sound.channelId,
           _adhanChannelName,
           channelDescription: 'يُسمَع الآذان كاملًا عند دخول وقت الصلاة',
           importance: Importance.max,
           priority: Priority.max,
           category: AndroidNotificationCategory.alarm,
-          sound: RawResourceAndroidNotificationSound('adhan'),
+          sound: sound.resource == null
+              ? null
+              : RawResourceAndroidNotificationSound(sound.resource!),
           audioAttributesUsage: AudioAttributesUsage.alarm,
-          playSound: true,
+          playSound: !sound.isSilent,
         ),
       );
-      for (final n in planned) {
-        final kind = notificationKindFor(n, adhanEnabled: adhanEnabled);
-        await _plugin.zonedSchedule(
-          id: n.id,
-          title: n.title,
-          body: n.body,
-          scheduledDate: tz.TZDateTime(
-            algiers,
-            n.at.year,
-            n.at.month,
-            n.at.day,
-            n.at.hour,
-            n.at.minute,
+      // إن كان «عند الوقت» مطفأً وتعذّر الأصلي، أضف احتياط الأذان.
+      final toSchedule = <PlannedNotification>[
+        ...planned.where((n) => !nativeIds.contains(n.id)),
+        if (!nativeScheduled)
+          ...adhanAlarms.where(
+            (alarm) => !planned.any((n) => n.id == alarm.id),
           ),
-          notificationDetails: kind == NotificationKind.adhan
-              ? adhanDetails
-              : details,
-          // «عند الوقت»/الآذان دقيق إن مُنح الإذن، والباقي غير دقيق.
-          androidScheduleMode: kind != NotificationKind.normal && exact
-              ? AndroidScheduleMode.exactAllowWhileIdle
-              : AndroidScheduleMode.inexactAllowWhileIdle,
-          payload: n.payload,
+      ];
+      for (final n in toSchedule) {
+        final kind = notificationKindFor(
+          n,
+          adhanEnabled: adhanEnabled,
+          adhanPrayers: enabledAdhanPrayers,
+          soundEnabled: !sound.isSilent,
         );
+        final scheduledDate = tz.TZDateTime(
+          algiers,
+          n.at.year,
+          n.at.month,
+          n.at.day,
+          n.at.hour,
+          n.at.minute,
+        );
+        Future<void> schedule(AndroidScheduleMode mode) =>
+            _plugin.zonedSchedule(
+              id: n.id,
+              title: n.title,
+              body: n.body,
+              scheduledDate: scheduledDate,
+              notificationDetails: kind == NotificationKind.adhan
+                  ? adhanDetails
+                  : details,
+              androidScheduleMode: mode,
+              payload: n.payload,
+            );
+        try {
+          await schedule(
+            kind != NotificationKind.normal && exact
+                ? AndroidScheduleMode.exactAllowWhileIdle
+                : AndroidScheduleMode.inexactAllowWhileIdle,
+          );
+        } catch (e) {
+          // فشل تنبيه واحد (مثل سحب إذن الدقة) لا يلغي الباقي.
+          debugPrint('schedule ${n.id}: $e');
+          try {
+            await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
+          } catch (e2) {
+            debugPrint('schedule fallback ${n.id}: $e2');
+          }
+        }
       }
     } catch (e) {
       // منصة بلا دعم/قناة مفقودة: لا نُسقط التطبيق بسبب تنبيه.

@@ -811,6 +811,11 @@ abstract final class ExportData {
     'adhkar:notifyBefore',
     'adhkar:notifyAt',
     'adhkar:adhanAtTime',
+    'adhkar:adhan:prayer:fajr',
+    'adhkar:adhan:prayer:dhuhr',
+    'adhkar:adhan:prayer:asr',
+    'adhkar:adhan:prayer:maghrib',
+    'adhkar:adhan:prayer:isha',
     'adhkar:kahfReminder',
     'adhkar:adhkarMorningReminder',
     'adhkar:adhkarEveningReminder',
@@ -847,6 +852,7 @@ abstract final class ExportData {
     'adhkar:v21:reciter',
     'adhkar:v21:repeatMode',
     'adhkar:v21:lastRecitation',
+    'adhkar:adhan:sound',
   };
   static const Set<String> _stringListKeys = {
     'adhkar:streak:days',

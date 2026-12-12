@@ -450,6 +450,11 @@ class AppController extends ChangeNotifier {
         'notifyBefore': prefs.getBool(notifyBeforePrefKey) ?? true,
         'notifyAt': prefs.getBool(notifyAtPrefKey) ?? true,
         'adhanAtTime': prefs.getBool(adhanAtTimePrefKey) ?? true,
+        'adhanSound': prefs.getString('adhkar:adhan:sound') ?? 'beautiful',
+        'adhanPrayers': {
+          for (final k in ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+            k: prefs.getBool('adhkar:adhan:prayer:$k') ?? true,
+        },
         'kahf': prefs.getBool(kahfReminderPrefKey) ?? true,
         'adhkarMorning': prefs.getBool(adhkarMorningPrefKey) ?? true,
         'adhkarEvening': prefs.getBool(adhkarEveningPrefKey) ?? true,
@@ -526,6 +531,23 @@ class AppController extends ChangeNotifier {
       };
       for (final e in toggleKeys.entries) {
         if (asBool(e.key) != null) await prefs.setBool(e.value, asBool(e.key)!);
+      }
+      if (settings['adhanSound'] is String) {
+        await prefs.setString(
+          'adhkar:adhan:sound',
+          settings['adhanSound'] as String,
+        );
+      }
+      final adhanPrayers = settings['adhanPrayers'];
+      if (adhanPrayers is Map) {
+        for (final k in ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+          if (adhanPrayers[k] is bool) {
+            await prefs.setBool(
+              'adhkar:adhan:prayer:$k',
+              adhanPrayers[k] as bool,
+            );
+          }
+        }
       }
     }
     final settingsAt = (snapshot['settingsUpdatedAt'] as num?)?.toInt();
