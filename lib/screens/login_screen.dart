@@ -1,9 +1,7 @@
-/// شاشة الدخول Premium بأنيميشن ثلاثي الأبعاد:
-/// بطاقة تميل بمنظور Matrix4 يتبع السحب/اللمس، أيقونات Fluent 3D
-/// عائمة على أعماق مختلفة (parallax)، حلقة ذهبية بنجمة ثمانية
-/// دوّارة ببطء خلف الختم، غبار ذهبي ونجوم ليلية، قلب flip بين
-/// الدخول وإنشاء الحساب، وعلامة نجاح عند الدخول. كل الحركة
-/// تحترم إعداد تعطيل الحركة.
+/// شاشة الدخول v3.0 زجاجية: بطاقة زجاجية تميل بمنظور Matrix4
+/// يتبع السحب، أيقونات Fluent 3D عائمة في أقراص زجاجية
+/// (parallax)، حلقة ذهبية دوّارة خلف اللوغو، قلب flip بين
+/// الدخول وإنشاء الحساب، وعلامة نجاح. تحترم تعطيل الحركة.
 library;
 
 import 'dart:async';
@@ -16,6 +14,7 @@ import '../app_state.dart';
 import '../auth.dart';
 import '../config.dart';
 import '../theme.dart';
+import '../ui/glass.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onSignedIn});
@@ -207,10 +206,9 @@ class _LoginScreenState extends State<LoginScreen>
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      body: SeigaihaBackground(
+      body: PremiumBackground(
         child: Stack(
           children: [
-            const Positioned.fill(child: SakuraPetals(count: 20)),
             SafeArea(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -279,14 +277,7 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                     ),
                   ),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
-                    child: Image.asset(
-                      'assets/branding/logo.png',
-                      width: 96,
-                      height: 96,
-                    ),
-                  ),
+                  const BrandLogo(size: 100),
                   const Positioned(
                     bottom: 6,
                     left: 10,
@@ -296,17 +287,17 @@ class _LoginScreenState extends State<LoginScreen>
               ),
             ),
             const SizedBox(height: 10),
-            const Text(
+            const GoldGradientText(
               AppBrand.name,
               style: TextStyle(
                 fontFamily: 'Amiri',
                 fontWeight: FontWeight.w700,
-                fontSize: 44,
+                fontSize: 48,
                 height: 1.15,
               ),
             ),
             Text(
-              '${AppBrand.subtitle} • بوت @$botUsername',
+              '${AppBrand.tagline} • بوت @$botUsername',
               style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
@@ -325,7 +316,12 @@ class _LoginScreenState extends State<LoginScreen>
   ) {
     return Transform.translate(
       offset: Offset(dx + _tiltY * depth, dy - _tiltX * depth),
-      child: FluentIcon(asset, size: size),
+      child: GlassSurface(
+        radius: Radii.pill,
+        padding: const EdgeInsets.all(7),
+        glow: false,
+        child: FluentIcon(asset, size: size),
+      ),
     );
   }
 
@@ -361,7 +357,8 @@ class _LoginScreenState extends State<LoginScreen>
           ..setEntry(3, 2, 0.0012) // منظور حقيقي
           ..rotateX(_tiltX)
           ..rotateY(_tiltY),
-        child: WashiCard(
+        child: PremiumCard(
+          radius: Radii.xl,
           padding: const EdgeInsets.all(22),
           child: AnimatedBuilder(
             animation: _flip,
@@ -455,14 +452,18 @@ class _LoginScreenState extends State<LoginScreen>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: JColors.shu.withValues(alpha: 0.1),
+                color: Theme.of(context).colorScheme.error
+                    .withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: JColors.shu.withValues(alpha: 0.4)),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.error
+                      .withValues(alpha: 0.45),
+                ),
               ),
               child: Text(
                 _error!,
                 style: TextStyle(
-                  color: dark ? JColors.sakura : JColors.shu,
+                  color: Theme.of(context).colorScheme.error,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -521,7 +522,8 @@ class _LoginScreenState extends State<LoginScreen>
   /// شاشة انتظار تأكيد تيليجرام: إنسو دوّار، رمز تحقق قصير للمطابقة
   /// مع رسالة البوت، زر فتح البوت، حالة الانتظار، مهلة وإلغاء.
   Widget _telegramWaitingCard(bool dark) {
-    return WashiCard(
+    return PremiumCard(
+      radius: Radii.xl,
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -639,7 +641,7 @@ class _LoginScreenState extends State<LoginScreen>
               );
               return Transform.scale(
                 scale: 0.6 + 0.4 * t,
-                child: WashiCard(
+                child: PremiumCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 34,
                     vertical: 26,

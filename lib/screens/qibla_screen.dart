@@ -17,6 +17,7 @@ import '../features.dart';
 import '../notifications.dart';
 import '../prayer.dart';
 import '../theme.dart';
+import '../ui/glass.dart';
 import 'v2_screens.dart';
 
 class QiblaScreen extends StatefulWidget {
@@ -99,43 +100,10 @@ class _QiblaScreenState extends State<QiblaScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(Space.page, 8, Space.page, 28),
       children: [
-        Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: V2Colors.emerald.withValues(alpha: 0.13),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: const Icon(
-                Icons.mosque_rounded,
-                color: V2Colors.emerald,
-                size: 28,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'اتجاه القبلة',
-                    style: TextStyle(
-                      fontFamily: 'Tajawal',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 21,
-                      color: dark ? V2Colors.nightText : V2Colors.ink,
-                    ),
-                  ),
-                  Text(
-                    'من ${wilaya.name} نحو الكعبة المشرفة',
-                    style: v2Soft(context),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        GlassHeader(
+          title: 'اتجاه القبلة',
+          subtitle: 'من ${wilaya.name} نحو الكعبة المشرفة',
+          iconAsset: 'assets/icons/mosque.png',
         ),
         const SizedBox(height: 16),
         V2Card(
@@ -222,8 +190,8 @@ class _QiblaScreenState extends State<QiblaScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           decoration: BoxDecoration(
-            gradient: V2Colors.gradient,
-            borderRadius: BorderRadius.circular(24),
+            gradient: PColors.heroGradient,
+            borderRadius: BorderRadius.circular(Radii.lg),
             border: Border.all(color: V2Colors.warm.withValues(alpha: 0.65)),
             boxShadow: [
               BoxShadow(
@@ -365,11 +333,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: V2Colors.emerald.withValues(
-          alpha: v2IsDark(context) ? 0.14 : 0.09,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: V2Colors.emerald.withValues(alpha: 0.35)),
+        color: context.palette.glass,
+        borderRadius: BorderRadius.circular(Radii.md),
+        border: Border.all(color: context.palette.glassBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -495,7 +461,20 @@ class QiblaDialPainter extends CustomPainter {
     canvas.drawCircle(
       center,
       radius,
-      Paint()..color = dark ? V2Colors.darkCard : Colors.white,
+      Paint()
+        ..shader = RadialGradient(
+          colors: dark
+              ? [PColors.deepBlue, PColors.navyDarkest]
+              : [Colors.white, PColors.ivory],
+        ).createShader(Rect.fromCircle(center: center, radius: radius)),
+    );
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = PColors.gold.withValues(alpha: 0.8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
     );
     canvas.drawCircle(
       center,
@@ -559,7 +538,7 @@ class QiblaDialPainter extends CustomPainter {
       'N',
       _point(center, labelRadius, 0),
       21,
-      V2Colors.emeraldDeep,
+      PColors.gold,
       weight: FontWeight.w800,
     );
     _label(canvas, 'E', _point(center, labelRadius, 90), 18, inkColor);
@@ -582,7 +561,7 @@ class QiblaDialPainter extends CustomPainter {
       tip,
       Paint()
         ..shader = const LinearGradient(
-          colors: [V2Colors.emeraldDeep, V2Colors.emeraldBright],
+          colors: [PColors.teal, PColors.goldBright],
         ).createShader(Rect.fromPoints(center, tip))
         ..strokeWidth = 6
         ..strokeCap = StrokeCap.round,
@@ -595,7 +574,7 @@ class QiblaDialPainter extends CustomPainter {
       ..lineTo(headBase.dx + perp.dx * 12, headBase.dy + perp.dy * 12)
       ..lineTo(headBase.dx - perp.dx * 12, headBase.dy - perp.dy * 12)
       ..close();
-    canvas.drawPath(head, Paint()..color = V2Colors.emerald);
+    canvas.drawPath(head, Paint()..color = PColors.gold);
 
     // مركز القرص: الكعبة مرسومة (مكعب أسود بحزام فاتح).
     _drawKaaba(canvas, center, radius * 0.30);

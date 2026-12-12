@@ -1,7 +1,6 @@
-/// أذكار ومواقيت — تطبيق أندرويد لبوت الأذكار @adhkar_is_bot.
-/// هوية Premium v2.1: Midnight Navy وذهبي شمبين وعاجي دافئ،
-/// زخارف إسلامية مرسومة وأيقونات Fluent 3D، عربي RTL كامل،
-/// يعمل محليًا كضيف قبل ربط Firebase.
+/// «ذكر» v3.0 — زجاج إسلامي ليلي: سماء زمردية بنجوم وهلال
+/// وأفق مسجد، أسطح زجاجية بحدود ذهبية مضيئة، شاشة ترحيب
+/// متحركة عند البدء، وأيقونات Fluent 3D. عربي RTL كامل.
 library;
 
 import 'dart:async';
@@ -27,6 +26,8 @@ import 'screens/recitation_ui.dart';
 import 'screens/settings_support.dart';
 import 'sync.dart';
 import 'theme.dart';
+import 'ui/glass.dart';
+import 'ui/welcome.dart';
 import 'update_check.dart';
 
 Future<void> main() async {
@@ -36,12 +37,20 @@ Future<void> main() async {
   runApp(AdhkarApp(controller: AppController(prefs)));
 }
 
-class AdhkarApp extends StatelessWidget {
+class AdhkarApp extends StatefulWidget {
   const AdhkarApp({super.key, required this.controller});
   final AppController controller;
 
   @override
+  State<AdhkarApp> createState() => _AdhkarAppState();
+}
+
+class _AdhkarAppState extends State<AdhkarApp> {
+  bool _welcomeDone = false;
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     return AppScope(
       controller: controller,
       child: ListenableBuilder(
@@ -60,20 +69,30 @@ class AdhkarApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: !controller.onboarded && !controller.hasExistingSettings
-                ? OnboardingScreen(controller: controller)
-                : controller.isLoggedIn
-                ? const MainShell()
-                : LoginScreen(
-                    onSignedIn: (session) async {
-                      await controller.setSession(session);
-                      // مزامنة فورية عند الدخول بإيميل/غوغل (لا شيء
-                      // للضيف/تيليجرام — محليان بتصميم sync.dart).
-                      unawaited(
-                        AccountSyncService.instance.onSignedIn(controller),
-                      );
-                    },
+            home: Stack(
+              children: [
+                !controller.onboarded && !controller.hasExistingSettings
+                    ? OnboardingScreen(controller: controller)
+                    : controller.isLoggedIn
+                    ? const MainShell()
+                    : LoginScreen(
+                        onSignedIn: (session) async {
+                          await controller.setSession(session);
+                          unawaited(
+                            AccountSyncService.instance.onSignedIn(controller),
+                          );
+                        },
+                      ),
+                if (!_welcomeDone)
+                  Positioned.fill(
+                    child: WelcomeSplash(
+                      onDone: () {
+                        if (mounted) setState(() => _welcomeDone = true);
+                      },
+                    ),
                   ),
+              ],
+            ),
           );
         },
       ),
@@ -163,10 +182,28 @@ class _MainShellState extends State<MainShell> {
       children: [
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            onPressed: () => _open(4),
-            icon: const Icon(Icons.chevron_right, size: 22),
-            label: const Text('المزيد'),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 6, 18, 2),
+            child: GlassSurface(
+              radius: Radii.pill,
+              padding: EdgeInsets.zero,
+              glow: false,
+              onTap: () => _open(4),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.chevron_right, size: 20),
+                    SizedBox(width: 4),
+                    Text(
+                      'المزيد',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
         Expanded(child: page),
@@ -213,49 +250,38 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
           ),
-          Container(
-            margin: const EdgeInsets.fromLTRB(8, 6, 8, 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
-              boxShadow: CardTokens.shadow(
-                Theme.of(context).brightness == Brightness.dark,
-              ),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(30),
-              child: NavigationBar(
-                // الصفحات المخفية (5..8) تُبقي التحديد على «المزيد» (4).
-                selectedIndex: selected,
-                onDestinationSelected: _open,
-                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                destinations: [
-                  for (var i = 0; i < _destinations.length; i++)
-                    NavigationDestination(
-                      icon: AnimatedScale(
-                        scale: i == selected ? 1.12 : 1,
-                        duration: MotionPrefs.duration(
-                          context,
-                          const Duration(milliseconds: 260),
-                          Duration.zero,
-                        ),
-                        curve: Curves.easeOutBack,
-                        child: FluentIcon(_destinations[i].$1, size: 26),
+          FloatingGlassNav(
+            child: NavigationBar(
+              // الصفحات المخفية (5..8) تُبقي التحديد على «المزيد» (4).
+              selectedIndex: selected,
+              onDestinationSelected: _open,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: [
+                for (var i = 0; i < _destinations.length; i++)
+                  NavigationDestination(
+                    icon: AnimatedScale(
+                      scale: i == selected ? 1.12 : 1,
+                      duration: MotionPrefs.duration(
+                        context,
+                        const Duration(milliseconds: 260),
+                        Duration.zero,
                       ),
-                      selectedIcon: AnimatedScale(
-                        scale: 1.12,
-                        duration: MotionPrefs.duration(
-                          context,
-                          const Duration(milliseconds: 260),
-                          Duration.zero,
-                        ),
-                        curve: Curves.easeOutBack,
-                        child: FluentIcon(_destinations[i].$1, size: 28),
-                      ),
-                      label: _destinations[i].$2,
+                      curve: Curves.easeOutBack,
+                      child: FluentIcon(_destinations[i].$1, size: 26),
                     ),
-                ],
-              ),
+                    selectedIcon: AnimatedScale(
+                      scale: 1.12,
+                      duration: MotionPrefs.duration(
+                        context,
+                        const Duration(milliseconds: 260),
+                        Duration.zero,
+                      ),
+                      curve: Curves.easeOutBack,
+                      child: FluentIcon(_destinations[i].$1, size: 28),
+                    ),
+                    label: _destinations[i].$2,
+                  ),
+              ],
             ),
           ),
         ],
@@ -281,71 +307,78 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Scaffold(
       body: PremiumBackground(
         child: SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(26),
-                    child: Image.asset(
-                      'assets/branding/logo.png',
-                      width: 104,
-                      height: 104,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: MediaQuery.sizeOf(context).height - 96,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: BrandLogo(size: 112)),
+                  const SizedBox(height: 20),
+                  const Text(
+                    AppBrand.name,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Amiri',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 44,
+                      height: 1.15,
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  AppBrand.name,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Amiri',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 44,
-                    height: 1.15,
+                  Text(
+                    '${AppBrand.tagline} • ${AppBrand.subtitle}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Tajawal',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: context.palette.accentText,
+                    ),
                   ),
-                ),
-                const Text(
-                  AppBrand.subtitle,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Tajawal',
-                    fontWeight: FontWeight.w800,
-                    fontSize: 17,
-                    color: PColors.goldDeep,
+                  const SizedBox(height: 8),
+                  const Text(
+                    'رفيقك اليومي في الصلاة والذكر — مواقيت جزائرية دقيقة، '
+                    'أذكار، مصحف بتلاوة، مسبحة وقبلة، دون إعلانات.',
+                    textAlign: TextAlign.center,
                   ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'رفيقك اليومي في الصلاة والذكر — مواقيت جزائرية دقيقة، '
-                  'أذكار، مصحف بتلاوة، مسبحة وقبلة، دون إعلانات.',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                DropdownButtonFormField<int>(
-                  initialValue: _wilaya,
-                  decoration: const InputDecoration(labelText: 'ولايتك'),
-                  items: [
-                    for (final w in wilayas)
-                      DropdownMenuItem(
-                        value: w.code,
-                        child: Text('${w.code} — ${w.name}'),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _wilaya = v ?? 16),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () async {
-                    await widget.controller.setWilaya(_wilaya);
-                    await widget.controller.setOnboarded();
-                  },
-                  child: const Text('ابدأ'),
-                ),
-              ],
+                  const SizedBox(height: 24),
+                  PremiumCard(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        DropdownButtonFormField<int>(
+                          initialValue: _wilaya,
+                          decoration: const InputDecoration(
+                            labelText: 'ولايتك',
+                          ),
+                          items: [
+                            for (final w in wilayas)
+                              DropdownMenuItem(
+                                value: w.code,
+                                child: Text('${w.code} — ${w.name}'),
+                              ),
+                          ],
+                          onChanged: (v) => setState(() => _wilaya = v ?? 16),
+                        ),
+                        const SizedBox(height: 16),
+                        GlassPillButton(
+                          label: 'ابدأ رحلتك',
+                          icon: Icons.arrow_back_rounded,
+                          onPressed: () async {
+                            await widget.controller.setWilaya(_wilaya);
+                            await widget.controller.setOnboarded();
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -15,6 +15,7 @@ import '../notifications.dart';
 import '../sync.dart';
 import '../prayer.dart';
 import '../theme.dart';
+import '../ui/glass.dart';
 import '../update_check.dart';
 import '../v2_logic.dart';
 import 'quran_screen.dart' show SurahReaderScreen;
@@ -43,17 +44,10 @@ class SettingsScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(Space.page, 8, Space.page, 24),
       children: [
-        Row(
-          children: [
-            const FluentIcon('assets/icons/gear.png', size: 44),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'الإعدادات',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-          ],
+        const GlassHeader(
+          title: 'الإعدادات',
+          subtitle: 'الحساب والمظهر والتذكيرات',
+          iconAsset: 'assets/icons/gear.png',
         ),
         const SizedBox(height: 16),
         // الحساب
@@ -645,27 +639,11 @@ class SupportScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(Space.page, 8, Space.page, 24),
       children: [
-        Row(
-          children: [
-            const FluentIcon('assets/icons/support.png', size: 46),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'الدعم والتواصل',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Text(
-                    'يسعدنا سماع ملاحظاتك واقتراحاتك',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-            const HankoSeal(size: 38),
-          ],
+        const GlassHeader(
+          title: 'الدعم والتواصل',
+          subtitle: 'يسعدنا سماع ملاحظاتك واقتراحاتك',
+          iconAsset: 'assets/icons/support.png',
+          trailing: HankoSeal(size: 44),
         ),
         const SizedBox(height: 18),
         _supportTile(
@@ -693,7 +671,7 @@ class SupportScreen extends StatelessWidget {
           onTap: () => openExternal(context, botUrl!),
         ),
         const SizedBox(height: 10),
-        Text('أسئلة شائعة', style: Theme.of(context).textTheme.titleLarge),
+        const SectionTitle('أسئلة شائعة'),
         const SizedBox(height: 10),
         const _Faq(
           question: 'هل يعمل التطبيق دون إنترنت؟',

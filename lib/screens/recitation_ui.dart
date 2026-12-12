@@ -12,6 +12,7 @@ import '../app_state.dart';
 import '../quran_data.dart';
 import '../recitation.dart';
 import '../theme.dart';
+import '../ui/glass.dart';
 
 /// مفتاح سرعة التلاوة القائم منذ v2 (لا يتغير).
 const String recitationRateKey = 'adhkar:v2:recitationRate';
@@ -229,7 +230,7 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
                           _controller.status == RecitationStatus.loading;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: PremiumCard(
+                        child: WashiCard(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 10,
@@ -641,153 +642,138 @@ class FullPlayerBar extends StatelessWidget {
         final status = controller.status;
         final currentSurah = controller.surah ?? surah;
         final currentAyah = controller.ayah ?? startAyah;
-        final dark = Theme.of(context).brightness == Brightness.dark;
         return SafeArea(
           top: false,
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-            decoration: BoxDecoration(
-              gradient: dark
-                  ? const LinearGradient(
-                      colors: [PColors.deepBlue, PColors.navy],
-                    )
-                  : null,
-              color: dark ? null : PColors.ivory,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: PColors.gold.withValues(alpha: 0.55)),
-              boxShadow: [
-                BoxShadow(
-                  color: PColors.navyDarkest.withValues(
-                    alpha: dark ? 0.45 : 0.14,
-                  ),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    const FluentIcon('assets/icons/book.png', size: 34),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            status == RecitationStatus.error
-                                ? 'تعذّرت التلاوة'
-                                : controller.isFullSurahMode
-                                ? 'سورة ${surahs[currentSurah - 1].name} • كاملة'
-                                : 'سورة ${surahs[currentSurah - 1].name} • '
-                                      'الآية $currentAyah',
-                            style: Theme.of(context).textTheme.titleSmall,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            switch (status) {
-                              RecitationStatus.loading =>
-                                controller.isFullSurahMode
-                                    ? 'جارٍ تحميل السورة كاملة…'
-                                    : 'جارٍ تحميل الآية…',
-                              RecitationStatus.playing =>
-                                'بصوت ${controller.reciter.nameAr}',
-                              RecitationStatus.paused =>
-                                'متوقفة مؤقتًا • ${controller.reciter.nameAr}',
-                              RecitationStatus.error => controller.error ?? '',
-                              RecitationStatus.idle =>
-                                'بصوت ${controller.reciter.nameAr} — اضغط تشغيل',
-                            },
-                            style: Theme.of(context).textTheme.bodySmall,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            child: GlassSurface(
+              blur: true,
+              radius: Radii.lg,
+              padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      const FluentIcon('assets/icons/book.png', size: 34),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              status == RecitationStatus.error
+                                  ? 'تعذّرت التلاوة'
+                                  : controller.isFullSurahMode
+                                  ? 'سورة ${surahs[currentSurah - 1].name} • كاملة'
+                                  : 'سورة ${surahs[currentSurah - 1].name} • '
+                                        'الآية $currentAyah',
+                              style: Theme.of(context).textTheme.titleSmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              switch (status) {
+                                RecitationStatus.loading =>
+                                  controller.isFullSurahMode
+                                      ? 'جارٍ تحميل السورة كاملة…'
+                                      : 'جارٍ تحميل الآية…',
+                                RecitationStatus.playing =>
+                                  'بصوت ${controller.reciter.nameAr}',
+                                RecitationStatus.paused =>
+                                  'متوقفة مؤقتًا • ${controller.reciter.nameAr}',
+                                RecitationStatus.error =>
+                                  controller.error ?? '',
+                                RecitationStatus.idle =>
+                                  'بصوت ${controller.reciter.nameAr} — اضغط تشغيل',
+                              },
+                              style: Theme.of(context).textTheme.bodySmall,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'تغيير القارئ',
-                      icon: const Icon(Icons.record_voice_over),
-                      onPressed: () => showReciterPicker(context),
-                    ),
-                    TextButton(
-                      onPressed: onCycleRate,
-                      child: Text(
-                        '${rate == rate.roundToDouble() ? rate.toInt() : rate}×',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ],
-                ),
-                // تقدم الآية الحالية القابل للسحب + الوقت/المدة.
-                ValueListenableBuilder<Duration>(
-                  valueListenable: controller.duration,
-                  builder: (context, duration, _) =>
-                      ValueListenableBuilder<Duration>(
-                        valueListenable: controller.position,
-                        builder: (context, position, _) {
-                          final maxMs = duration.inMilliseconds;
-                          final value = maxMs == 0
-                              ? 0.0
-                              : (position.inMilliseconds / maxMs).clamp(0, 1);
-                          return Row(
-                            children: [
-                              Text(
-                                formatDuration(position),
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                              ),
-                              Expanded(
-                                child: Slider(
-                                  value: value.toDouble(),
-                                  onChanged: maxMs == 0
-                                      ? null
-                                      : (v) => controller.seek(
-                                          Duration(
-                                            milliseconds: (v * maxMs).round(),
-                                          ),
-                                        ),
-                                ),
-                              ),
-                              Text(
-                                formatDuration(duration),
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _TransportButtons(
-                      controller: controller,
-                      onPlay: () => controller.playFrom(surah, currentAyah),
-                    ),
-                    if (controller.isActive)
                       IconButton(
-                        tooltip: 'إيقاف التلاوة',
-                        icon: const Icon(Icons.stop_circle_outlined),
-                        onPressed: controller.stop,
+                        tooltip: 'تغيير القارئ',
+                        icon: const Icon(Icons.record_voice_over),
+                        onPressed: () => showReciterPicker(context),
                       ),
-                  ],
-                ),
-              ],
+                      TextButton(
+                        onPressed: onCycleRate,
+                        child: Text(
+                          '${rate == rate.roundToDouble() ? rate.toInt() : rate}×',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                  // تقدم الآية الحالية القابل للسحب + الوقت/المدة.
+                  ValueListenableBuilder<Duration>(
+                    valueListenable: controller.duration,
+                    builder: (context, duration, _) =>
+                        ValueListenableBuilder<Duration>(
+                          valueListenable: controller.position,
+                          builder: (context, position, _) {
+                            final maxMs = duration.inMilliseconds;
+                            final value = maxMs == 0
+                                ? 0.0
+                                : (position.inMilliseconds / maxMs).clamp(0, 1);
+                            return Row(
+                              children: [
+                                Text(
+                                  formatDuration(position),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                ),
+                                Expanded(
+                                  child: Slider(
+                                    value: value.toDouble(),
+                                    onChanged: maxMs == 0
+                                        ? null
+                                        : (v) => controller.seek(
+                                            Duration(
+                                              milliseconds: (v * maxMs).round(),
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                Text(
+                                  formatDuration(duration),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _TransportButtons(
+                        controller: controller,
+                        onPlay: () => controller.playFrom(surah, currentAyah),
+                      ),
+                      if (controller.isActive)
+                        IconButton(
+                          tooltip: 'إيقاف التلاوة',
+                          icon: const Icon(Icons.stop_circle_outlined),
+                          onPressed: controller.stop,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         );

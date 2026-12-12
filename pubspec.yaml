@@ -1,7 +1,7 @@
 name: adhkar_app
-description: "أذكار ومواقيت — تطبيق أذكار ومواقيت صلاة جزائري بهوية Premium كحلية ليلية وذهبية (Adhkar & prayer times)."
+description: "ذكر — أذكار ومواقيت الصلاة: تطبيق جزائري بهوية زجاجية إسلامية ليلية (Adhkar & prayer times)."
 publish_to: 'none'
-version: 2.2.0+10
+version: 3.0.0+11
 
 environment:
   sdk: ^3.14.0

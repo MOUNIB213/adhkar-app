@@ -19,7 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'config.dart';
-import 'theme.dart';
+import 'ui/glass.dart';
 
 /// مستودع GitHub الذي تُنشر فيه الإصدارات.
 const String updateRepo = 'MOUNIB213/adhkar-app';

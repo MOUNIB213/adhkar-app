@@ -1,8 +1,6 @@
-/// الأذكار (v2.0.0 — هوية كحلية/ذهبية): شرائح أقسام، بطاقة تقدّم يومي،
-/// بطاقة ذكر كبيرة بعدّاد وزر «زيادة العداد +»، انتقال تلقائي اختياري،
-/// مفضلة، نسخ/مشاركة، حجم خط، وضع تركيز، وبطاقة سلسلة الاستمرار.
-/// التقدّم اليومي بنفس مفاتيح app_state القائمة؛ المفاتيح الجديدة
-/// كلها بصيغة 'adhkar:v2:...'. والمسبحة 33/33/33 بنفس منطقها.
+/// الأذكار v3.0 زجاجية: حلقة تقدّم يومي، سلسلة عاجية، بلاطات
+/// أقسام زمردية، بطاقة ذكر عاجية بحلقة عدّاد، وضع تركيز ليلي،
+/// ومسبحة بخرز دائري. نفس المفاتيح والمنطق دون تغيير.
 library;
 
 import 'dart:math' as math;
@@ -14,19 +12,13 @@ import '../adhkar_data.dart';
 import '../adhkar_extra_data.dart';
 import '../app_state.dart';
 import '../theme.dart';
+import '../ui/glass.dart';
 
 /// ألوان الهوية الكحلية الذهبية (v2) — صريحة للبطاقات البارزة، وباقي
 /// الأسطح من colorScheme كي تتبع ثيم المنسّق.
 abstract final class _Emerald {
   static const primary = PColors.goldDeep;
-  static const bright = PColors.deepBlue;
-  static const deep = PColors.navyDeep;
   static const ivory = PColors.ivory;
-  static const gradient = LinearGradient(
-    begin: AlignmentDirectional.topStart,
-    end: AlignmentDirectional.bottomEnd,
-    colors: [bright, deep],
-  );
 }
 
 const String _kFavorites = 'adhkar:v2:favorites';
@@ -183,46 +175,36 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
       children: [
-        Row(
-          children: [
-            const FluentIcon('assets/icons/sunrise.png', size: 44),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'الأذكار',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Text(
-                    AppBrand.tagline,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
+        GlassHeader(
+          title: 'الأذكار',
+          subtitle: AppBrand.tagline,
+          iconAsset: 'assets/icons/sunrise.png',
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassIconButton(
+                tooltip: 'تصغير الخط',
+                icon: Icons.text_decrease,
+                onPressed: () => app.prefs
+                    .setDouble(
+                      _kFontSize,
+                      (fontSize - 1).clamp(17, 32).toDouble(),
+                    )
+                    .then((_) => setState(() {})),
               ),
-            ),
-            IconButton(
-              tooltip: 'تصغير الخط',
-              icon: const Icon(Icons.text_decrease),
-              onPressed: () => app.prefs
-                  .setDouble(
-                    _kFontSize,
-                    (fontSize - 1).clamp(17, 32).toDouble(),
-                  )
-                  .then((_) => setState(() {})),
-            ),
-            IconButton(
-              tooltip: 'تكبير الخط',
-              icon: const Icon(Icons.text_increase),
-              onPressed: () => app.prefs
-                  .setDouble(
-                    _kFontSize,
-                    (fontSize + 1).clamp(17, 32).toDouble(),
-                  )
-                  .then((_) => setState(() {})),
-            ),
-          ],
+              const SizedBox(width: 8),
+              GlassIconButton(
+                tooltip: 'تكبير الخط',
+                icon: Icons.text_increase,
+                onPressed: () => app.prefs
+                    .setDouble(
+                      _kFontSize,
+                      (fontSize + 1).clamp(17, 32).toDouble(),
+                    )
+                    .then((_) => setState(() {})),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: Space.lg),
         StaggerIn(index: 0, child: _DailyProgressCard(app: app)),
@@ -332,15 +314,12 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   }
 
   void _openFocus(AppController app, List<_Ref> refs, int pos) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => _FocusScreen(refs: refs, initialPos: pos),
-      ),
-    );
+    Navigator.of(context)
+        .push(premiumRoute((_) => _FocusScreen(refs: refs, initialPos: pos)));
   }
 }
 
-/// بطاقة بيضاء/داكنة بحواف 22 وظل خفيف (هوية v2).
+/// سطح قائمة زجاجي رخيص دون blur (أداء القوائم الطويلة).
 class _Card extends StatelessWidget {
   const _Card({required this.child, this.padding});
   final Widget child;
@@ -348,7 +327,7 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      PremiumCard(padding: padding, child: child);
+      WashiCard(padding: padding, child: child);
 }
 
 /// تقدّم اليوم الكلي عبر كل الأقسام، بتدرّج كحلي ليلي بارز.
@@ -703,9 +682,9 @@ class _SectionHeader extends StatelessWidget {
               if (progress != null)
                 Text(
                   '${(progress * 100).round()}٪',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: _Emerald.primary,
+                    color: context.palette.accentText,
                     fontSize: 17,
                   ),
                 ),
@@ -724,8 +703,8 @@ class _SectionHeader extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 8,
-                color: _Emerald.primary,
-                backgroundColor: _Emerald.primary.withValues(alpha: 0.15),
+                color: PColors.gold,
+                backgroundColor: PColors.gold.withValues(alpha: 0.2),
               ),
             ),
             if (progress >= 1) ...[
@@ -744,14 +723,10 @@ class _SectionHeader extends StatelessWidget {
           const Divider(height: 22),
           Row(
             children: [
-              const Icon(Icons.skip_next, color: _Emerald.primary),
+              Icon(Icons.skip_next, color: context.palette.accentText),
               const SizedBox(width: 8),
               const Expanded(child: Text('انتقال تلقائي للذكر التالي')),
-              Switch(
-                value: autoAdvance,
-                activeThumbColor: _Emerald.primary,
-                onChanged: onAutoAdvance,
-              ),
+              Switch(value: autoAdvance, onChanged: onAutoAdvance),
             ],
           ),
         ],
@@ -1170,7 +1145,7 @@ class _FocusScreenState extends State<_FocusScreen> {
             .clamp(17, 32)
             .toDouble();
         return Scaffold(
-          backgroundColor: PColors.navyDeep,
+          backgroundColor: Colors.transparent,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             foregroundColor: Colors.white,
@@ -1323,31 +1298,15 @@ class TasbihScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
       children: [
-        Row(
-          children: [
-            const FluentIcon('assets/icons/tasbih.png', size: 44),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'المسبحة',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Text(
-                    'سبحان الله، والحمد لله، والله أكبر',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: 'تصفير',
-              icon: const Icon(Icons.refresh),
-              onPressed: () => app.saveTasbih(const TasbihState()),
-            ),
-          ],
+        GlassHeader(
+          title: 'المسبحة',
+          subtitle: 'سبحان الله، والحمد لله، والله أكبر',
+          iconAsset: 'assets/icons/tasbih.png',
+          trailing: GlassIconButton(
+            tooltip: 'تصفير',
+            icon: Icons.refresh,
+            onPressed: () => app.saveTasbih(const TasbihState()),
+          ),
         ),
         const SizedBox(height: 18),
         Center(
@@ -1359,28 +1318,35 @@ class TasbihScreen extends StatelessWidget {
                 app.saveTasbih(tasbih.tap());
               },
               child: Container(
-                width: 288,
-                height: 288,
+                width: 300,
+                height: 300,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: _Emerald.gradient,
+                  gradient: PColors.heroGradient,
+                  border: Border.all(
+                    color: PColors.gold.withValues(alpha: 0.65),
+                    width: 1.4,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: _Emerald.deep.withValues(alpha: 0.4),
-                      blurRadius: 24,
-                      offset: const Offset(0, 10),
+                      color: PColors.gold.withValues(alpha: 0.3),
+                      blurRadius: 38,
+                      offset: const Offset(0, 12),
                     ),
                   ],
                 ),
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
+                    const Positioned.fill(
+                      child: CustomPaint(painter: _BeadsPainter()),
+                    ),
                     CustomPaint(
-                      size: const Size(262, 262),
+                      size: const Size(238, 238),
                       painter: _RingPainter(
                         progress: tasbih.count / TasbihState.target,
                         color: PColors.goldBright,
-                        track: Colors.white.withValues(alpha: 0.25),
+                        track: Colors.white.withValues(alpha: 0.22),
                       ),
                     ),
                     FittedBox(
@@ -1433,10 +1399,18 @@ class TasbihScreen extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
+                    gradient: i == tasbih.phraseIndex
+                        ? PColors.emeraldGradient
+                        : null,
                     color: i == tasbih.phraseIndex
-                        ? PColors.navy
-                        : Theme.of(context).colorScheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(20),
+                        ? null
+                        : context.palette.glass,
+                    border: Border.all(
+                      color: PColors.gold.withValues(
+                        alpha: i == tasbih.phraseIndex ? 0.9 : 0.35,
+                      ),
+                    ),
+                    borderRadius: BorderRadius.circular(22),
                   ),
                   child: Column(
                     children: [
@@ -1499,10 +1473,10 @@ class TasbihScreen extends StatelessWidget {
         children: [
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 24,
-              color: _Emerald.primary,
+              color: context.palette.accentText,
             ),
           ),
           Text(label, style: Theme.of(context).textTheme.bodySmall),
@@ -1510,4 +1484,37 @@ class TasbihScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// خرز مسبحة ذهبي/زمردي حول الدائرة (33 خرزة).
+class _BeadsPainter extends CustomPainter {
+  const _BeadsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 17;
+    for (var i = 0; i < 33; i++) {
+      final a = -math.pi / 2 + i * math.pi * 2 / 33;
+      final c = center + Offset(radius * math.cos(a), radius * math.sin(a));
+      final bead = Rect.fromCircle(center: c, radius: 8.5);
+      canvas.drawCircle(
+        c,
+        8.5,
+        Paint()
+          ..shader = const RadialGradient(
+            center: Alignment(-0.4, -0.4),
+            colors: [PColors.goldPale, PColors.gold, PColors.goldDeep],
+          ).createShader(bead),
+      );
+      canvas.drawCircle(
+        c + const Offset(-2.5, -2.5),
+        2.2,
+        Paint()..color = Colors.white.withValues(alpha: 0.75),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BeadsPainter old) => false;
 }

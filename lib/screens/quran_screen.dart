@@ -1,8 +1,6 @@
-/// المصحف (v2.0.0 — هوية كحلية/ذهبية): بحث بالسورة وبنص الآيات المحفوظة
-/// محليًا، بطاقة استكمال، ختمة بهدف يومي وتقدّم، علامات مرجعية
-/// متعددة، قارئ ببطاقة عاجية وإطار زخرفي، وشريط مشغّل سفلي
-/// (سابق/تشغيل/التالي/سرعة) لتلاوة العفاسي آيةً آية مع التخزين.
-/// مفاتيح prefs القائمة كما هي؛ الجديدة بصيغة 'adhkar:v2:...'.
+/// المصحف v3.0 زجاجي: بحث، استكمال، ختمة، علامات، قارئ
+/// بصفحة عاجية/ليلية بإطار ذهبي مزدوج، ومشغّل زجاجي سفلي.
+/// نفس المفاتيح والمصادر دون تغيير.
 library;
 
 import 'dart:async';
@@ -16,6 +14,7 @@ import '../app_state.dart';
 import '../quran_data.dart';
 import '../recitation.dart';
 import '../theme.dart';
+import '../ui/glass.dart';
 import 'recitation_ui.dart';
 
 const String _quranApi = 'https://api.alquran.cloud/v1/surah/';
@@ -26,14 +25,8 @@ const String _kKhatmaDayStart = 'adhkar:v2:khatma:dayStart';
 const String _kRate = recitationRateKey;
 
 abstract final class _Emerald {
-  static const primary = Color(0xFFA9884E);
-  static const bright = Color(0xFF203D55);
-  static const deep = Color(0xFF0F1F2D);
-  static const gradient = LinearGradient(
-    begin: AlignmentDirectional.topStart,
-    end: AlignmentDirectional.bottomEnd,
-    colors: [bright, deep],
-  );
+  static const primary = PColors.goldDeep;
+  static const deep = PColors.navyDeep;
 }
 
 String _surahCacheKey(int surah) => 'adhkar:quran:surah:$surah';
@@ -159,28 +152,13 @@ class _QuranScreenState extends State<QuranScreen> {
     final bookmark = app.bookmark;
     final bookmarks = _readBookmarks(app);
     final khatma = _readKhatma(app);
-    final scheme = Theme.of(context).colorScheme;
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
       children: [
-        Row(
-          children: [
-            const FluentIcon('assets/icons/book.png', size: 44),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('المصحف', style: Theme.of(context).textTheme.titleLarge),
-                  Text(
-                    '114 سورة بالنص العثماني • تلاوة ${app.reciter.nameAr}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ],
+        GlassHeader(
+          title: 'المصحف',
+          subtitle: '114 سورة بالنص العثماني • تلاوة ${app.reciter.nameAr}',
+          iconAsset: 'assets/icons/book.png',
         ),
         const SizedBox(height: 14),
         PremiumCard(
@@ -227,8 +205,9 @@ class _QuranScreenState extends State<QuranScreen> {
         if (bookmark != null) ...[
           Container(
             decoration: BoxDecoration(
-              gradient: _Emerald.gradient,
-              borderRadius: BorderRadius.circular(24),
+              gradient: PColors.heroGradient,
+              borderRadius: BorderRadius.circular(Radii.lg),
+              border: Border.all(color: PColors.gold.withValues(alpha: 0.7)),
               boxShadow: [
                 BoxShadow(
                   color: _Emerald.deep.withValues(alpha: 0.35),
@@ -317,18 +296,18 @@ class _QuranScreenState extends State<QuranScreen> {
             hintText: 'ابحث باسم السورة أو رقمها أو نص آية محفوظة…',
             prefixIcon: const Icon(Icons.search),
             filled: true,
-            fillColor: scheme.surfaceContainer,
+            fillColor: context.palette.glass,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(999),
-              borderSide: BorderSide.none,
+              borderSide: BorderSide(color: context.palette.glassBorder),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(999),
-              borderSide: BorderSide.none,
+              borderSide: BorderSide(color: context.palette.glassBorder),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(999),
-              borderSide: const BorderSide(color: _Emerald.primary, width: 1.6),
+              borderSide: const BorderSide(color: PColors.gold, width: 1.8),
             ),
           ),
         ),
@@ -425,9 +404,7 @@ class _QuranScreenState extends State<QuranScreen> {
 
   void _open(BuildContext context, int surah, int? ayah) {
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SurahReaderScreen(surah: surah, gotoAyah: ayah),
-      ),
+      premiumRoute((_) => SurahReaderScreen(surah: surah, gotoAyah: ayah)),
     );
   }
 }
@@ -548,26 +525,8 @@ class _Card extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: padding ?? const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: dark ? scheme.surfaceContainer : Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .5)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.25 : 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Material(type: MaterialType.transparency, child: child),
-    );
-  }
+  Widget build(BuildContext context) =>
+      WashiCard(padding: padding, child: child);
 }
 
 class SurahReaderScreen extends StatefulWidget {
@@ -750,8 +709,17 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: Text('سورة ${_meta.name}'),
+        backgroundColor: Colors.transparent,
+        title: Text(
+          'سورة ${_meta.name}',
+          style: const TextStyle(
+            fontFamily: 'Amiri',
+            fontWeight: FontWeight.w700,
+            fontSize: 23,
+          ),
+        ),
         actions: [
           IconButton(
             tooltip: 'اختيار القارئ',
@@ -819,8 +787,10 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: dark ? PColors.navyDeep : PColors.ivory,
-                      borderRadius: BorderRadius.circular(26),
+                      color: dark
+                          ? PColors.navyDarkest.withValues(alpha: 0.88)
+                          : PColors.ivory,
+                      borderRadius: BorderRadius.circular(Radii.xl),
                       border: Border.all(
                         color: PColors.gold.withValues(alpha: 0.75),
                         width: 1.6,
@@ -947,8 +917,17 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
         borderRadius: BorderRadius.circular(18),
         border: isReciting ? Border.all(color: PColors.gold, width: 1.9) : null,
         color: isReciting
-            ? PColors.gold.withValues(alpha: 0.13)
+            ? PColors.gold.withValues(alpha: 0.16)
             : Colors.transparent,
+        boxShadow: isReciting
+            ? [
+                BoxShadow(
+                  color: PColors.gold.withValues(alpha: 0.28),
+                  blurRadius: 18,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
       ),
       child: InkWell(
         key: _keys[ayahNumber],

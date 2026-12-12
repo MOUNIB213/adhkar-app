@@ -1,8 +1,7 @@
-/// الرئيسية Premium v2.1: هيدر كحلي/ذهبي، التاريخان، بطاقة صلاة
-/// قادمة سينمائية ليلية/فجرية (أفق مسجد وهلال وفوانيس مرسومة،
-/// إضاءة ذهبية تتنفس ببطء، عدّاد سلس)، مواقيت اليوم الستة مع
-/// تمييز القادمة، ذكر اليوم، واختصارات Fluent 3D.
-/// وشاشة المواقيت الكاملة مع اختيار الولاية.
+/// الرئيسية v3.0 زجاجية: ترويسة زجاجية، بطاقة بطل سينمائية
+/// بقوس محراب مموّج وفوانيس وعدّاد حي وإضاءة ذهبية تتنفس،
+/// مواقيت زجاجية، ذكر اليوم العاجي، حلقة تقدّم اليوم، سلسلة
+/// الاستمرار، واختصارات Fluent 3D. وشاشة المواقيت الكاملة.
 library;
 
 import 'dart:async';
@@ -17,6 +16,7 @@ import '../features.dart';
 import 'more_screen.dart';
 import '../prayer.dart';
 import '../theme.dart';
+import '../ui/glass.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onOpenTab});
@@ -80,14 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.asset(
-                'assets/branding/logo.png',
-                width: 50,
-                height: 50,
-              ),
-            ),
+            const BrandLogo(size: 54),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -105,8 +98,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Text(
                     session == null
-                        ? AppBrand.subtitle
-                        : 'أهلًا، ${session.displayName} • ${AppBrand.subtitle}',
+                        ? AppBrand.tagline
+                        : 'أهلًا، ${session.displayName} • ${AppBrand.tagline}',
                     maxLines: 1,
                     style: Theme.of(context).textTheme.bodySmall,
                     overflow: TextOverflow.ellipsis,
@@ -114,15 +107,34 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            Flexible(
-              child: Chip(
-                avatar: const Icon(Icons.place, size: 16),
-                label: Text(
-                  wilaya.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                visualDensity: VisualDensity.compact,
+            GlassSurface(
+              radius: Radii.pill,
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              glow: false,
+              onTap: () => widget.onOpenTab(MorePages.prayer),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.place_rounded,
+                    size: 16,
+                    color: context.palette.accentText,
+                  ),
+                  const SizedBox(width: 5),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 92),
+                    child: Text(
+                      wilaya.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.keyboard_arrow_down_rounded, size: 17),
+                ],
               ),
             ),
           ],
@@ -189,10 +201,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         const SizedBox(height: Space.lg),
-        StaggerIn(index: 2, child: _StreakCard(app: app)),
+        StaggerIn(index: 2, child: _TodayProgressCard(app: app)),
+        const SizedBox(height: Space.md),
+        StaggerIn(index: 3, child: _StreakCard(app: app)),
         const SizedBox(height: Space.md),
         StaggerIn(
-          index: 3,
+          index: 4,
           child: _ResumeReadingCard(
             app: app,
             onOpen: () => widget.onOpenTab(2),
@@ -407,6 +421,81 @@ class _ArchGhostPainter extends CustomPainter {
   bool shouldRepaint(_ArchGhostPainter old) => old.color != color;
 }
 
+/// تقدّم اليوم: حلقة ذهبية بنسبة إكمال أقسام الأذكار.
+class _TodayProgressCard extends StatelessWidget {
+  const _TodayProgressCard({required this.app});
+  final AppController app;
+
+  @override
+  Widget build(BuildContext context) {
+    final values = [
+      for (final section in adhkarSections) app.sectionProgress(section),
+    ];
+    final avg = values.isEmpty
+        ? 0.0
+        : values.reduce((a, b) => a + b) / values.length;
+    final pct = (avg * 100).round();
+    return PremiumCard(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      child: Row(
+        children: [
+          AnimatedRing(
+            progress: avg,
+            size: 84,
+            strokeWidth: 8,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.star_rounded,
+                  size: 17,
+                  color: context.palette.accentText,
+                ),
+                Text(
+                  '$pct٪',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                    height: 1.1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'تقدّمك اليوم',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text(
+                  avg >= 1
+                      ? 'أتممت أذكار اليوم — تقبّل الله'
+                      : 'أنت على الطريق الصحيح، واصل',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: avg,
+                    minHeight: 8,
+                    backgroundColor: PColors.gold.withValues(alpha: 0.2),
+                    color: PColors.gold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// بطاقة سلسلة الأيام: إكمال أذكار الصباح والمساء أيامًا متتالية.
 class _StreakCard extends StatelessWidget {
   const _StreakCard({required this.app});
@@ -526,10 +615,17 @@ class _PrayerTile extends StatelessWidget {
             ? const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [PColors.skyTop, PColors.deepBlue],
+                colors: [PColors.teal, PColors.deepBlue, PColors.navy],
               )
-            : PColors.heroGradient,
-        borderRadius: BorderRadius.circular(Radii.md),
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  PColors.deepBlue.withValues(alpha: 0.88),
+                  PColors.navyDarkest.withValues(alpha: 0.94),
+                ],
+              ),
+        borderRadius: BorderRadius.circular(Radii.md + 4),
         border: Border.all(
           color: PColors.gold.withValues(alpha: isNext ? 1 : 0.38),
           width: isNext ? 2.2 : 1.1,
@@ -678,26 +774,10 @@ class PrayerScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
       children: [
-        Row(
-          children: [
-            const FluentIcon('assets/icons/mosque.png', size: 44),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'مواقيت الصلاة',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Text(
-                    hijriString(now),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ],
+        GlassHeader(
+          title: 'مواقيت الصلاة',
+          subtitle: hijriString(now),
+          iconAsset: 'assets/icons/mosque.png',
         ),
         const SizedBox(height: 16),
         WashiCard(
@@ -733,7 +813,12 @@ class PrayerScreen extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         for (final e in events) ...[
-          WashiCard(
+          GlassSurface(
+            radius: Radii.md,
+            glow: e.info.key == next.info.key && e.date == next.date,
+            borderColor: e.info.key == next.info.key && e.date == next.date
+                ? PColors.gold
+                : null,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [

@@ -1,4 +1,4 @@
-/// شاشة «المزيد» v2.0.0: أقسام ببطاقات — العبادة اليومية
+/// شاشة «المزيد» v3.0 زجاجية: أقسام ببطاقات — العبادة اليومية
 /// (مواقيت/قبلة/مسبحة)، اكتشف (تقويم/رمضان/جمعة/بحث)،
 /// مكتبتي (مفضلة/إحصائيات)، التطبيق (دعم/إعدادات).
 ///
@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import '../theme.dart';
+import '../ui/glass.dart';
 import 'quran_screen.dart';
 import 'v2_screens.dart';
 
@@ -34,45 +35,14 @@ class MoreScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = v2IsDark(context);
     return ListView(
       scrollCacheExtent: ScrollCacheExtent.pixels(3000),
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
       children: [
-        Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: PColors.gold.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: const Icon(
-                Icons.grid_view_rounded,
-                color: PColors.gold,
-                size: 27,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'المزيد',
-                    style: TextStyle(
-                      fontFamily: 'Tajawal',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 21,
-                      color: dark ? V2Colors.nightText : V2Colors.ink,
-                    ),
-                  ),
-                  Text('كل أدواتك في مكان واحد', style: v2Soft(context)),
-                ],
-              ),
-            ),
-          ],
+        const GlassHeader(
+          title: 'المزيد',
+          subtitle: 'كل أدواتك في مكان واحد',
+          iconAsset: 'assets/icons/sparkles.png',
         ),
         const V2SectionTitle('العبادة اليومية'),
         _item(
@@ -162,9 +132,11 @@ class MoreScreen extends StatelessWidget {
           onTap: () => onOpenPage(MorePages.settings),
         ),
         const SizedBox(height: 14),
+        const GoldDivider(),
+        const SizedBox(height: 12),
         Center(
           child: Text(
-            '$appDisplayName — الإصدار $appVersion',
+            '$appDisplayName — ${AppBrand.tagline} • الإصدار $appVersion',
             style: v2Soft(context, size: 12.5),
           ),
         ),
@@ -187,13 +159,14 @@ class MoreScreen extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 50,
-              height: 50,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
-                color: PColors.gold.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(16),
+                gradient: PColors.heroGradient,
+                shape: BoxShape.circle,
+                border: Border.all(color: PColors.gold.withValues(alpha: 0.6)),
               ),
-              child: Icon(icon, color: V2Colors.emerald, size: 27),
+              child: Icon(icon, color: PColors.goldBright, size: 27),
             ),
             const SizedBox(width: 13),
             Expanded(

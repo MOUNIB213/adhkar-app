@@ -1,9 +1,8 @@
 /// شاشات التقويم الهجري، رمضان، يوم الجمعة، البحث، المفضلة،
 /// الإحصائيات — كلها ببيانات محلية وتفضيلات.
 ///
-/// الهوية Premium v2.1: Midnight Navy وذهبي شمبين وعاجي دافئ،
-/// بطاقات بحواف 24 وحدود ذهبية خفيفة، Tajawal، RTL. مفاتيح
-/// التفضيلات بصيغة `adhkar:v2:...` ولا تُمسّ المفاتيح القائمة.
+/// الهوية v3.0 الزجاجية: أسطح شفافة بحدود ذهبية فوق سماء
+/// الليل/الفجر، Tajawal، RTL. مفاتيح التفضيلات كما هي.
 ///
 /// ملاحظة: المسبحة موجودة أصلًا في adhkar_screen.dart
 /// (TasbihScreen، تبويب رئيسي) فلا تُكرَّر هنا.
@@ -23,6 +22,7 @@ import '../features.dart';
 import '../prayer.dart';
 import '../quran_data.dart';
 import '../theme.dart';
+import '../ui/glass.dart';
 
 // ---------------------------------------------------------------------------
 // الهوية المشتركة لشاشات v2 (تستعملها أيضًا القبلة و«المزيد»).
@@ -54,7 +54,7 @@ abstract final class V2Colors {
 bool v2IsDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
 
-/// بطاقة قياسية Premium: عاجي/كحلي، حدّ ذهبي خفيف، ظل ناعم.
+/// بطاقة زجاجية رخيصة دون blur (قوائم طويلة).
 class V2Card extends StatelessWidget {
   const V2Card({super.key, required this.child, this.padding, this.onTap});
 
@@ -64,7 +64,7 @@ class V2Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PremiumCard(padding: padding, onTap: onTap, child: child);
+    return WashiCard(padding: padding, onTap: onTap, child: child);
   }
 }
 
@@ -138,8 +138,8 @@ class V2GradientHeader extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: PColors.heroGradient,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: PColors.gold.withValues(alpha: 0.6)),
+        borderRadius: BorderRadius.circular(Radii.xl),
+        border: Border.all(color: PColors.gold.withValues(alpha: 0.7)),
         boxShadow: [
           BoxShadow(
             color: PColors.navy.withValues(alpha: 0.4),
@@ -149,7 +149,7 @@ class V2GradientHeader extends StatelessWidget {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.lg),
+        borderRadius: BorderRadius.circular(Radii.xl),
         child: Stack(
           children: [
             Positioned.fill(
@@ -166,13 +166,16 @@ class V2GradientHeader extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 54,
-                    height: 54,
+                    width: 56,
+                    height: 56,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(16),
+                      color: Colors.white.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: PColors.gold.withValues(alpha: 0.65),
+                      ),
                     ),
-                    child: Icon(icon, color: Colors.white, size: 30),
+                    child: Icon(icon, color: PColors.goldBright, size: 30),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -218,27 +221,8 @@ class V2SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 10),
-      child: Row(
-        children: [
-          CustomPaint(
-            size: const Size(16, 16),
-            painter: EightPointStarPainter(color: PColors.gold),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontFamily: 'Tajawal',
-                fontWeight: FontWeight.w800,
-                fontSize: 16.5,
-                color: v2IsDark(context) ? V2Colors.nightText : V2Colors.ink,
-              ),
-            ),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.only(top: 22, bottom: 12),
+      child: SectionTitle(text),
     );
   }
 }
