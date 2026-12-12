@@ -15,6 +15,7 @@ import '../auth.dart';
 import '../config.dart';
 import '../theme.dart';
 import '../ui/glass.dart';
+import '../ui/premium_login_motion.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onSignedIn});
@@ -206,7 +207,10 @@ class _LoginScreenState extends State<LoginScreen>
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      body: PremiumBackground(
+      // خلفية الدخول الجديدة v3.1 (نجوم/توهّج/حلقة ذهبية) تغلّف
+      // المحتوى الحالي كما هو؛ التمرير يبقى للشاشة نفسها.
+      body: PremiumLoginMotion(
+        scrollable: false,
         child: Stack(
           children: [
             SafeArea(

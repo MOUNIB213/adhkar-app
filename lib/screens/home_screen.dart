@@ -97,12 +97,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    session == null
-                        ? AppBrand.tagline
-                        : 'أهلًا، ${session.displayName} • ${AppBrand.tagline}',
+                    AppBrand.subtitle,
                     maxLines: 1,
+                    softWrap: false,
                     style: Theme.of(context).textTheme.bodySmall,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -139,6 +137,22 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        if (session != null) ...[
+          const SizedBox(height: 6),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'أهلًا، ${session.displayName}',
+                maxLines: 1,
+                softWrap: false,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 10),
         Row(
           children: [
@@ -887,25 +901,38 @@ class _DateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return WashiCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Row(
         children: [
-          Icon(icon, color: PColors.gold, size: 22),
+          Icon(icon, color: PColors.gold, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
-                Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    subtitle,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               ],
             ),
           ),
@@ -1031,6 +1058,7 @@ class _NextPrayerHeroState extends State<_NextPrayerHero>
             builder: (context, _) {
               final t = _glow.value;
               return Stack(
+                alignment: Alignment.center,
                 children: [
                   // خلفية القوس: تدرّج ليلي/فجري.
                   Positioned.fill(
@@ -1060,6 +1088,7 @@ class _NextPrayerHeroState extends State<_NextPrayerHero>
                       painter: CrescentStarsPainter(
                         t: t,
                         starCount: dawn ? 22 : 44,
+                        showCrescent: false,
                       ),
                     ),
                   ),
@@ -1094,146 +1123,152 @@ class _NextPrayerHeroState extends State<_NextPrayerHero>
                   ),
                   // فانوسان جانبيان.
                   Positioned(
-                    top: 26,
+                    top: 52,
                     right: 10,
                     width: 42,
                     height: 96,
                     child: CustomPaint(painter: LanternPainter(glow: t)),
                   ),
                   Positioned(
-                    top: 26,
+                    top: 52,
                     left: 10,
                     width: 42,
                     height: 96,
                     child: CustomPaint(painter: LanternPainter(glow: 1 - t)),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 34, 20, 50),
-                    child: Column(
-                      children: [
-                        GlassCard(
-                          radius: 999,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 5,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.place,
-                                  size: 15,
-                                  color: PColors.goldBright,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  '${widget.wilayaName} • ${widget.methodName}',
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    color: PColors.ivory,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
+                    padding: const EdgeInsets.fromLTRB(20, 62, 20, 50),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          GlassCard(
+                            radius: 999,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 5,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.place,
+                                    size: 15,
+                                    color: PColors.goldBright,
                                   ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '${widget.wilayaName} • ${widget.methodName}',
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      color: PColors.ivory,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            widget.isPrayer ? 'الصلاة القادمة' : 'القادم',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: PColors.ivory.withValues(alpha: 0.85),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                          Text(
+                            widget.nextName,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: PColors.goldBright,
+                              fontFamily: 'Amiri',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 40,
+                              height: 1.25,
+                              shadows: [
+                                Shadow(
+                                  color: PColors.navyDarkest,
+                                  blurRadius: 12,
+                                  offset: Offset(0, 3),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          widget.isPrayer ? 'الصلاة القادمة' : 'القادم',
-                          style: TextStyle(
-                            color: PColors.ivory.withValues(alpha: 0.85),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.4,
+                          GoldGradientText(
+                            widget.timeText,
+                            style: const TextStyle(
+                              fontFamily: 'Tajawal',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 54,
+                              height: 1.05,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
                           ),
-                        ),
-                        Text(
-                          widget.nextName,
-                          style: const TextStyle(
-                            color: PColors.goldBright,
-                            fontFamily: 'Amiri',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 40,
-                            height: 1.25,
-                            shadows: [
-                              Shadow(
-                                color: PColors.navyDarkest,
-                                blurRadius: 12,
-                                offset: Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                        ),
-                        GoldGradientText(
-                          widget.timeText,
-                          style: const TextStyle(
-                            fontFamily: 'Tajawal',
-                            fontWeight: FontWeight.w800,
-                            fontSize: 54,
-                            height: 1.05,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        GlassCard(
-                          radius: 999,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 7,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // حبة زجاجية ذهبية نابضة بهدوء.
-                                Container(
-                                  width: 13,
-                                  height: 13,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: RadialGradient(
-                                      center: const Alignment(-0.4, -0.4),
-                                      colors: [
-                                        PColors.goldPale,
-                                        PColors.goldBright.withValues(
-                                          alpha: 0.75 + 0.25 * t,
+                          const SizedBox(height: 10),
+                          GlassCard(
+                            radius: 999,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 7,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // حبة زجاجية ذهبية نابضة بهدوء.
+                                  Container(
+                                    width: 13,
+                                    height: 13,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: RadialGradient(
+                                        center: const Alignment(-0.4, -0.4),
+                                        colors: [
+                                          PColors.goldPale,
+                                          PColors.goldBright.withValues(
+                                            alpha: 0.75 + 0.25 * t,
+                                          ),
+                                          PColors.goldDeep,
+                                        ],
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: PColors.goldBright.withValues(
+                                            alpha: 0.35 + 0.4 * t,
+                                          ),
+                                          blurRadius: 10,
+                                          spreadRadius: 1,
                                         ),
-                                        PColors.goldDeep,
                                       ],
                                     ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: PColors.goldBright.withValues(
-                                          alpha: 0.35 + 0.4 * t,
-                                        ),
-                                        blurRadius: 10,
-                                        spreadRadius: 1,
-                                      ),
-                                    ],
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'بعد ${widget.countdown}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w800,
-                                    fontFeatures: [
-                                      FontFeature.tabularFigures(),
-                                    ],
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'بعد ${widget.countdown}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   // حدّ ذهبي مزدوج على قوس المحراب.

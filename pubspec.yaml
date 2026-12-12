@@ -1,7 +1,7 @@
 name: adhkar_app
 description: "ذكر — أذكار ومواقيت الصلاة: تطبيق جزائري بهوية زجاجية إسلامية ليلية (Adhkar & prayer times)."
 publish_to: 'none'
-version: 3.0.0+11
+version: 3.1.0+13
 
 environment:
   sdk: ^3.14.0

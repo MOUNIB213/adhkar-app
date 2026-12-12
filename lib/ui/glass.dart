@@ -153,9 +153,9 @@ class NightSkyPainter extends CustomPainter {
     // هلال أعلى الشاشة.
     drawCrescent(
       canvas,
-      Offset(size.width * 0.82, size.height * 0.075),
-      17,
-      PColors.goldBright.withValues(alpha: dark ? 0.95 : 0.75),
+      Offset(size.width * 0.5, size.height * 0.035),
+      12,
+      PColors.goldBright.withValues(alpha: dark ? 0.55 : 0.45),
     );
 
     // أفق مسجد أسفل الشاشة (خفيف حتى لا ينافس المحتوى).
@@ -606,18 +606,34 @@ class GlassHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: Theme.of(context).textTheme.headlineSmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              // v3.1: العنوان يصغّر بدل أن يُقص، وشريط ذهبي
+              // صغير يوحّد هوية الترويسات مع المصحف والدخول.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  maxLines: 1,
+                  softWrap: false,
+                ),
+              ),
+              Container(
+                width: 44,
+                height: 3,
+                margin: const EdgeInsets.only(top: 4, bottom: 2),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [PColors.gold, PColors.goldBright],
+                  ),
+                  borderRadius: BorderRadius.circular(999),
+                ),
               ),
               if (subtitle != null)
                 Text(
                   subtitle!,
                   style: Theme.of(context).textTheme.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
                 ),
             ],
           ),
@@ -672,7 +688,16 @@ class GoldGradientText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ShaderMask(
     shaderCallback: (bounds) => PColors.goldGradient.createShader(bounds),
-    child: Text(text, style: style.copyWith(color: Colors.white)),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      softWrap: false,
+      style: style.copyWith(
+        color: Colors.white,
+        backgroundColor: Colors.transparent,
+      ),
+    ),
   );
 }
 
@@ -1107,6 +1132,8 @@ class MosqueSkylinePainter extends CustomPainter {
     path.lineTo(w, h);
     path.close();
     canvas.drawPath(path, paint);
+    // قاعدة أرضية تصل الأفق بحافة الشاشة دون فراغ.
+    canvas.drawRect(Rect.fromLTWH(0, h * 0.78, w, h * 0.22), paint);
     // هلال فوق القبة.
     drawCrescent(
       canvas,
@@ -1116,13 +1143,13 @@ class MosqueSkylinePainter extends CustomPainter {
     );
     // نوافذ مضيئة.
     final win = Paint()
-      ..color = PColors.goldBright.withValues(alpha: 0.25 + 0.65 * glow);
+      ..color = PColors.goldBright.withValues(alpha: 0.15 + 0.5 * glow);
     for (final fx in [0.07, 0.2, 0.42, 0.5, 0.58, 0.8, 0.93]) {
       final cx = w * fx;
-      final top = h * 0.8;
+      final top = h * 0.82;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(cx - 2.5, top, 5, h * 0.14),
+          Rect.fromLTWH(cx - 2, top, 4, h * 0.09),
           const Radius.circular(2.5),
         ),
         win,

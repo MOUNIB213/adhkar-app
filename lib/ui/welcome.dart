@@ -98,6 +98,7 @@ class _WelcomeSplashState extends State<WelcomeSplash>
                   painter: CrescentStarsPainter(
                     t: _ambient.value,
                     starCount: 80,
+                    showCrescent: false,
                   ),
                 ),
               ),
@@ -107,12 +108,12 @@ class _WelcomeSplashState extends State<WelcomeSplash>
               left: 0,
               right: 0,
               bottom: 0,
-              height: 130,
+              height: 104,
               child: AnimatedBuilder(
                 animation: _ambient,
                 builder: (context, _) => CustomPaint(
                   painter: MosqueSkylinePainter(
-                    silhouette: PColors.abyss.withValues(alpha: 0.85),
+                    silhouette: PColors.abyss.withValues(alpha: 0.96),
                     glow: 0.55 + 0.45 * _ambient.value,
                   ),
                 ),
@@ -205,6 +206,8 @@ class _WelcomeSplashState extends State<WelcomeSplash>
                             fontWeight: FontWeight.w800,
                             fontSize: 19,
                             color: PColors.ivory,
+                            backgroundColor: Colors.transparent,
+                            decoration: TextDecoration.none,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -235,7 +238,7 @@ class _WelcomeSplashState extends State<WelcomeSplash>
                       ),
                     ),
                   ),
-                  const SizedBox(height: 110),
+                  const SizedBox(height: 132),
                 ],
               ),
             ),
