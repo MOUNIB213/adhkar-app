@@ -9,7 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adhkar_data.dart';
 import 'features.dart';
+import 'location_data.dart';
 import 'prayer.dart';
+import 'prayer_times_source.dart';
 import 'recitation.dart';
 import 'theme.dart' show MotionPrefs;
 
@@ -79,15 +81,18 @@ class Session {
 }
 
 class AppController extends ChangeNotifier {
-  AppController(this.prefs) {
+  AppController(this.prefs, {PrayerTimesFetcher? prayerTimesFetcher})
+    : _prayerTimesSync = PrayerTimesSync(prefs, fetcher: prayerTimesFetcher) {
     // تطبيق إعداد تعطيل الحركة المحفوظ على نظام الحركة فورًا.
     MotionPrefs.reduceMotion.value = reduceMotion;
   }
 
   final SharedPreferences prefs;
+  final PrayerTimesSync _prayerTimesSync;
 
   static const _kSession = 'adhkar:session';
   static const _kWilaya = 'adhkar:wilaya';
+  static const _kCommune = 'adhkar:v510:commune';
   static const _kMethod = 'adhkar:method';
   static const _kAsr = 'adhkar:asr';
   static const _kTheme = 'adhkar:theme';
@@ -200,11 +205,143 @@ class AppController extends ChangeNotifier {
   Wilaya get wilaya => wilayaByCode(prefs.getInt(_kWilaya) ?? 16);
   Future<void> setWilaya(int code) async {
     await prefs.setInt(_kWilaya, code);
+    // بلدية من ولاية أخرى لا تبقى مختارة بعد تغيير الولاية.
+    if (commune != null && commune!.wilayaCode != code) {
+      await prefs.remove(_kCommune);
+    }
     await _stampSettings();
     notifyListeners();
   }
 
-  String get method => prefs.getString(_kMethod) ?? 'MWL';
+  // ---- الموقع بمرحلتين: ولاية ثم بلدية (v5.1.0) ----
+
+  /// كتالوج البلديات المحمّل من الأصل (يُحمّل عند الإقلاع).
+  List<Commune> _communes = const [];
+  List<Commune> get communes => _communes;
+  bool get communesLoaded => _communes.isNotEmpty;
+
+  Future<void> loadCommuneCatalog({
+    Future<String> Function(String path)? loader,
+  }) async {
+    try {
+      _communes = await loadCommunes(loader: loader);
+      notifyListeners();
+    } catch (_) {
+      // أصل مفقود/تالف: يبقى الاختيار على عاصمة الولاية دون كسر.
+    }
+  }
+
+  /// البلدية المختارة (محفوظة بإحداثياتها فتعمل قبل تحميل الكتالوج)،
+  /// أو null لمن بقي على عاصمة ولايته كما كان قبل v5.1.0.
+  Commune? get commune {
+    final raw = prefs.getString(_kCommune);
+    if (raw == null) return null;
+    try {
+      final parsed = Commune.fromJson(jsonDecode(raw));
+      if (parsed == null || parsed.wilayaCode != wilaya.code) return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setCommune(Commune? value) async {
+    if (value == null) {
+      await prefs.remove(_kCommune);
+    } else {
+      await prefs.setInt(_kWilaya, value.wilayaCode);
+      await prefs.setString(_kCommune, jsonEncode(value.toJson()));
+    }
+    await _stampSettings();
+    notifyListeners();
+  }
+
+  /// نقطة الموقع الواحدة لكل التطبيق (مواقيت/أذان/تذكيرات/قبلة):
+  /// إحداثيات البلدية إن اختيرت، وإلا عاصمة الولاية كما كانت.
+  Wilaya get place {
+    final selected = commune;
+    if (selected == null) return wilaya;
+    return Wilaya(
+      wilaya.code,
+      '${selected.name}، ${wilaya.name}',
+      selected.lat,
+      selected.lng,
+    );
+  }
+
+  /// اسم قصير للعرض: البلدية أو الولاية.
+  String get placeShortName => commune?.name ?? wilaya.name;
+
+  // ---- مواقيت محدّثة عند الاتصال (AlAdhan) + حساب محلي ----
+
+  PrayerTimesCache? get prayerTimesCache => _prayerTimesSync.cache;
+
+  /// هل مواقيت اليوم من كاش الشبكة الصالح؟
+  bool get prayerTimesFromNetwork {
+    if (method != 'Algeria') return false;
+    final now = DateTime.now();
+    return prayerTimesCache?.dayTimes(
+          DateTime(now.year, now.month, now.day),
+          lat: place.lat,
+          lng: place.lng,
+          asrFactor: asrFactor,
+          now: now,
+        ) !=
+        null;
+  }
+
+  /// سطر شفافية المصدر للواجهة.
+  String get prayerTimesSourceLabel {
+    final cache = prayerTimesCache;
+    if (prayerTimesFromNetwork && cache != null) {
+      final at = cache.fetchedAt;
+      String two(int v) => v.toString().padLeft(2, '0');
+      return 'محدّثة من AlAdhan (طريقة الجزائر) + احتياط المساجد، '
+          'آخر تحديث: ${at.day}/${at.month}/${at.year} '
+          '${two(at.hour)}:${two(at.minute)}';
+    }
+    return 'حساب محلي معاير';
+  }
+
+  /// أحداث يوم بالمصدر المحلول (كاش الشبكة ثم الحساب المحلي).
+  List<PrayerEvent> prayerEvents(DateTime date, {DateTime? now}) =>
+      resolvedPrayerEventsForDay(
+        date: date,
+        place: place,
+        method: method,
+        asrFactor: asrFactor,
+        offsetsMinutes: prayerOffsets,
+        cache: prayerTimesCache,
+        now: now,
+      );
+
+  PrayerEvent nextPrayer(DateTime now) => resolvedNextPrayerEvent(
+    now: now,
+    place: place,
+    method: method,
+    asrFactor: asrFactor,
+    offsetsMinutes: prayerOffsets,
+    cache: prayerTimesCache,
+  );
+
+  /// تحديث المواقيت عند توفر إنترنت (عند الفتح/تغيير البلدية).
+  /// صامت عند الفشل؛ يرجع true إن حُدّث الكاش فعلاً.
+  Future<bool> refreshPrayerTimes({bool force = false, DateTime? now}) async {
+    if (method != 'Algeria') return false;
+    final updated = await _prayerTimesSync.refreshIfNeeded(
+      lat: place.lat,
+      lng: place.lng,
+      asrFactor: asrFactor,
+      force: force,
+      now: now,
+    );
+    if (updated) notifyListeners();
+    return updated;
+  }
+
+  /// الافتراضي طريقة الجزائر؛ من اختار طريقة أخرى صراحة يبقى اختياره،
+  /// وتعديلاته اليدوية بالدقائق تعمل فوق أي طريقة كما هي.
+  String get method => prefs.getString(_kMethod) ?? 'Algeria';
   Future<void> setMethod(String value) async {
     await prefs.setString(_kMethod, value);
     await _stampSettings();
@@ -443,6 +580,7 @@ class AppController extends ChangeNotifier {
             ..sort(),
       'settings': {
         'wilaya': wilaya.code,
+        'commune': commune?.toJson(),
         'method': method,
         'asr': asrFactor,
         'theme': themeMode.name,
@@ -503,6 +641,14 @@ class AppController extends ChangeNotifier {
           settings[k] is bool ? settings[k] as bool : null;
       if (asInt('wilaya') != null) {
         await prefs.setInt(_kWilaya, asInt('wilaya')!);
+      }
+      if (settings.containsKey('commune')) {
+        final syncedCommune = Commune.fromJson(settings['commune']);
+        if (syncedCommune != null && syncedCommune.wilayaCode == wilaya.code) {
+          await prefs.setString(_kCommune, jsonEncode(syncedCommune.toJson()));
+        } else {
+          await prefs.remove(_kCommune);
+        }
       }
       if (settings['method'] is String) {
         await prefs.setString(_kMethod, settings['method'] as String);

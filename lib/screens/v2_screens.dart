@@ -1004,12 +1004,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
       9,
     );
 
-    PrayerEvent eventOf(DateTime date, String key) => prayerEventsForDay(
-      date: date,
-      wilaya: app.wilaya,
-      method: app.method,
-      asrFactor: app.asrFactor,
-    ).firstWhere((e) => e.info.key == key);
+    PrayerEvent eventOf(DateTime date, String key) =>
+        app.prayerEvents(date).firstWhere((e) => e.info.key == key);
 
     final today = DateTime(_now.year, _now.month, _now.day);
     final fajr = eventOf(today, 'fajr');
@@ -1096,7 +1092,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                 ),
               ),
               Text(
-                'في ${app.wilaya.name} — ${v2GregorianText(_now)}',
+                'في ${app.place.name} — ${v2GregorianText(_now)}',
                 textAlign: TextAlign.center,
                 style: v2Soft(context),
               ),

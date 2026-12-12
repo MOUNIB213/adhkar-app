@@ -853,6 +853,7 @@ abstract final class ExportData {
     'adhkar:v21:repeatMode',
     'adhkar:v21:lastRecitation',
     'adhkar:adhan:sound',
+    'adhkar:v510:commune',
   };
   static const Set<String> _stringListKeys = {
     'adhkar:streak:days',

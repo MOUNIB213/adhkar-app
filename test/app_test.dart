@@ -32,9 +32,9 @@ void main() {
       expect(order, [...order]..sort());
     });
 
-    test('58 ولاية برموز فريدة 1..58 وإحداثيات صالحة', () {
-      expect(wilayas.length, 58);
-      expect(wilayas.map((w) => w.code).toSet().length, 58);
+    test('69 ولاية برموز فريدة 1..69 وإحداثيات صالحة', () {
+      expect(wilayas.length, 69);
+      expect(wilayas.map((w) => w.code).toSet().length, 69);
       for (final w in wilayas) {
         expect(w.lat, inInclusiveRange(-90, 90));
         expect(w.lng, inInclusiveRange(-180, 180));

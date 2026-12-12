@@ -34,7 +34,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   await tryInitFirebase(); // بهدوء: false إن لم يُربط Firebase بعد
-  runApp(AdhkarApp(controller: AppController(prefs)));
+  final controller = AppController(prefs);
+  // كتالوج البلديات (أصل محلي صغير) قبل أول إطار لمنتقي الموقع.
+  await controller.loadCommuneCatalog();
+  runApp(AdhkarApp(controller: controller));
 }
 
 class AdhkarApp extends StatefulWidget {
@@ -125,8 +128,15 @@ class _MainShellState extends State<MainShell> {
       maybeCheckForUpdateOnStart(context);
       final app = AppScope.of(context);
       configureRecitation(app);
-      // تجديد جدولة تنبيهات 7 أيام وتحديث الودجت عند كل فتح.
-      unawaited(PrayerNotificationService.instance.applySettings(app));
+      // تجديد جدولة تنبيهات 7 أيام وتحديث الودجت عند كل فتح، ثم
+      // تحديث المواقيت من AlAdhan إن توفر إنترنت وإعادة الجدولة بها.
+      unawaited(() async {
+        await PrayerNotificationService.instance.applySettings(app);
+        final updated = await app.refreshPrayerTimes();
+        if (updated) {
+          await PrayerNotificationService.instance.applySettings(app);
+        }
+      }());
       // مزامنة حساب مؤهل مسجّل مسبقًا + دفع مؤجّل عند التغييرات.
       unawaited(AccountSyncService.instance.onSignedIn(app));
       // حمولة إقلاع بارد من نقر إشعار.
@@ -356,7 +366,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         DropdownButtonFormField<int>(
                           initialValue: _wilaya,
                           decoration: const InputDecoration(
-                            labelText: 'ولايتك',
+                            labelText:
+                                'ولايتك (69 ولاية — البلدية من الإعدادات)',
                           ),
                           items: [
                             for (final w in wilayas)

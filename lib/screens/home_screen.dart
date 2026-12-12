@@ -10,8 +10,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../adhkar_data.dart';
 import '../app_state.dart';
-import '../notifications.dart';
 import '../features.dart';
+import 'location_picker.dart';
 import 'more_screen.dart';
 import '../prayer.dart';
 import '../theme.dart';
@@ -57,22 +57,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final wilaya = app.wilaya;
+    final wilaya = app.place;
     final today = DateTime(_now.year, _now.month, _now.day);
-    final events = prayerEventsForDay(
-      date: today,
-      wilaya: wilaya,
-      method: app.method,
-      asrFactor: app.asrFactor,
-      offsetsMinutes: app.prayerOffsets,
-    );
-    final next = nextPrayerEvent(
-      now: _now,
-      wilaya: wilaya,
-      method: app.method,
-      asrFactor: app.asrFactor,
-      offsetsMinutes: app.prayerOffsets,
-    );
+    final events = app.prayerEvents(today);
+    final next = app.nextPrayer(_now);
     final session = app.session;
     final width = MediaQuery.sizeOf(context).width;
     final hPad = width > 760 ? (width - 720) / 2 : 18.0;
@@ -109,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
               radius: Radii.pill,
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
               glow: false,
-              onTap: () => widget.onOpenTab(MorePages.prayer),
+              onTap: () => showLocationPicker(context),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -122,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 92),
                     child: Text(
-                      wilaya.name,
+                      app.placeShortName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -228,6 +216,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 passed: e.at.isBefore(_now),
               ),
           ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'مصدر المواقيت: ${app.prayerTimesSourceLabel}',
+          style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: Space.lg),
         StaggerIn(index: 2, child: _TodayProgressCard(app: app)),
@@ -757,20 +750,8 @@ class PrayerScreen extends StatelessWidget {
     final app = AppScope.of(context);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final events = prayerEventsForDay(
-      date: today,
-      wilaya: app.wilaya,
-      method: app.method,
-      asrFactor: app.asrFactor,
-      offsetsMinutes: app.prayerOffsets,
-    );
-    final next = nextPrayerEvent(
-      now: now,
-      wilaya: app.wilaya,
-      method: app.method,
-      asrFactor: app.asrFactor,
-      offsetsMinutes: app.prayerOffsets,
-    );
+    final events = app.prayerEvents(today);
+    final next = app.nextPrayer(now);
 
     final width = MediaQuery.sizeOf(context).width;
     final hPad = width > 760 ? (width - 720) / 2 : 18.0;
@@ -783,36 +764,8 @@ class PrayerScreen extends StatelessWidget {
           iconAsset: 'assets/icons/mosque.png',
         ),
         const SizedBox(height: 16),
-        WashiCard(
-          child: Row(
-            children: [
-              const FluentIcon('assets/icons/pin.png', size: 36),
-              const SizedBox(width: 10),
-              Expanded(
-                child: DropdownButtonFormField<int>(
-                  initialValue: app.wilaya.code,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'الولاية (58 ولاية)',
-                    border: InputBorder.none,
-                    filled: false,
-                  ),
-                  items: [
-                    for (final w in wilayas)
-                      DropdownMenuItem(
-                        value: w.code,
-                        child: Text('${w.code} — ${w.name}'),
-                      ),
-                  ],
-                  onChanged: (code) async {
-                    if (code == null) return;
-                    await app.setWilaya(code);
-                    await PrayerNotificationService.instance.applySettings(app);
-                  },
-                ),
-              ),
-            ],
-          ),
+        const WashiCard(
+          child: LocationPickerTile(label: 'الولاية ثم البلدية (69 ولاية)'),
         ),
         const SizedBox(height: 14),
         for (final e in events) ...[
@@ -869,7 +822,8 @@ class PrayerScreen extends StatelessWidget {
         Text(
           'طريقة الحساب: ${methodByKey(app.method).name} • العصر: '
           '${app.asrFactor == 2 ? 'الحنفية (×2)' : 'الجمهور (×1)'} • '
-          'تُحسب فلكيًا داخل الجهاز دون إنترنت، وقد تختلف دقيقة أو '
+          'مصدر المواقيت: ${app.prayerTimesSourceLabel}. '
+          'بلا إنترنت تُحسب فلكيًا داخل الجهاز، وقد تختلف دقيقة أو '
           'دقيقتين عن تقويم مسجدك المحلي.',
           style: Theme.of(context).textTheme.bodySmall,
         ),

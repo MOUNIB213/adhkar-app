@@ -35,6 +35,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'app_state.dart';
 import 'prayer.dart';
+import 'prayer_times_source.dart';
 
 /// تنبيه واحد مخطَّط (قبل الصلاة أو عند دخول وقتها).
 class PlannedNotification {
@@ -76,7 +77,7 @@ class PlannedNotification {
 List<PlannedNotification> planNotifications({
   required DateTime now,
   required Wilaya wilaya,
-  String method = 'MWL',
+  String method = 'Algeria',
   int asrFactor = 1,
   required int remindBeforeMinutes,
   required bool atTime,
@@ -84,6 +85,7 @@ List<PlannedNotification> planNotifications({
   int days = 7,
   Map<String, int> offsetsMinutes = const {},
   Set<String> disabledPrayers = const {},
+  PrayerTimesCache? timesCache,
 }) {
   final planned = <PlannedNotification>[];
   final today = DateTime(now.year, now.month, now.day);
@@ -95,12 +97,14 @@ List<PlannedNotification> planNotifications({
       date.month,
       date.day,
     ).difference(DateTime.utc(1970)).inDays;
-    final events = prayerEventsForDay(
+    final events = resolvedPrayerEventsForDay(
       date: date,
-      wilaya: wilaya,
+      place: wilaya,
       method: method,
       asrFactor: asrFactor,
       offsetsMinutes: offsetsMinutes,
+      cache: timesCache,
+      now: now,
     );
     for (var i = 0; i < events.length; i++) {
       final event = events[i];
@@ -269,13 +273,14 @@ const List<String> adhanPrayerKeys = [
 List<PlannedNotification> planAdhanAlarms({
   required DateTime now,
   required Wilaya wilaya,
-  String method = 'MWL',
+  String method = 'Algeria',
   int asrFactor = 1,
   Map<String, int> offsetsMinutes = const {},
   required bool globalEnabled,
   required Set<String> enabledPrayers,
   required AdhanSound sound,
   int days = 7,
+  PrayerTimesCache? timesCache,
 }) {
   if (!globalEnabled || sound.isSilent || enabledPrayers.isEmpty) {
     return const [];
@@ -290,6 +295,7 @@ List<PlannedNotification> planAdhanAlarms({
     before: false,
     days: days,
     offsetsMinutes: offsetsMinutes,
+    timesCache: timesCache,
   ).where((n) => enabledPrayers.contains(n.prayerKey)).toList();
 }
 
@@ -322,12 +328,14 @@ const String adhkarEveningPayload = 'adhkar:evening';
 List<PlannedNotification> planExtraReminders({
   required DateTime now,
   required Wilaya wilaya,
-  String method = 'MWL',
+  String method = 'Algeria',
   int asrFactor = 1,
   required bool kahf,
   required bool morningAdhkar,
   required bool eveningAdhkar,
   int days = 7,
+  Map<String, int> offsetsMinutes = const {},
+  PrayerTimesCache? timesCache,
 }) {
   final planned = <PlannedNotification>[];
   final today = DateTime(now.year, now.month, now.day);
@@ -362,11 +370,14 @@ List<PlannedNotification> planExtraReminders({
   if (morningAdhkar || eveningAdhkar) {
     for (var offset = 0; offset < days; offset++) {
       final date = today.add(Duration(days: offset));
-      final events = prayerEventsForDay(
+      final events = resolvedPrayerEventsForDay(
         date: date,
-        wilaya: wilaya,
+        place: wilaya,
         method: method,
         asrFactor: asrFactor,
+        offsetsMinutes: offsetsMinutes,
+        cache: timesCache,
+        now: now,
       );
       for (final event in events) {
         final isMorning = event.info.key == 'fajr' && morningAdhkar;
@@ -399,27 +410,35 @@ List<PlannedNotification> planExtraReminders({
 PrayerEvent nextActualPrayer({
   required DateTime now,
   required Wilaya wilaya,
-  String method = 'MWL',
+  String method = 'Algeria',
   int asrFactor = 1,
+  Map<String, int> offsetsMinutes = const {},
+  PrayerTimesCache? timesCache,
 }) {
   final today = DateTime(now.year, now.month, now.day);
   for (final offset in [0, 1]) {
     final date = today.add(Duration(days: offset));
-    for (final e in prayerEventsForDay(
+    for (final e in resolvedPrayerEventsForDay(
       date: date,
-      wilaya: wilaya,
+      place: wilaya,
       method: method,
       asrFactor: asrFactor,
+      offsetsMinutes: offsetsMinutes,
+      cache: timesCache,
+      now: now,
     )) {
       if (e.info.isPrayer && e.at.isAfter(now)) return e;
     }
   }
   // لا يحدث عمليًا: فجر الغد دائمًا بعد الآن.
-  return prayerEventsForDay(
+  return resolvedPrayerEventsForDay(
     date: today.add(const Duration(days: 1)),
-    wilaya: wilaya,
+    place: wilaya,
     method: method,
     asrFactor: asrFactor,
+    offsetsMinutes: offsetsMinutes,
+    cache: timesCache,
+    now: now,
   ).first;
 }
 
@@ -833,7 +852,7 @@ class PrayerNotificationService {
         if (app.remindersEnabled && (before || at))
           ...planNotifications(
             now: effectiveNow,
-            wilaya: app.wilaya,
+            wilaya: app.place,
             method: app.method,
             asrFactor: app.asrFactor,
             remindBeforeMinutes: app.remindBefore,
@@ -841,16 +860,19 @@ class PrayerNotificationService {
             before: before,
             offsetsMinutes: app.prayerOffsets,
             disabledPrayers: app.disabledPrayerNotify,
+            timesCache: app.prayerTimesCache,
           ),
         // الكهف/الأذكار بمفاتيحها المستقلة (v1.3.0).
         ...planExtraReminders(
           now: effectiveNow,
-          wilaya: app.wilaya,
+          wilaya: app.place,
           method: app.method,
           asrFactor: app.asrFactor,
           kahf: kahfReminder(app.prefs),
           morningAdhkar: adhkarMorningReminder(app.prefs),
           eveningAdhkar: adhkarEveningReminder(app.prefs),
+          offsetsMinutes: app.prayerOffsets,
+          timesCache: app.prayerTimesCache,
         ),
       ];
       final adhanEnabled = adhanAtTime(app.prefs);
@@ -866,13 +888,14 @@ class PrayerNotificationService {
       // عادي لا يجب أن يلغي الأذان بصمت (سبب خفي لعدم الأذان).
       final adhanAlarms = planAdhanAlarms(
         now: effectiveNow,
-        wilaya: app.wilaya,
+        wilaya: app.place,
         method: app.method,
         asrFactor: app.asrFactor,
         offsetsMinutes: app.prayerOffsets,
         globalEnabled: adhanEnabled,
         enabledPrayers: enabledAdhanPrayers,
         sound: sound,
+        timesCache: app.prayerTimesCache,
       );
       final nativeScheduled = await _scheduleNativeAdhan(
         adhanAlarms,
@@ -975,22 +998,20 @@ class PrayerNotificationService {
   Future<void> updateWidgetData(AppController app, {DateTime? now}) async {
     final next = nextActualPrayer(
       now: now ?? DateTime.now(),
-      wilaya: app.wilaya,
-      method: app.method,
-      asrFactor: app.asrFactor,
-    );
-    final effectiveNow = now ?? DateTime.now();
-    final events = prayerEventsForDay(
-      date: DateTime(effectiveNow.year, effectiveNow.month, effectiveNow.day),
-      wilaya: app.wilaya,
+      wilaya: app.place,
       method: app.method,
       asrFactor: app.asrFactor,
       offsetsMinutes: app.prayerOffsets,
+      timesCache: app.prayerTimesCache,
+    );
+    final effectiveNow = now ?? DateTime.now();
+    final events = app.prayerEvents(
+      DateTime(effectiveNow.year, effectiveNow.month, effectiveNow.day),
     );
     await pushWidgetData(
       prayerName: next.info.name,
       timeText: next.timeText,
-      wilayaName: app.wilaya.name,
+      wilayaName: app.place.name,
       timesLine: events
           .where((e) => e.info.isPrayer)
           .map((e) => '${e.info.name} ${e.timeText}')

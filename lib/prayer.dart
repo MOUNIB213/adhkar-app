@@ -1,5 +1,6 @@
 // حساب مواقيت الصلاة الفلكي (خوارزمية PrayTimes) منقول بأمانة من
-// tgcloud/lib/prayer.js في بوت الأذكار، مع 58 ولاية جزائرية.
+// tgcloud/lib/prayer.js في بوت الأذكار، مع 69 ولاية جزائرية (الأكواد 1–58 كما كانت،
+// و59–69 الولايات الجديدة بقانون 2026).
 // الجزائر UTC+1 ثابت (لا توقيت صيفي) — يُمرَّر صراحة كي لا تعتمد
 // النتيجة على منطقة الجهاز الزمنية.
 library;
@@ -16,7 +17,9 @@ class Wilaya {
   final double lng;
 }
 
-/// 58 ولاية: [الرمز، الاسم، خط العرض، خط الطول] (إحداثيات العاصمة).
+/// 69 ولاية: [الرمز، الاسم، خط العرض، خط الطول] (إحداثيات العاصمة).
+/// إحداثيات 59–69 من مستودع algeria-wilayas-communes (MIT)؛
+/// بلديات كل ولاية في assets/data/communes.json (انظر location_data.dart).
 const List<Wilaya> wilayas = [
   Wilaya(1, 'أدرار', 27.8742, -0.2939),
   Wilaya(2, 'الشلف', 36.1647, 1.3317),
@@ -76,22 +79,54 @@ const List<Wilaya> wilayas = [
   Wilaya(56, 'جانت', 24.55, 9.4833),
   Wilaya(57, 'المغير', 33.95, 5.9167),
   Wilaya(58, 'المنيعة', 30.5833, 2.8833),
+  Wilaya(59, 'أفلو', 34.1167, 2.1),
+  Wilaya(60, 'بريكة', 35.3833, 5.3667),
+  Wilaya(61, 'القنطرة', 35.2167, 5.7),
+  Wilaya(62, 'بئر العاتر', 34.75, 8.05),
+  Wilaya(63, 'العريشة', 34.25, -1.35),
+  Wilaya(64, 'قصر الشلالة', 35.1667, 2.3167),
+  Wilaya(65, 'عين وسارة', 35.45, 2.9),
+  Wilaya(66, 'مسعد', 34.1667, 3.5),
+  Wilaya(67, 'قصر البخاري', 35.8833, 2.75),
+  Wilaya(68, 'بوسعادة', 35.2167, 4.1833),
+  Wilaya(69, 'الأبيض سيدي الشيخ', 32.9, 0.5333),
 ];
 
 Wilaya wilayaByCode(int code) =>
     wilayas.firstWhere((w) => w.code == code, orElse: () => wilayas[15]);
 
 class CalcMethod {
-  const CalcMethod(this.key, this.name, this.fajrAngle, this.ishaAngle);
+  const CalcMethod(
+    this.key,
+    this.name,
+    this.fajrAngle,
+    this.ishaAngle, {
+    this.ihtiyatMinutes = const {},
+  });
   final String key;
   final String name;
   final double fajrAngle;
 
   /// null يعني: العشاء = المغرب + 90 دقيقة (أم القرى).
   final double? ishaAngle;
+
+  /// دقائق احتياط تُضاف بعد الحساب الفلكي كما في تقاويم المساجد
+  /// (طريقة الجزائر مثلاً)، فوقها تعمل تعديلات المستخدم اليدوية.
+  final Map<String, int> ihtiyatMinutes;
 }
 
 const List<CalcMethod> calcMethods = [
+  // وزارة الشؤون الدينية والأوقاف الجزائرية: فجر 18° وعشاء 17°
+  // (كزوايا رابطة العالم الإسلامي) مع دقائق احتياط تقاويم المساجد
+  // الجزائرية، عُيّرت على مواقيت مسجد الخلفاء الراشدين بقايس
+  // (خنشلة) 2026-12-12: فجر/ظهر/عصر +2، مغرب +4، عشاء +1.
+  CalcMethod(
+    'Algeria',
+    'الجزائر — وزارة الشؤون الدينية',
+    18,
+    17,
+    ihtiyatMinutes: {'fajr': 2, 'dhuhr': 2, 'asr': 2, 'maghrib': 4, 'isha': 1},
+  ),
   CalcMethod('MWL', 'رابطة العالم الإسلامي', 18, 17),
   CalcMethod('Egypt', 'الهيئة المصرية العامة للمساحة', 19.5, 17.5),
   CalcMethod('Makkah', 'أم القرى — مكة المكرمة', 18.5, null),
@@ -176,7 +211,7 @@ Map<String, double> computePrayerTimesForDate({
   required double lat,
   required double lng,
   double tzOffsetHours = algiersTzOffsetHours,
-  String method = 'MWL',
+  String method = 'Algeria',
   int asrFactor = 1,
 }) {
   final m = methodByKey(method);
@@ -226,6 +261,9 @@ Map<String, double> computePrayerTimesForDate({
   if (m.ishaAngle == null) {
     times['isha'] = _fixHour(times['maghrib']! + 1.5); // أم القرى: 90 دقيقة
   }
+  m.ihtiyatMinutes.forEach((k, mins) {
+    if (times.containsKey(k)) times[k] = _fixHour(times[k]! + mins / 60);
+  });
   times.remove('sunset');
   return times;
 }
@@ -265,7 +303,7 @@ class PrayerEvent {
 List<PrayerEvent> prayerEventsForDay({
   required DateTime date,
   required Wilaya wilaya,
-  String method = 'MWL',
+  String method = 'Algeria',
   int asrFactor = 1,
   Map<String, int> offsetsMinutes = const {},
 }) {
@@ -293,7 +331,7 @@ List<PrayerEvent> prayerEventsForDay({
 PrayerEvent nextPrayerEvent({
   required DateTime now,
   required Wilaya wilaya,
-  String method = 'MWL',
+  String method = 'Algeria',
   int asrFactor = 1,
   Map<String, int> offsetsMinutes = const {},
 }) {

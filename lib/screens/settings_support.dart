@@ -18,6 +18,7 @@ import '../theme.dart';
 import '../ui/glass.dart';
 import '../update_check.dart';
 import '../v2_logic.dart';
+import 'location_picker.dart';
 import 'quran_screen.dart' show SurahReaderScreen;
 import 'recitation_ui.dart';
 
@@ -106,24 +107,7 @@ class SettingsScreen extends StatelessWidget {
         WashiCard(
           child: Column(
             children: [
-              _dropdownRow(
-                context,
-                icon: 'assets/icons/pin.png',
-                label: 'الولاية',
-                value: app.wilaya.code,
-                items: [
-                  for (final w in wilayas)
-                    DropdownMenuItem(
-                      value: w.code,
-                      child: Text('${w.code} — ${w.name}'),
-                    ),
-                ],
-                onChanged: (v) async {
-                  if (v == null) return;
-                  await app.setWilaya(v);
-                  await PrayerNotificationService.instance.applySettings(app);
-                },
-              ),
+              const LocationPickerTile(label: 'الولاية ثم البلدية'),
               const Divider(height: 26),
               _dropdownRow(
                 context,
@@ -138,6 +122,9 @@ class SettingsScreen extends StatelessWidget {
                   if (v == null) return;
                   await app.setMethod(v);
                   await PrayerNotificationService.instance.applySettings(app);
+                  if (await app.refreshPrayerTimes()) {
+                    await PrayerNotificationService.instance.applySettings(app);
+                  }
                 },
               ),
               const Divider(height: 26),
@@ -165,6 +152,11 @@ class SettingsScreen extends StatelessWidget {
                   onSelectionChanged: (s) async {
                     await app.setAsrFactor(s.first);
                     await PrayerNotificationService.instance.applySettings(app);
+                    if (await app.refreshPrayerTimes(force: true)) {
+                      await PrayerNotificationService.instance.applySettings(
+                        app,
+                      );
+                    }
                   },
                 ),
               ),
@@ -341,7 +333,8 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'مواقيت صلاة 58 ولاية تُحسب داخل الجهاز، أذكار '
+                'مواقيت صلاة 69 ولاية وبلدياتها تُحسب داخل الجهاز '
+                'وتُحدَّث عند الاتصال، أذكار '
                 'ومسبحة وقبلة، ومصحف بالنص العثماني وتلاوة آيةً آية '
                 'باختيارك من 20 قارئًا. دون إعلانات ولا تتبّع، '
                 'وبياناتك على جهازك ومزامنتك اختيارية.',
@@ -856,7 +849,8 @@ class SupportScreen extends StatelessWidget {
         const _Faq(
           question: 'هل يعمل التطبيق دون إنترنت؟',
           answer:
-              'نعم: المواقيت تُحسب فلكيًا داخل الجهاز لـ58 ولاية، '
+              'نعم: المواقيت تُحسب فلكيًا داخل الجهاز لـ69 ولاية '
+              'وبلدياتها، وتُحدَّث من AlAdhan عند الاتصال بالإنترنت، '
               'والأذكار والمسبحة محلية بالكامل. المصحف يحتاج إنترنت '
               'عند أول فتح لكل سورة ثم يُحفظ محليًا.',
         ),

@@ -14,10 +14,9 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../compass.dart';
 import '../features.dart';
-import '../notifications.dart';
-import '../prayer.dart';
 import '../theme.dart';
 import '../ui/glass.dart';
+import 'location_picker.dart';
 import 'v2_screens.dart';
 
 class QiblaScreen extends StatefulWidget {
@@ -85,7 +84,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final wilaya = app.wilaya;
+    final wilaya = app.place;
     final bearing = qiblaBearing(wilaya.lat, wilaya.lng);
     final degrees = bearing.round() % 360;
     final dark = v2IsDark(context);
@@ -108,48 +107,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
           iconAsset: 'assets/icons/mosque.png',
         ),
         const SizedBox(height: 16),
-        V2Card(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Row(
-            children: [
-              Icon(
-                Icons.location_on_rounded,
-                color: v2Accent(context),
-                size: 26,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: DropdownButtonFormField<int>(
-                  initialValue: wilaya.code,
-                  isExpanded: true,
-                  style: TextStyle(
-                    fontFamily: 'Tajawal',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15.5,
-                    color: dark ? V2Colors.nightText : V2Colors.ink,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: 'الولاية (58 ولاية)',
-                    labelStyle: TextStyle(fontFamily: 'Tajawal'),
-                    border: InputBorder.none,
-                    filled: false,
-                  ),
-                  items: [
-                    for (final w in wilayas)
-                      DropdownMenuItem(
-                        value: w.code,
-                        child: Text('${w.code} — ${w.name}'),
-                      ),
-                  ],
-                  onChanged: (code) async {
-                    if (code == null) return;
-                    await app.setWilaya(code);
-                    await PrayerNotificationService.instance.applySettings(app);
-                  },
-                ),
-              ),
-            ],
-          ),
+        const V2Card(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: LocationPickerTile(label: 'الولاية ثم البلدية (69 ولاية)'),
         ),
         const SizedBox(height: 20),
         Center(
