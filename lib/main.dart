@@ -15,7 +15,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_state.dart';
 import 'auth.dart';
-import 'config.dart';
 import 'notifications.dart';
 import 'prayer.dart' show wilayas;
 import 'screens/adhkar_screen.dart';
@@ -49,7 +48,7 @@ class AdhkarApp extends StatelessWidget {
         listenable: controller,
         builder: (context, _) {
           return MaterialApp(
-            title: appDisplayName,
+            title: '${AppBrand.name} — ${AppBrand.subtitle}',
             debugShowCheckedModeBanner: false,
             theme: buildTheme(Brightness.light),
             darkTheme: buildTheme(Brightness.dark),
@@ -215,42 +214,48 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
           Container(
+            margin: const EdgeInsets.fromLTRB(8, 6, 8, 10),
             decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: PColors.gold.withValues(alpha: 0.35)),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
+              boxShadow: CardTokens.shadow(
+                Theme.of(context).brightness == Brightness.dark,
               ),
             ),
-            child: NavigationBar(
-              // الصفحات المخفية (5..8) تُبقي التحديد على «المزيد» (4).
-              selectedIndex: selected,
-              onDestinationSelected: _open,
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              destinations: [
-                for (var i = 0; i < _destinations.length; i++)
-                  NavigationDestination(
-                    icon: AnimatedScale(
-                      scale: i == selected ? 1.12 : 1,
-                      duration: MotionPrefs.duration(
-                        context,
-                        const Duration(milliseconds: 260),
-                        Duration.zero,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: NavigationBar(
+                // الصفحات المخفية (5..8) تُبقي التحديد على «المزيد» (4).
+                selectedIndex: selected,
+                onDestinationSelected: _open,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                destinations: [
+                  for (var i = 0; i < _destinations.length; i++)
+                    NavigationDestination(
+                      icon: AnimatedScale(
+                        scale: i == selected ? 1.12 : 1,
+                        duration: MotionPrefs.duration(
+                          context,
+                          const Duration(milliseconds: 260),
+                          Duration.zero,
+                        ),
+                        curve: Curves.easeOutBack,
+                        child: FluentIcon(_destinations[i].$1, size: 26),
                       ),
-                      curve: Curves.easeOutBack,
-                      child: FluentIcon(_destinations[i].$1, size: 26),
-                    ),
-                    selectedIcon: AnimatedScale(
-                      scale: 1.12,
-                      duration: MotionPrefs.duration(
-                        context,
-                        const Duration(milliseconds: 260),
-                        Duration.zero,
+                      selectedIcon: AnimatedScale(
+                        scale: 1.12,
+                        duration: MotionPrefs.duration(
+                          context,
+                          const Duration(milliseconds: 260),
+                          Duration.zero,
+                        ),
+                        curve: Curves.easeOutBack,
+                        child: FluentIcon(_destinations[i].$1, size: 28),
                       ),
-                      curve: Curves.easeOutBack,
-                      child: FluentIcon(_destinations[i].$1, size: 28),
+                      label: _destinations[i].$2,
                     ),
-                    label: _destinations[i].$2,
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -282,18 +287,38 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Center(child: HankoSeal(size: 92)),
+                Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Image.asset(
+                      'assets/branding/logo.png',
+                      width: 104,
+                      height: 104,
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 20),
                 const Text(
-                  'الأذكار والمواقيت',
+                  AppBrand.name,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Amiri',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 44,
+                    height: 1.15,
+                  ),
+                ),
+                const Text(
+                  AppBrand.subtitle,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'Tajawal',
                     fontWeight: FontWeight.w800,
-                    fontSize: 28,
+                    fontSize: 17,
+                    color: PColors.goldDeep,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 const Text(
                   'رفيقك اليومي في الصلاة والذكر — مواقيت جزائرية دقيقة، '
                   'أذكار، مصحف بتلاوة، مسبحة وقبلة، دون إعلانات.',

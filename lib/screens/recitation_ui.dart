@@ -154,7 +154,8 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
               .where(
                 (r) =>
                     normalizeArabic(r.nameAr).contains(q) ||
-                    r.edition.contains(_query.trim().toLowerCase()),
+                    r.edition.contains(_query.trim().toLowerCase()) ||
+                    r.id.contains(_query.trim().toLowerCase()),
               )
               .toList();
     final height = MediaQuery.sizeOf(context).height * 0.82;
@@ -182,6 +183,7 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
                           ),
                           Text(
                             '${reciters.length} قارئًا بمصادر متحقق منها • '
+                            'آية بآية مع التمييز أو سورة كاملة • '
                             'المعاينة تستعمل مشغّل التلاوة نفسه',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
@@ -271,9 +273,12 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
                                           .titleMedium,
                                     ),
                                     Text(
-                                      '${reciter.styleAr} • '
-                                      '${reciter.bitrate}kbps'
-                                      '${isSelected ? ' • القارئ الحالي' : ''}',
+                                      reciter.hasAyahAudio
+                                          ? '${reciter.styleAr} • آية بآية مع التمييز • '
+                                                '${reciter.bitrate}kbps'
+                                                '${isSelected ? ' • القارئ الحالي' : ''}'
+                                          : '${reciter.styleAr} • سورة كاملة'
+                                                '${isSelected ? ' • القارئ الحالي' : ''}',
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodySmall,
@@ -358,12 +363,15 @@ class _RecitationSettingsCardState extends State<RecitationSettingsCard> {
   String get _cacheSizeText {
     final bytes = _cacheBytes;
     if (bytes == null) return 'جارٍ حساب حجم الكاش…';
-    if (bytes == 0) return 'لا آيات منزَّلة بعد';
+    if (bytes == 0) return 'لا تلاوة منزَّلة بعد (السورة الكاملة تُبثّ مباشرة)';
     final mb = bytes / (1024 * 1024);
     final size = mb >= 1
         ? '${mb.toStringAsFixed(1)} ميغابايت'
         : '${(bytes / 1024).round()} كيلوبايت';
-    return '$size • $_cachedCount آية بصوت ${widget.app.reciter.nameAr}';
+    final count = _cachedCount ?? 0;
+    return count > 0
+        ? '$size • $count آية بصوت ${widget.app.reciter.nameAr}'
+        : '$size من ملفات التلاوة المنزَّلة';
   }
 
   Future<void> _clearCache() async {
@@ -551,7 +559,9 @@ class _TransportButtons extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: 'الآية السابقة',
+          tooltip: controller.isFullSurahMode
+              ? 'السورة السابقة'
+              : 'الآية السابقة',
           visualDensity: compact ? VisualDensity.compact : null,
           icon: const Icon(Icons.skip_next),
           onPressed: controller.isActive && !controller.isPreview
@@ -592,7 +602,9 @@ class _TransportButtons extends StatelessWidget {
             },
           ),
         IconButton(
-          tooltip: 'الآية التالية',
+          tooltip: controller.isFullSurahMode
+              ? 'السورة التالية'
+              : 'الآية التالية',
           visualDensity: compact ? VisualDensity.compact : null,
           icon: const Icon(Icons.skip_previous),
           onPressed: controller.isActive && !controller.isPreview
@@ -669,6 +681,8 @@ class FullPlayerBar extends StatelessWidget {
                           Text(
                             status == RecitationStatus.error
                                 ? 'تعذّرت التلاوة'
+                                : controller.isFullSurahMode
+                                ? 'سورة ${surahs[currentSurah - 1].name} • كاملة'
                                 : 'سورة ${surahs[currentSurah - 1].name} • '
                                       'الآية $currentAyah',
                             style: Theme.of(context).textTheme.titleSmall,
@@ -677,7 +691,10 @@ class FullPlayerBar extends StatelessWidget {
                           ),
                           Text(
                             switch (status) {
-                              RecitationStatus.loading => 'جارٍ تحميل الآية…',
+                              RecitationStatus.loading =>
+                                controller.isFullSurahMode
+                                    ? 'جارٍ تحميل السورة كاملة…'
+                                    : 'جارٍ تحميل الآية…',
                               RecitationStatus.playing =>
                                 'بصوت ${controller.reciter.nameAr}',
                               RecitationStatus.paused =>
@@ -830,6 +847,8 @@ class MiniPlayerBar extends StatelessWidget {
                       Text(
                         controller.isPreview
                             ? 'معاينة: ${controller.reciter.nameAr}'
+                            : controller.isFullSurahMode
+                            ? 'سورة ${surahs[surah - 1].name} • كاملة'
                             : 'سورة ${surahs[surah - 1].name} • الآية $ayah',
                         style: Theme.of(context).textTheme.titleSmall,
                         maxLines: 1,
@@ -837,7 +856,10 @@ class MiniPlayerBar extends StatelessWidget {
                       ),
                       Text(
                         switch (controller.status) {
-                          RecitationStatus.loading => 'جارٍ تحميل الآية…',
+                          RecitationStatus.loading =>
+                            controller.isFullSurahMode
+                                ? 'جارٍ تحميل السورة كاملة…'
+                                : 'جارٍ تحميل الآية…',
                           RecitationStatus.error =>
                             controller.error ?? 'تعذّرت التلاوة',
                           _ => 'بصوت ${controller.reciter.nameAr}',

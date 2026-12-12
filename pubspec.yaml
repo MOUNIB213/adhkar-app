@@ -1,7 +1,7 @@
 name: adhkar_app
 description: "أذكار ومواقيت — تطبيق أذكار ومواقيت صلاة جزائري بهوية Premium كحلية ليلية وذهبية (Adhkar & prayer times)."
 publish_to: 'none'
-version: 2.1.0+9
+version: 2.2.0+10
 
 environment:
   sdk: ^3.14.0
@@ -38,6 +38,7 @@ flutter:
 
   assets:
     - assets/icons/
+    - assets/branding/logo.png
 
   fonts:
     - family: Tajawal

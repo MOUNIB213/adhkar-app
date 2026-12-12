@@ -81,14 +81,23 @@ Future<void> flush() => Future<void>.delayed(Duration.zero);
 
 void main() {
   group('القرّاء وروابطهم المتحقق منها', () {
-    test('20 قارئًا بمعرّفات فريدة وأسماء عربية ومعدلات بت معروفة', () {
-      expect(reciters.length, 20);
-      expect(reciters.map((r) => r.edition).toSet().length, 20);
+    test('16 قارئًا موحّدين مع البوت، لكلٍّ سورة كاملة وبعضهم آية', () {
+      expect(reciters.length, 16);
+      expect(reciters.map((r) => r.id).toSet().length, 16);
+      expect(reciters.map((r) => r.edition).toSet().length, 16);
       for (final r in reciters) {
-        expect(r.nameAr, isNotEmpty, reason: r.edition);
-        expect(r.edition, startsWith('ar.'));
-        expect([32, 48, 64, 128], contains(r.bitrate), reason: r.edition);
+        expect(r.nameAr, isNotEmpty, reason: r.id);
+        expect(r.surahServer, startsWith('https://cdn.mp3quran.net/audio/'));
+        expect(r.surahServer, endsWith('/'));
+        if (r.hasAyahAudio) {
+          expect(r.edition, startsWith('ar.'), reason: r.id);
+          expect([64, 128], contains(r.bitrate), reason: r.id);
+        } else {
+          expect(r.edition, 'mp3quran.${r.id}', reason: r.id);
+          expect(r.bitrate, isNull, reason: r.id);
+        }
       }
+      expect(reciters.where((r) => r.hasAyahAudio).length, 11);
     });
 
     test('روابط CDN على النمط الحالي بمعدل بت كل قارئ', () {
@@ -102,12 +111,13 @@ void main() {
         'ar.abdulbasitmurattal/1.mp3',
       );
       expect(
-        reciterByEdition('ar.ibrahimakhbar').ayahUrl(6236),
-        'https://cdn.islamic.network/quran/audio/32/ar.ibrahimakhbar/6236.mp3',
+        reciterByEdition('ar.muhammadayyoub').ayahUrl(6236),
+        'https://cdn.islamic.network/quran/audio/128/'
+        'ar.muhammadayyoub/6236.mp3',
       );
       expect(
-        reciterByEdition('ar.parhizgar').ayahUrl(262),
-        'https://cdn.islamic.network/quran/audio/48/ar.parhizgar/262.mp3',
+        reciterByEdition('ar.abdurrahmaansudais').surahUrl(36),
+        'https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/036.mp3',
       );
       // المستبعدون لفشل المصدر غير مدرجين.
       final editions = reciters.map((r) => r.edition).toSet();

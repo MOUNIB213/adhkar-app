@@ -18,10 +18,10 @@ import '../theme.dart';
 /// ألوان الهوية الكحلية الذهبية (v2) — صريحة للبطاقات البارزة، وباقي
 /// الأسطح من colorScheme كي تتبع ثيم المنسّق.
 abstract final class _Emerald {
-  static const primary = Color(0xFFA9884E);
-  static const bright = Color(0xFF203D55);
-  static const deep = Color(0xFF0F1F2D);
-  static const ivory = Color(0xFFF3EFE5);
+  static const primary = PColors.goldDeep;
+  static const bright = PColors.deepBlue;
+  static const deep = PColors.navyDeep;
+  static const ivory = PColors.ivory;
   static const gradient = LinearGradient(
     begin: AlignmentDirectional.topStart,
     end: AlignmentDirectional.bottomEnd,
@@ -196,7 +196,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   Text(
-                    'حصّن يومك بذكر الله',
+                    AppBrand.tagline,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -224,10 +224,10 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 14),
-        _DailyProgressCard(app: app),
-        const SizedBox(height: 12),
-        _StreakCard(app: app),
+        const SizedBox(height: Space.lg),
+        StaggerIn(index: 0, child: _DailyProgressCard(app: app)),
+        const SizedBox(height: Space.md),
+        StaggerIn(index: 1, child: _StreakCard(app: app)),
         const SizedBox(height: 14),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -297,29 +297,32 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             ),
           const SizedBox(height: 14),
           for (var pos = 0; pos < refs.length; pos++) ...[
-            _DhikrCard(
-              key: _cardKeys.putIfAbsent(
-                _favId(refs[pos].section.key, refs[pos].index),
-                GlobalKey.new,
+            StaggerIn(
+              index: pos,
+              child: _DhikrCard(
+                key: _cardKeys.putIfAbsent(
+                  _favId(refs[pos].section.key, refs[pos].index),
+                  GlobalKey.new,
+                ),
+                ref: refs[pos],
+                remaining: _remainingOf(app, refs[pos]),
+                fontSize: fontSize,
+                isCurrent: pos == current,
+                isFavorite: favorites.contains(
+                  _favId(refs[pos].section.key, refs[pos].index),
+                ),
+                showSection: _showFavorites,
+                onTap: () {
+                  setState(() => _current = pos);
+                  _count(app, refs, pos);
+                },
+                onSelect: () => setState(() => _current = pos),
+                onToggleFavorite: () => _toggleFavorite(
+                  app,
+                  _favId(refs[pos].section.key, refs[pos].index),
+                ).then((_) => setState(() {})),
+                onFocus: () => _openFocus(app, refs, pos),
               ),
-              ref: refs[pos],
-              remaining: _remainingOf(app, refs[pos]),
-              fontSize: fontSize,
-              isCurrent: pos == current,
-              isFavorite: favorites.contains(
-                _favId(refs[pos].section.key, refs[pos].index),
-              ),
-              showSection: _showFavorites,
-              onTap: () {
-                setState(() => _current = pos);
-                _count(app, refs, pos);
-              },
-              onSelect: () => setState(() => _current = pos),
-              onToggleFavorite: () => _toggleFavorite(
-                app,
-                _favId(refs[pos].section.key, refs[pos].index),
-              ).then((_) => setState(() {})),
-              onFocus: () => _openFocus(app, refs, pos),
             ),
             const SizedBox(height: 10),
           ],
@@ -344,26 +347,8 @@ class _Card extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: padding ?? const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: dark ? scheme.surfaceContainer : Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .5)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.25 : 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Material(type: MaterialType.transparency, child: child),
-    );
-  }
+  Widget build(BuildContext context) =>
+      PremiumCard(padding: padding, child: child);
 }
 
 /// تقدّم اليوم الكلي عبر كل الأقسام، بتدرّج كحلي ليلي بارز.
@@ -383,83 +368,109 @@ class _DailyProgressCard extends StatelessWidget {
     }
     final progress = total == 0 ? 0.0 : done / total;
     return Container(
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: _Emerald.gradient,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: _Emerald.deep.withValues(alpha: 0.35),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        gradient: PColors.heroGradient,
+        borderRadius: BorderRadius.circular(Radii.xl),
+        border: Border.all(color: PColors.gold.withValues(alpha: 0.55)),
+        boxShadow: CardTokens.shadow(true),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              AnimatedRing(
-                progress: progress,
-                size: 78,
-                strokeWidth: 8,
-                trackColor: Colors.white.withValues(alpha: 0.22),
-                child: Text(
-                  '${(progress * 100).round()}٪',
-                  style: const TextStyle(
-                    color: PColors.goldBright,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 19,
-                  ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.xl),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: CrescentStarsPainter(
+                  t: 0.5,
+                  starCount: 30,
+                  showCrescent: false,
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'تقدّمك اليوم',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 19,
-                      ),
-                    ),
-                    Text(
-                      progress >= 1
-                          ? 'أنت على الطريق الصحيح، تقبّل الله'
-                          : 'واصل، فكل ذكر يقرّبك',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const FluentIcon('assets/icons/sparkles.png', size: 38),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 10,
-              backgroundColor: Colors.white.withValues(alpha: 0.3),
-              color: PColors.goldBright,
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            progress >= 1
-                ? 'أكملت كل أذكار اليوم، تقبّل الله منك'
-                : 'أنجزت $done من $total تكرارًا في كل الأقسام',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.92)),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.all(Space.xl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      AnimatedRing(
+                        progress: progress,
+                        size: 92,
+                        strokeWidth: 10,
+                        trackColor: Colors.white.withValues(alpha: 0.22),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.star_rounded,
+                              color: PColors.goldBright,
+                              size: 20,
+                            ),
+                            Text(
+                              '${(progress * 100).round()}٪',
+                              style: const TextStyle(
+                                color: PColors.ivory,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 20,
+                                height: 1.1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'تقدّمك اليوم',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 19,
+                              ),
+                            ),
+                            Text(
+                              progress >= 1
+                                  ? 'أنت على الطريق الصحيح، تقبّل الله'
+                                  : 'واصل، فكل ذكر يقرّبك',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const FluentIcon('assets/icons/sparkles.png', size: 38),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 10,
+                      backgroundColor: Colors.white.withValues(alpha: 0.3),
+                      color: PColors.goldBright,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    progress >= 1
+                        ? 'أكملت كل أذكار اليوم، تقبّل الله منك'
+                        : 'أنجزت $done من $total تكرارًا في كل الأقسام',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.92),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -484,14 +495,15 @@ class _StreakCard extends StatelessWidget {
       'الأحد',
     ]; // weekday: الاثنين=1 .. الأحد=7
     final today = DateTime.now();
-    return _Card(
+    return IvoryCard(
       child: Row(
         children: [
           Container(
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: _Emerald.primary.withValues(alpha: 0.12),
+              color: PColors.gold.withValues(alpha: 0.18),
+              border: Border.all(color: PColors.gold.withValues(alpha: 0.6)),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -510,13 +522,15 @@ class _StreakCard extends StatelessWidget {
                   streak == 0
                       ? 'ابدأ سلسلة الاستمرار اليوم'
                       : 'سلسلة الاستمرار: $streak ${streak == 1 ? 'يوم' : 'أيام'}',
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: PColors.ink),
                 ),
                 Text(
                   app.todayComplete
                       ? 'اكتمل صباحك ومساؤك اليوم'
                       : 'أكمل أذكار الصباح والمساء لتمديد السلسلة',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: PColors.inkSoft),
                 ),
               ],
             ),
@@ -534,9 +548,8 @@ class _StreakCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: week[i]
-                          ? _Emerald.primary
-                          : Theme.of(context).colorScheme.outlineVariant
-                                .withValues(alpha: 0.6),
+                          ? PColors.navy
+                          : PColors.gold.withValues(alpha: 0.35),
                     ),
                     child: week[i]
                         ? const Icon(Icons.check, size: 11, color: Colors.white)
@@ -579,16 +592,11 @@ class _SectionChip extends StatelessWidget {
         curve: Curves.easeOutCubic,
         width: 104,
         decoration: BoxDecoration(
-          gradient: selected ? PColors.heroGradient : null,
-          color: selected
-              ? null
-              : (dark ? PColors.darkCard : PColors.cardLight),
-          borderRadius: BorderRadius.circular(22),
+          gradient: PColors.heroGradient,
+          borderRadius: BorderRadius.circular(Radii.lg),
           border: Border.all(
-            color: selected
-                ? PColors.gold
-                : Theme.of(context).colorScheme.outlineVariant,
-            width: selected ? 1.7 : 1,
+            color: PColors.gold.withValues(alpha: selected ? 1 : 0.38),
+            width: selected ? 2 : 1.1,
           ),
           boxShadow: [
             BoxShadow(
@@ -617,7 +625,7 @@ class _SectionChip extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,
-                      color: selected ? PColors.ivory : null,
+                      color: PColors.ivory,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -628,18 +636,11 @@ class _SectionChip extends StatelessWidget {
                         value: progress,
                         minHeight: 5,
                         color: PColors.gold,
-                        backgroundColor:
-                            (selected ? Colors.white : PColors.gold).withValues(
-                              alpha: 0.25,
-                            ),
+                        backgroundColor: Colors.white.withValues(alpha: 0.25),
                       ),
                     )
                   else
-                    Icon(
-                      Icons.favorite,
-                      size: 14,
-                      color: selected ? PColors.goldBright : PColors.gold,
-                    ),
+                    Icon(Icons.favorite, size: 14, color: PColors.goldBright),
                 ],
               ),
             ),
@@ -795,19 +796,8 @@ class _BigDhikrCard extends StatelessWidget {
     final item = ref.section.items[ref.index];
     final done = remaining <= 0;
     final doneCount = item.count - remaining;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: _Emerald.gradient,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: _Emerald.deep.withValues(alpha: 0.35),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+    return IvoryCard(
+      padding: const EdgeInsets.all(Space.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -817,7 +807,7 @@ class _BigDhikrCard extends StatelessWidget {
                 child: Text(
                   item.title,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: PColors.ink,
                     fontWeight: FontWeight.w800,
                     fontSize: 17,
                   ),
@@ -827,18 +817,18 @@ class _BigDhikrCard extends StatelessWidget {
                 tooltip: isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                 icon: Icon(
                   isFavorite ? Icons.favorite : Icons.favorite_border,
-                  color: Colors.white,
+                  color: PColors.goldDeep,
                 ),
                 onPressed: onToggleFavorite,
               ),
               IconButton(
                 tooltip: 'نسخ / مشاركة',
-                icon: const Icon(Icons.copy, color: Colors.white),
+                icon: const Icon(Icons.copy, color: PColors.navy),
                 onPressed: () => _copyDhikr(context, ref),
               ),
               IconButton(
                 tooltip: 'وضع التركيز',
-                icon: const Icon(Icons.fullscreen, color: Colors.white),
+                icon: const Icon(Icons.fullscreen, color: PColors.navy),
                 onPressed: onFocus,
               ),
             ],
@@ -850,26 +840,23 @@ class _BigDhikrCard extends StatelessWidget {
               fontFamily: 'Amiri',
               fontSize: fontSize + 3,
               height: 1.9,
-              color: Colors.white,
+              color: PColors.ink,
             ),
           ),
           if (item.note.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(
-              item.note,
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
-            ),
+            Text(item.note, style: const TextStyle(color: PColors.inkSoft)),
           ],
           const SizedBox(height: 16),
           Row(
             children: [
-              _CounterRing(done: doneCount, total: item.count, onDark: true),
+              _CounterRing(done: doneCount, total: item.count),
               const SizedBox(width: 14),
               Expanded(
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: PColors.gold,
-                    foregroundColor: PColors.navy,
+                    backgroundColor: PColors.navy,
+                    foregroundColor: PColors.ivory,
                     minimumSize: const Size(0, 56),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(999),

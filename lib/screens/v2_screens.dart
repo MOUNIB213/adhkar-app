@@ -29,19 +29,20 @@ import '../theme.dart';
 // ---------------------------------------------------------------------------
 
 abstract final class V2Colors {
-  static const emerald = Color(0xFFA9884E);
-  static const emeraldBright = Color(0xFF203D55);
-  static const emeraldDeep = Color(0xFF0F1F2D);
-  static const ivory = Color(0xFFF3EFE5);
-  static const darkBg = Color(0xFF101F2D);
-  static const darkCard = Color(0xFF1B3247);
-  static const ink = Color(0xFF172B3B);
-  static const inkSoft = Color(0xFF5E6E7A);
-  static const nightText = Color(0xFFF3EFE5);
-  static const nightSoft = Color(0xFFA9BCC9);
-  static const line = Color(0xFFE4DCC8);
-  static const nightLine = Color(0xFF2E4B64);
-  static const warm = Color(0xFFC7A66A); // كهرماني دافئ
+  // أسماء قديمة محفوظة، قيمها من طبقة tokens فقط.
+  static const emerald = PColors.goldDeep;
+  static const emeraldBright = PColors.deepBlue;
+  static const emeraldDeep = PColors.navyDeep;
+  static const ivory = PColors.ivory;
+  static const darkBg = PColors.darkBg;
+  static const darkCard = PColors.darkCard;
+  static const ink = PColors.ink;
+  static const inkSoft = PColors.inkSoft;
+  static const nightText = PColors.nightText;
+  static const nightSoft = PColors.nightSoft;
+  static const line = PColors.line;
+  static const nightLine = PColors.nightLine;
+  static const warm = PColors.gold;
 
   static const gradient = LinearGradient(
     begin: AlignmentDirectional.topStart,
@@ -102,11 +103,11 @@ class V2Scaffold extends StatelessWidget {
       body: PremiumBackground(
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 6, 18, 28),
+            padding: const EdgeInsets.fromLTRB(Space.page, 6, Space.page, 28),
             children: [
               for (var i = 0; i < children.length; i++)
                 FadeSlideIn(
-                  delay: Duration(milliseconds: 45 * (i.clamp(0, 6))),
+                  delay: MotionTokens.staggerStep * i.clamp(0, 7),
                   child: children[i],
                 ),
             ],
@@ -137,7 +138,7 @@ class V2GradientHeader extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: PColors.heroGradient,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(Radii.lg),
         border: Border.all(color: PColors.gold.withValues(alpha: 0.6)),
         boxShadow: [
           BoxShadow(
@@ -148,7 +149,7 @@ class V2GradientHeader extends StatelessWidget {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(Radii.lg),
         child: Stack(
           children: [
             Positioned.fill(

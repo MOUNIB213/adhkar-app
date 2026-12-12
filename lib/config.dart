@@ -28,7 +28,7 @@ const String supportTelegramUrl = 'https://t.me/$supportTelegramUsername';
 const String supportEmail = 'khaldimounib1@gmail.com';
 
 /// اسم العرض.
-const String appDisplayName = 'Adhkar & Mawaqit — أذكار ومواقيت';
+const String appDisplayName = 'ذكر';
 
 /// يجب أن يطابق version في pubspec.yaml (دون رقم البناء بعد +).
-const String appVersion = '2.1.0';
+const String appVersion = '2.2.0';

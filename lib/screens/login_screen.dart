@@ -279,7 +279,14 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                     ),
                   ),
-                  const FluentIcon('assets/icons/mosque.png', size: 92),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: Image.asset(
+                      'assets/branding/logo.png',
+                      width: 96,
+                      height: 96,
+                    ),
+                  ),
                   const Positioned(
                     bottom: 6,
                     left: 10,
@@ -289,12 +296,17 @@ class _LoginScreenState extends State<LoginScreen>
               ),
             ),
             const SizedBox(height: 10),
-            Text(
-              appDisplayName,
-              style: Theme.of(context).textTheme.headlineMedium,
+            const Text(
+              AppBrand.name,
+              style: TextStyle(
+                fontFamily: 'Amiri',
+                fontWeight: FontWeight.w700,
+                fontSize: 44,
+                height: 1.15,
+              ),
             ),
             Text(
-              'أذكار ومواقيت صلاة الجزائر • بوت @$botUsername',
+              '${AppBrand.subtitle} • بوت @$botUsername',
               style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),

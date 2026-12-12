@@ -1,11 +1,21 @@
-/// تلاوة المصحف آيةً آية مع اختيار القارئ (v2.1.0).
+/// تلاوة المصحف مع اختيار القارئ — قائمة موحّدة مع بوت v6.1:
+/// 16 قارئًا بالأشهرية، لكلٍّ مصدران محتملان:
 ///
-/// - المصدر: AlQuran Cloud CDN ‏`https://cdn.islamic.network/quran/
-///   audio/{bitrate}/{edition}/{globalAyahNumber}.mp3` — ترقيم
-///   الآيات العام 1..6236 يُحسب من أعداد آيات السور في [surahs].
-/// - كل قارئ في [reciters] تُحقق منه فعليًا بطلبات HEAD على آيات
-///   1 و262 و6236 عند معدّل البت المذكور (2026-12-12)؛ من فشل
-///   مصدره لم يُدرج. لاحظ أن معدّل البت يختلف باختلاف الطبعة.
+/// - سورة كاملة: mp3quran.net CDN ‏`{surahServer}{surah:03d}.mp3`
+///   (نفس خوادم البوت؛ تُحقق منها بـHEAD على سور 001/036/114
+///   بتاريخ 2026-12-12 — خادم محمد أيوب عند البوت كان
+///   `muhammad-ayyoub` ويرد 404، والصحيح من API mp3quran الرسمي
+///   `muhammad-ayyub` وهو المستعمل هنا).
+/// - آيةً آية مع التمييز: AlQuran Cloud CDN
+///   ‏`https://cdn.islamic.network/quran/audio/{bitrate}/{edition}/
+///   {globalAyahNumber}.mp3` لمن ثبت مصدره بـHEAD على آيات
+///   1 و262 و6236 (11 قارئًا). الخمسة الباقون (سعد الغامدي،
+///   ياسر الدوسري، ناصر القطامي، إدريس أبكر، محمد اللحيدان)
+///   لا طبعة آية لهم على AlQuran Cloud (غير مدرجين في قائمة
+///   الطبعات الرسمية وكل المعرّفات المجرّبة ردّت 403)، فيعملون
+///   بملف السورة الكاملة بثًّا مباشرًا دون تمييز آية.
+/// - ترقيم الآيات العام 1..6236 يُحسب من أعداد آيات السور في
+///   [surahs]. معدّل البت يختلف باختلاف الطبعة.
 /// - كل آية تُنزَّل أول مرة إلى مجلد مستندات التطبيق
 ///   (`recitation/<edition>/<global>.mp3`؛ العفاسي يبقى في
 ///   `recitation/alafasy/` كما قبل كي لا يضيع كاش المستخدم) ثم
@@ -52,103 +62,203 @@ int globalAyahNumber(int surah, int ayah) {
 // القرّاء المتحقق من مصادرهم
 // ---------------------------------------------------------------------------
 
-/// قارئ واحد: طبعة AlQuran Cloud ومعدّل بتّها المتحقق منه.
+/// قارئ واحد من الستة عشر: مصدر سورة كاملة دائمًا، ومصدر
+/// آية-بآية إن ثبت على AlQuran Cloud.
 class Reciter {
   const Reciter({
+    required this.id,
     required this.edition,
     required this.nameAr,
-    required this.bitrate,
+    required this.surahServer,
+    this.bitrate,
     this.styleAr = 'مرتل',
   });
 
-  /// معرّف الطبعة على CDN، مثل `ar.alafasy`.
+  /// معرّف ثابت مطابق لمعرّف البوت v6.1 (مثل `saadghamdi`).
+  final String id;
+
+  /// القيمة المحفوظة في SharedPreferences (مفتاح `adhkar:v21:reciter`
+  /// كما هو): طبعة AlQuran Cloud إن وُجدت (فيبقى اختيار المستخدم
+  /// القديم صالحًا)، وإلا `mp3quran.<id>`.
   final String edition;
   final String nameAr;
 
-  /// معدّل البت (kbps) الذي نجح عنده مصدر هذا القارئ فعليًا.
-  final int bitrate;
+  /// قاعدة ملفات السورة الكاملة على mp3quran CDN (تنتهي بـ`/`)؛
+  /// رابط السورة = القاعدة + رقمها بثلاث خانات + `.mp3`.
+  final String surahServer;
+
+  /// معدّل بت طبعة الآية (kbps) المتحقق منه، أو null إن لم يثبت
+  /// لهذا القارئ مصدر آية-بآية فيعمل بالسورة الكاملة فقط.
+  final int? bitrate;
   final String styleAr;
 
-  /// مجلد كاش هذا القارئ. العفاسي يحتفظ بمجلده القديم `alafasy`.
-  String get cacheDir =>
-      edition == 'ar.alafasy' ? 'alafasy' : edition.replaceFirst('ar.', '');
+  /// هل لهذا القارئ مصدر آية-بآية مع تمييز الآية الجارية؟
+  bool get hasAyahAudio => bitrate != null;
 
-  String ayahUrl(int globalAyah) =>
-      'https://cdn.islamic.network/quran/audio/$bitrate/$edition/$globalAyah.mp3';
+  /// مجلد كاش هذا القارئ. العفاسي يحتفظ بمجلده القديم `alafasy`،
+  /// وبقية مجلدات قرّاء الآية كما كانت (`husary`…) كي لا يضيع كاش.
+  String get cacheDir => edition == 'ar.alafasy'
+      ? 'alafasy'
+      : edition.replaceFirst(RegExp(r'^(ar|mp3quran)\.'), '');
+
+  /// رابط ملف السورة [surah] كاملة (1..114).
+  String surahUrl(int surah) =>
+      '$surahServer${surah.toString().padLeft(3, '0')}.mp3';
+
+  /// رابط آية برقمها العام — لقرّاء الآية فقط ([hasAyahAudio]).
+  String ayahUrl(int globalAyah) {
+    final rate = bitrate;
+    if (rate == null) {
+      throw StateError('لا مصدر آية-بآية للقارئ $nameAr؛ استعمل surahUrl');
+    }
+    return 'https://cdn.islamic.network/quran/audio/$rate/$edition/$globalAyah.mp3';
+  }
 
   @override
-  bool operator ==(Object other) =>
-      other is Reciter && other.edition == edition;
+  bool operator ==(Object other) => other is Reciter && other.id == id;
 
   @override
-  int get hashCode => edition.hashCode;
+  int get hashCode => id.hashCode;
 }
 
-/// القرّاء المتاحون — كلهم نجح مصدرهم بطلبات HEAD (آيات 1/262/6236)
-/// على CDN الحالي بتاريخ 2026-12-12. المستبعدون لفشل المصدر عند كل
-/// المعدلات المجرّبة: ar.abdullahawad وar.ahmedneana (403)،
-/// وar.abdulrahmanalsudais (معرّف خاطئ؛ الصحيح ar.abdurrahmaansudais
-/// وهو مدرج).
+/// القرّاء الستة عشر بترتيب بوت v6.1 نفسه. خوادم السورة الكاملة
+/// هي خوادم البوت ذاتها (عدا تصحيح أيوب أعلاه) وتُحقق منها بـHEAD
+/// على 001/036/114، وطبعات الآية تُحقق منها بـHEAD على 1/262/6236،
+/// كل ذلك بتاريخ 2026-12-12.
 const List<Reciter> reciters = [
-  Reciter(edition: 'ar.alafasy', nameAr: 'مشاري راشد العفاسي', bitrate: 128),
   Reciter(
+    id: 'abdulbasit',
     edition: 'ar.abdulbasitmurattal',
     nameAr: 'عبد الباسط عبد الصمد',
+    surahServer: 'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/',
     bitrate: 64,
   ),
   Reciter(
-    edition: 'ar.abdulsamad',
-    nameAr: 'عبد الباسط عبد الصمد (تلاوة أخرى)',
-    bitrate: 64,
-  ),
-  Reciter(edition: 'ar.husary', nameAr: 'محمود خليل الحصري', bitrate: 128),
-  Reciter(
-    edition: 'ar.husarymujawwad',
-    nameAr: 'محمود خليل الحصري',
-    bitrate: 128,
-    styleAr: 'مجود',
-  ),
-  Reciter(edition: 'ar.minshawi', nameAr: 'محمد صديق المنشاوي', bitrate: 128),
-  Reciter(
-    edition: 'ar.minshawimujawwad',
+    id: 'minshawi',
+    edition: 'ar.minshawi',
     nameAr: 'محمد صديق المنشاوي',
-    bitrate: 64,
-    styleAr: 'مجود',
+    surahServer: 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/',
+    bitrate: 128,
   ),
-  Reciter(edition: 'ar.ahmedajamy', nameAr: 'أحمد بن علي العجمي', bitrate: 128),
-  Reciter(edition: 'ar.mahermuaiqly', nameAr: 'ماهر المعيقلي', bitrate: 128),
-  Reciter(edition: 'ar.saoodshuraym', nameAr: 'سعود الشريم', bitrate: 64),
   Reciter(
+    id: 'husary',
+    edition: 'ar.husary',
+    nameAr: 'محمود خليل الحصري',
+    surahServer: 'https://cdn.mp3quran.net/audio/mahmoud-husary/r1/',
+    bitrate: 128,
+  ),
+  Reciter(
+    id: 'alafasy',
+    edition: 'ar.alafasy',
+    nameAr: 'مشاري راشد العفاسي',
+    surahServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/',
+    bitrate: 128,
+  ),
+  Reciter(
+    id: 'sudais',
     edition: 'ar.abdurrahmaansudais',
     nameAr: 'عبد الرحمن السديس',
+    surahServer: 'https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/',
     bitrate: 64,
   ),
-  Reciter(edition: 'ar.ibrahimakhbar', nameAr: 'إبراهيم الأخضر', bitrate: 32),
   Reciter(
-    edition: 'ar.hudhaify',
-    nameAr: 'علي بن عبد الرحمن الحذيفي',
+    id: 'shuraim',
+    edition: 'ar.saoodshuraym',
+    nameAr: 'سعود الشريم',
+    surahServer: 'https://cdn.mp3quran.net/audio/saud-shuraim/r1/',
+    bitrate: 64,
+  ),
+  Reciter(
+    id: 'muaiqly',
+    edition: 'ar.mahermuaiqly',
+    nameAr: 'ماهر المعيقلي',
+    surahServer: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/',
     bitrate: 128,
   ),
-  Reciter(edition: 'ar.muhammadayyoub', nameAr: 'محمد أيوب', bitrate: 128),
-  Reciter(edition: 'ar.shaatree', nameAr: 'أبو بكر الشاطري', bitrate: 128),
-  Reciter(edition: 'ar.muhammadjibreel', nameAr: 'محمد جبريل', bitrate: 128),
-  Reciter(edition: 'ar.hanirifai', nameAr: 'هاني الرفاعي', bitrate: 64),
-  Reciter(edition: 'ar.aymanswoaid', nameAr: 'أيمن سويد', bitrate: 64),
-  Reciter(edition: 'ar.abdullahbasfar', nameAr: 'عبد الله بصفر', bitrate: 64),
-  Reciter(edition: 'ar.parhizgar', nameAr: 'شهريار برهيزكار', bitrate: 48),
+  Reciter(
+    id: 'saadghamdi',
+    edition: 'mp3quran.saadghamdi',
+    nameAr: 'سعد الغامدي',
+    surahServer: 'https://cdn.mp3quran.net/audio/saad-ghamdi/r1/',
+  ),
+  Reciter(
+    id: 'yasserdosari',
+    edition: 'mp3quran.yasserdosari',
+    nameAr: 'ياسر الدوسري',
+    surahServer: 'https://cdn.mp3quran.net/audio/yasser-dosari/r1/',
+  ),
+  Reciter(
+    id: 'qatami',
+    edition: 'mp3quran.qatami',
+    nameAr: 'ناصر القطامي',
+    surahServer: 'https://cdn.mp3quran.net/audio/nasser-qatami/r1/',
+  ),
+  Reciter(
+    id: 'idreesabkar',
+    edition: 'mp3quran.idreesabkar',
+    nameAr: 'إدريس أبكر',
+    surahServer: 'https://cdn.mp3quran.net/audio/idrees-abkar/r1/',
+  ),
+  Reciter(
+    id: 'luhaidan',
+    edition: 'mp3quran.luhaidan',
+    nameAr: 'محمد اللحيدان',
+    surahServer: 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/',
+  ),
+  Reciter(
+    id: 'ajamy',
+    edition: 'ar.ahmedajamy',
+    nameAr: 'أحمد بن علي العجمي',
+    surahServer: 'https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/',
+    bitrate: 128,
+  ),
+  Reciter(
+    id: 'shaatree',
+    edition: 'ar.shaatree',
+    nameAr: 'أبو بكر الشاطري',
+    surahServer: 'https://cdn.mp3quran.net/audio/abubakr-shatri/r1/',
+    bitrate: 128,
+  ),
+  Reciter(
+    id: 'hudhaify',
+    edition: 'ar.hudhaify',
+    nameAr: 'علي الحذيفي',
+    surahServer: 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r1/',
+    bitrate: 128,
+  ),
+  Reciter(
+    id: 'muhammadayyoub',
+    edition: 'ar.muhammadayyoub',
+    nameAr: 'محمد أيوب',
+    surahServer: 'https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/',
+    bitrate: 128,
+  ),
 ];
 
-/// القارئ الافتراضي (كما كان قبل v2.1).
+/// القارئ الافتراضي (كما كان قبل التوحيد).
 const Reciter defaultReciter = Reciter(
+  id: 'alafasy',
   edition: 'ar.alafasy',
   nameAr: 'مشاري راشد العفاسي',
+  surahServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/',
   bitrate: 128,
 );
 
-/// بحث بالمعرّف مع رجوع آمن للعفاسي عند قيمة مجهولة/تالفة.
+/// ترحيل آمن لاختيارات محفوظة من قائمة العشرين القديمة: طبعات
+/// القارئ نفسه المحذوفة ترجع لطبعتِه الباقية، ومن حُذف قارئه
+/// كليًا يرجع للعفاسي.
+const Map<String, String> _removedEditionMigration = {
+  'ar.abdulsamad': 'ar.abdulbasitmurattal',
+  'ar.husarymujawwad': 'ar.husary',
+  'ar.minshawimujawwad': 'ar.minshawi',
+};
+
+/// بحث بالقيمة المحفوظة (طبعة آية أو `mp3quran.<id>` أو id البوت)
+/// مع ترحيل المحذوف ورجوع آمن للعفاسي عند قيمة مجهولة/تالفة.
 Reciter reciterByEdition(String? edition) {
+  final migrated = _removedEditionMigration[edition] ?? edition;
   for (final r in reciters) {
-    if (r.edition == edition) return r;
+    if (r.edition == migrated || r.id == migrated) return r;
   }
   return defaultReciter;
 }
@@ -181,6 +291,13 @@ abstract interface class AyahPlayer {
   Future<void> dispose();
 }
 
+/// قدرة اختيارية: بثّ ملف سورة كاملة من رابط مباشرة (ملفات
+/// mp3quran كبيرة — البقرة عشرات الميغابايتات — فلا تُنزَّل قبل
+/// التشغيل؛ المشغّل يبثّها ويُظهر التقدم/السحب كالمعتاد).
+abstract interface class UrlAyahPlayer extends AyahPlayer {
+  Future<void> playUrl(String url);
+}
+
 /// قدرات موسّعة اختيارية: موضع/مدة/سحب/سرعة.
 abstract interface class SeekableAyahPlayer extends AyahPlayer {
   Stream<Duration> get onPosition;
@@ -191,7 +308,7 @@ abstract interface class SeekableAyahPlayer extends AyahPlayer {
 
 /// تنفيذ حقيقي بـaudioplayers (لا إعداد أندرويد إضافي مطلوب:
 /// التشغيل داخل التطبيق فقط، بلا خدمة خلفية/إشعار وسائط).
-class AudioplayersAyahPlayer implements SeekableAyahPlayer {
+class AudioplayersAyahPlayer implements SeekableAyahPlayer, UrlAyahPlayer {
   AudioplayersAyahPlayer([AudioPlayer? player])
     : _player = player ?? AudioPlayer();
 
@@ -201,6 +318,16 @@ class AudioplayersAyahPlayer implements SeekableAyahPlayer {
   @override
   Future<void> playFile(String path) async {
     await _player.play(DeviceFileSource(path), mode: PlayerMode.mediaPlayer);
+    if (_rate != 1) {
+      try {
+        await _player.setPlaybackRate(_rate);
+      } catch (_) {}
+    }
+  }
+
+  @override
+  Future<void> playUrl(String url) async {
+    await _player.play(UrlSource(url), mode: PlayerMode.mediaPlayer);
     if (_rate != 1) {
       try {
         await _player.setPlaybackRate(_rate);
@@ -267,9 +394,16 @@ abstract interface class ReciterAudioCache extends AyahAudioCache {
   Future<void> clearCache();
 }
 
+/// كاش ملفات السورة الكاملة (احتياط فقط إن لم يدعم المشغّل البثّ؛
+/// المسار المعتاد لقرّاء السورة الكاملة هو البثّ المباشر).
+abstract interface class SurahAudioCache extends AyahAudioCache {
+  Future<String?> cachedSurahPathFor(Reciter reciter, int surah);
+  Future<String> downloadSurahFor(Reciter reciter, int surah);
+}
+
 /// كاش حقيقي: مستندات التطبيق + تنزيل http إلى ملف مؤقت ثم إعادة
 /// تسمية، كي لا يبقى ملف ناقص يُشغَّل لاحقًا كأنه كامل.
-class FileAyahAudioCache implements ReciterAudioCache {
+class FileAyahAudioCache implements ReciterAudioCache, SurahAudioCache {
   FileAyahAudioCache({
     http.Client? httpClient,
     Future<Directory> Function()? documentsDir,
@@ -315,6 +449,37 @@ class FileAyahAudioCache implements ReciterAudioCache {
     return file.path;
   }
 
+  Future<File> _surahFileFor(Reciter reciter, int surah) async {
+    final root = await _rootDir();
+    final dir = Directory('${root.path}/${reciter.cacheDir}');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    return File('${dir.path}/surah-${surah.toString().padLeft(3, '0')}.mp3');
+  }
+
+  @override
+  Future<String?> cachedSurahPathFor(Reciter reciter, int surah) async {
+    final file = await _surahFileFor(reciter, surah);
+    if (await file.exists() && await file.length() > 0) return file.path;
+    return null;
+  }
+
+  @override
+  Future<String> downloadSurahFor(Reciter reciter, int surah) async {
+    final existing = await cachedSurahPathFor(reciter, surah);
+    if (existing != null) return existing;
+    final file = await _surahFileFor(reciter, surah);
+    final res = await _http
+        .get(Uri.parse(reciter.surahUrl(surah)))
+        .timeout(const Duration(minutes: 10));
+    if (res.statusCode != 200 || res.bodyBytes.isEmpty) {
+      throw HttpException('recitation-http-${res.statusCode}');
+    }
+    final tmp = File('${file.path}.part');
+    await tmp.writeAsBytes(res.bodyBytes, flush: true);
+    await tmp.rename(file.path);
+    return file.path;
+  }
+
   @override
   Future<String?> cachedPath(int globalAyah) =>
       cachedPathFor(defaultReciter, globalAyah);
@@ -345,7 +510,12 @@ class FileAyahAudioCache implements ReciterAudioCache {
     if (!await dir.exists()) return 0;
     var count = 0;
     await for (final entity in dir.list()) {
-      if (entity is File && entity.path.endsWith('.mp3')) count++;
+      final name = entity.path.split('/').last;
+      if (entity is File &&
+          name.endsWith('.mp3') &&
+          !name.startsWith('surah-')) {
+        count++;
+      }
     }
     return count;
   }
@@ -373,6 +543,9 @@ RecitationRepeat recitationRepeatFromName(String? name) =>
 /// آلة حالات التلاوة: تشغيل من آية، إيقاف مؤقت/استئناف، تقدّم
 /// تلقائي آيةً آية، ومع إعدادات v2.1: قارئ مختار، تشغيل تلقائي
 /// للسورة التالية، تكرار آية/سورة، معاينة قارئ، موضع/مدة/سحب.
+/// قارئ السورة الكاملة (بلا مصدر آية) يشغّل ملف السورة كله بثًّا:
+/// لا آية جارية ([ayah] null) ولا تمييز، والتالي/السابق بين
+/// السور، وتكرار «الآية» يعني عنده تكرار السورة.
 class RecitationController extends ChangeNotifier {
   RecitationController({
     AyahPlayer? player,
@@ -435,6 +608,9 @@ class RecitationController extends ChangeNotifier {
   /// هل الجاري معاينة قارئ (الفاتحة 1) لا تلاوة متصلة؟
   bool get isPreview => _preview;
 
+  /// القارئ الحالي بلا مصدر آية-بآية: التشغيل بملف السورة الكاملة.
+  bool get isFullSurahMode => !_reciter.hasAyahAudio;
+
   bool isCurrent(int surah, int ayah) =>
       !_preview && _surah == surah && _ayah == ayah;
 
@@ -464,14 +640,15 @@ class RecitationController extends ChangeNotifier {
     final surah = _surah;
     final ayah = _ayah;
     if (surah != null &&
-        ayah != null &&
         (_status == RecitationStatus.playing ||
             _status == RecitationStatus.paused ||
             _status == RecitationStatus.loading)) {
       if (_preview) {
         await playPreview();
       } else {
-        await playFrom(surah, ayah);
+        // من سورة كاملة إلى قارئ آية: البدء من أول السورة؛
+        // والعكس يشغّل السورة كاملة من أولها (لا موضع آية فيها).
+        await playFrom(surah, ayah ?? 1);
       }
     }
   }
@@ -483,8 +660,9 @@ class RecitationController extends ChangeNotifier {
     await _play(surah, ayah);
   }
 
-  /// معاينة صوت القارئ الحالي: أول آية من الفاتحة بالمشغّل نفسه،
-  /// وتتوقف عند نهايتها دون متابعة.
+  /// معاينة صوت القارئ الحالي بالمشغّل نفسه وتتوقف عند نهايتها
+  /// دون متابعة: أول آية من الفاتحة لقارئ الآية، وملف الفاتحة
+  /// كاملة لقارئ السورة الكاملة.
   Future<void> playPreview() async {
     _preview = true;
     await _play(1, 1);
@@ -493,18 +671,23 @@ class RecitationController extends ChangeNotifier {
   Future<void> _play(int surah, int ayah) async {
     final gen = ++_generation;
     _surah = surah;
-    _ayah = ayah;
+    // سورة كاملة: لا آية جارية، فلا تمييز ولا حفظ موضع آية.
+    _ayah = isFullSurahMode ? null : ayah;
     position.value = Duration.zero;
     duration.value = Duration.zero;
     _set(RecitationStatus.loading);
     try {
-      final global = globalAyahNumber(surah, ayah);
-      final path = await _pathFor(global);
-      if (gen != _generation || _disposed) return;
-      await _player.playFile(path);
+      if (isFullSurahMode) {
+        await _playFullSurah(surah);
+      } else {
+        final global = globalAyahNumber(surah, ayah);
+        final path = await _pathFor(global);
+        if (gen != _generation || _disposed) return;
+        await _player.playFile(path);
+      }
       if (gen != _generation || _disposed) return;
       _set(RecitationStatus.playing);
-      if (!_preview) {
+      if (!_preview && !isFullSurahMode) {
         onPositionSaved?.call(surah, ayah);
         _prefetchNext(surah, ayah);
       }
@@ -514,9 +697,45 @@ class RecitationController extends ChangeNotifier {
     }
   }
 
+  /// تشغيل ملف السورة الكاملة: بثّ مباشر إن دعم المشغّل ذلك
+  /// (المعتاد)، وإلا تنزيل للكاش ثم تشغيل الملف.
+  Future<void> _playFullSurah(int surah) async {
+    final player = _player;
+    if (player is UrlAyahPlayer) {
+      await player.playUrl(_reciter.surahUrl(surah));
+      return;
+    }
+    final cache = _cache;
+    if (cache is SurahAudioCache) {
+      final path =
+          await cache.cachedSurahPathFor(_reciter, surah) ??
+          await cache.downloadSurahFor(_reciter, surah);
+      await _player.playFile(path);
+      return;
+    }
+    throw StateError('مشغّل/كاش لا يدعم السورة الكاملة');
+  }
+
   /// زر الآية نفسها: إن كانت هي الحالية بدّل تشغيل/إيقاف مؤقت،
   /// وإلا ابدأ منها.
   Future<void> toggleAyah(int surah, int ayah) async {
+    // سورة كاملة: أي زر آية في السورة الجارية يبدّل إيقاف/استئناف،
+    // وفي سورة أخرى يبدأ ملفها كاملًا من أوله.
+    if (isFullSurahMode && !_preview && _surah == surah && isActive) {
+      switch (_status) {
+        case RecitationStatus.playing:
+          await pause();
+          return;
+        case RecitationStatus.paused:
+          await resume();
+          return;
+        case RecitationStatus.loading:
+          return;
+        case RecitationStatus.error:
+        case RecitationStatus.idle:
+          break;
+      }
+    }
     if (isCurrent(surah, ayah)) {
       switch (_status) {
         case RecitationStatus.playing:
@@ -535,11 +754,17 @@ class RecitationController extends ChangeNotifier {
     await playFrom(surah, ayah);
   }
 
-  /// الآية التالية (تعبر لسورة تالية عند نهاية السورة إن وُجدت).
+  /// الآية التالية (تعبر لسورة تالية عند نهاية السورة إن وُجدت)؛
+  /// وفي وضع السورة الكاملة: السورة التالية.
   Future<void> next() async {
     final surah = _surah;
     final ayah = _ayah;
-    if (surah == null || ayah == null || _preview) return;
+    if (surah == null || _preview) return;
+    if (isFullSurahMode) {
+      if (surah < surahs.length) await playFrom(surah + 1, 1);
+      return;
+    }
+    if (ayah == null) return;
     if (ayah < surahs[surah - 1].ayahCount) {
       await playFrom(surah, ayah + 1);
     } else if (surah < surahs.length) {
@@ -547,11 +772,17 @@ class RecitationController extends ChangeNotifier {
     }
   }
 
-  /// الآية السابقة (تعبر لآخر آية من السورة السابقة عند البداية).
+  /// الآية السابقة (تعبر لآخر آية من السورة السابقة عند البداية)؛
+  /// وفي وضع السورة الكاملة: السورة السابقة.
   Future<void> previous() async {
     final surah = _surah;
     final ayah = _ayah;
-    if (surah == null || ayah == null || _preview) return;
+    if (surah == null || _preview) return;
+    if (isFullSurahMode) {
+      if (surah > 1) await playFrom(surah - 1, 1);
+      return;
+    }
+    if (ayah == null) return;
     if (ayah > 1) {
       await playFrom(surah, ayah - 1);
     } else if (surah > 1) {
@@ -610,11 +841,24 @@ class RecitationController extends ChangeNotifier {
     if (_disposed || _status != RecitationStatus.playing) return;
     final surah = _surah;
     final ayah = _ayah;
-    if (surah == null || ayah == null) return;
+    if (surah == null) return;
     if (_preview) {
       unawaited(stop());
       return;
     }
+    if (isFullSurahMode) {
+      // نهاية ملف السورة: تكرار (آية/سورة سواء هنا)، أو التالية
+      // تلقائيًا، أو توقف نظيف.
+      if (repeat != RecitationRepeat.off) {
+        unawaited(playFrom(surah, 1));
+      } else if (autoNextSurah && surah < surahs.length) {
+        unawaited(playFrom(surah + 1, 1));
+      } else {
+        unawaited(stop());
+      }
+      return;
+    }
+    if (ayah == null) return;
     if (repeat == RecitationRepeat.ayah) {
       unawaited(playFrom(surah, ayah));
       return;

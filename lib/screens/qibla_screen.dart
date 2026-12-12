@@ -16,6 +16,7 @@ import '../compass.dart';
 import '../features.dart';
 import '../notifications.dart';
 import '../prayer.dart';
+import '../theme.dart';
 import 'v2_screens.dart';
 
 class QiblaScreen extends StatefulWidget {
@@ -96,7 +97,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
         : relativeQiblaAngle(qiblaBearing: bearing, heading: heading);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+      padding: const EdgeInsets.fromLTRB(Space.page, 8, Space.page, 28),
       children: [
         Row(
           children: [
@@ -182,32 +183,36 @@ class _QiblaScreenState extends State<QiblaScreen> {
         ),
         const SizedBox(height: 20),
         Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: QiblaDialPainter(
-                        bearing: bearing,
-                        dark: dark,
-                        heading: heading,
-                        facing: facing,
+          child: NavyCard(
+            padding: const EdgeInsets.all(Space.lg),
+            radius: Radii.xl,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: QiblaDialPainter(
+                          bearing: bearing,
+                          dark: dark,
+                          heading: heading,
+                          facing: facing,
+                        ),
                       ),
                     ),
-                  ),
-                  // علامة ثابتة أعلى القرص: اتجاه أعلى الهاتف.
-                  Align(
-                    alignment: Alignment.topCenter,
-                    child: Icon(
-                      Icons.arrow_drop_down_rounded,
-                      size: 38,
-                      color: facing ? V2Colors.warm : V2Colors.emeraldDeep,
+                    // علامة ثابتة أعلى القرص: اتجاه أعلى الهاتف.
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: Icon(
+                        Icons.arrow_drop_down_rounded,
+                        size: 38,
+                        color: facing ? V2Colors.warm : V2Colors.emeraldDeep,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -332,7 +337,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
               Text(
                 heading != null
                     ? 'البوصلة الحيّة تعمل: القرص يدور مع هاتفك. '
-                          'الحرف N هو الشمال، والإبرة الخضراء تشير '
+                          'الحرف N هو الشمال، والإبرة الذهبية تشير '
                           'دائمًا إلى القبلة من ${wilaya.name} '
                           '($degrees° من الشمال).'
                     : '1. وجّه أعلى الهاتف نحو الشمال تمامًا '
@@ -340,7 +345,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                           '2. ثم أدر نفسك باتجاه عقارب الساعة '
                           'بمقدار $degrees° — هذا اتجاه القبلة من '
                           '${wilaya.name}.\n'
-                          'الإبرة الخضراء في القرص تشير إلى القبلة، '
+                          'الإبرة الذهبية في القرص تشير إلى القبلة، '
                           'والشرق (E) يمينًا كما في الخرائط.',
                 style: v2Body(context),
               ),
@@ -614,7 +619,7 @@ class QiblaDialPainter extends CustomPainter {
       ..lineTo(front.right + depth, front.bottom - rise)
       ..lineTo(front.right, front.bottom)
       ..close();
-    canvas.drawPath(side, Paint()..color = const Color(0xFF2B2B2B));
+    canvas.drawPath(side, Paint()..color = PColors.kaabaSide);
     // السطح العلوي.
     final roof = Path()
       ..moveTo(front.left, front.top)
@@ -622,11 +627,11 @@ class QiblaDialPainter extends CustomPainter {
       ..lineTo(front.right + depth, front.top - rise)
       ..lineTo(front.right, front.top)
       ..close();
-    canvas.drawPath(roof, Paint()..color = const Color(0xFF3A3A3A));
+    canvas.drawPath(roof, Paint()..color = PColors.kaabaRoof);
     // الوجه الأمامي.
-    canvas.drawRect(front, Paint()..color = const Color(0xFF141414));
+    canvas.drawRect(front, Paint()..color = PColors.kaabaFront);
     // الحزام الفاتح حول الثلث العلوي (أمامي وجانبي).
-    const band = Color(0xFFD8C58F);
+    const band = PColors.goldSand;
     final bandTop = front.top + front.height * 0.16;
     final bandHeight = front.height * 0.15;
     canvas.drawRect(

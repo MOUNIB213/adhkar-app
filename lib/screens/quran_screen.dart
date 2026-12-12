@@ -211,7 +211,8 @@ class _QuranScreenState extends State<QuranScreen> {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     Text(
-                      '${app.reciter.nameAr} • ${app.reciter.styleAr} — '
+                      '${app.reciter.nameAr} • ${app.reciter.styleAr} • '
+                      '${app.reciter.hasAyahAudio ? 'آية بآية مع التمييز' : 'سورة كاملة'} — '
                       'المس للتغيير أو المعاينة',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
@@ -876,9 +877,13 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                           ],
                           const SizedBox(height: 10),
                           Text(
-                            'المس أي آية لحفظ موضعك، واضغط ▶ لتلاوتها بصوت '
-                            '${app.reciter.nameAr} من عندها (تُحفظ الآيات '
-                            'المنزَّلة للعمل دون اتصال)',
+                            app.reciter.hasAyahAudio
+                                ? 'المس أي آية لحفظ موضعك، واضغط ▶ لتلاوتها بصوت '
+                                      '${app.reciter.nameAr} من عندها مع تمييز الآية '
+                                      'الجارية (تُحفظ الآيات المنزَّلة للعمل دون اتصال)'
+                                : 'المس أي آية لحفظ موضعك، واضغط ▶ لتشغيل السورة '
+                                      'كاملة بصوت ${app.reciter.nameAr} (هذا القارئ '
+                                      'بملف سورة كاملة، فلا تمييز لآية بعينها)',
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
@@ -929,6 +934,12 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     required ColorScheme scheme,
   }) {
     final isReciting = _recitation.isCurrent(widget.surah, ayahNumber);
+    // سورة كاملة جارية في هذه السورة: أزرار آياتها تبدّل الإيقاف.
+    final fullSurahHere =
+        _recitation.isFullSurahMode &&
+        !_recitation.isPreview &&
+        _recitation.surah == widget.surah &&
+        _recitation.isActive;
     _keys.putIfAbsent(ayahNumber, GlobalKey.new);
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -1014,13 +1025,15 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                   ),
                   IconButton(
                     tooltip:
-                        isReciting &&
+                        (isReciting || fullSurahHere) &&
                             _recitation.status == RecitationStatus.playing
                         ? 'إيقاف مؤقت'
+                        : _recitation.isFullSurahMode
+                        ? 'تشغيل السورة كاملة'
                         : 'تلاوة من هذه الآية',
                     visualDensity: VisualDensity.compact,
                     icon:
-                        isReciting &&
+                        (isReciting || fullSurahHere) &&
                             _recitation.status == RecitationStatus.loading
                         ? const SizedBox(
                             width: 20,
@@ -1031,7 +1044,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                             ),
                           )
                         : Icon(
-                            isReciting &&
+                            (isReciting || fullSurahHere) &&
                                     _recitation.status ==
                                         RecitationStatus.playing
                                 ? Icons.pause_circle_filled

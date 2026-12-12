@@ -10,6 +10,7 @@
 /// لكن قيمها أعيدت صياغتها بالهوية الجديدة (لا أخضر مفرط).
 library;
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
@@ -46,7 +47,7 @@ abstract final class PColors {
   static const heroGradient = LinearGradient(
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
-    colors: [Color(0xFF2A4E6B), deepBlue, navy, navyDeep],
+    colors: [PColors.skyTop, deepBlue, navy, navyDeep],
     stops: [0, 0.38, 0.72, 1],
   );
 
@@ -62,6 +63,169 @@ abstract final class PColors {
     end: Alignment.bottomLeft,
     colors: [goldBright, gold, goldDeep],
   );
+
+  // بدائيات إضافية (كانت حرفية متناثرة في الشاشات).
+  static const skyTop = Color(0xFF2A4E6B);
+  static const dawnWarm = Color(0xFF4A4230);
+  static const goldPale = Color(0xFFF6DFA6);
+  static const goldSand = Color(0xFFD8C58F);
+  static const kaabaSide = Color(0xFF2B2B2B);
+  static const kaabaRoof = Color(0xFF3A3A3A);
+  static const kaabaFront = Color(0xFF141414);
+  static const errorLight = Color(0xFFB3261E);
+  static const errorDark = Color(0xFFF0B4A6);
+  static const onErrorDark = Color(0xFF601410);
+  static const goldContainerLight = Color(0xFFF1E6CC);
+  static const goldContainerDark = Color(0xFF3A3423);
+  static const surfaceLowDark = Color(0xFF16293C);
+  static const surfaceLowLight = Color(0xFFF7F2E4);
+  static const surfaceHighLight = Color(0xFFEEE6D2);
+  static const surfaceHighestDark = Color(0xFF2A4A66);
+  static const surfaceHighestLight = Color(0xFFE7DCC2);
+  static const outlineLight = Color(0xFFC9BFA4);
+  static const sakuraSand = Color(0xFFEEE3CB);
+}
+
+/// اسم التطبيق وعنوانه الفرعي — مصدر واحد لكل الشاشات.
+abstract final class AppBrand {
+  static const name = 'ذكر';
+  static const subtitle = 'أذكار ومواقيت الصلاة';
+  static const tagline = 'طمأنينة قلب .. وراحة نفس';
+}
+
+// ---------------------------------------------------------------------------
+// Tokens ثلاثية الطبقات: Primitive (PColors) ← Semantic (AppPalette)
+// ← Component (Space/Radii/MotionTokens/CardTokens). لا ألوان حرفية
+// خارج هذه الطبقة في الشاشات.
+// ---------------------------------------------------------------------------
+
+abstract final class Space {
+  static const xs = 4.0, sm = 8.0, md = 12.0, lg = 16.0;
+  static const xl = 20.0, xxl = 24.0, xxxl = 32.0;
+  static const page = 18.0; // هامش الصفحة الأفقي الموحّد
+  static const sectionGap = 20.0;
+}
+
+abstract final class Radii {
+  static const sm = 14.0, md = 20.0, lg = 26.0, xl = 30.0, pill = 999.0;
+}
+
+abstract final class MotionTokens {
+  static const press = Duration(milliseconds: 120);
+  static const fast = Duration(milliseconds: 220);
+  static const enter = Duration(milliseconds: 480);
+  static const page = Duration(milliseconds: 360);
+  static const staggerStep = Duration(milliseconds: 55);
+  static const enterCurve = Curves.easeOutCubic;
+  static const pressCurve = Curves.easeOut;
+}
+
+/// طبقة دلالية: معاني الألوان حسب الوضع (عاجي نهارًا/كحلي ليلًا).
+class AppPalette extends ThemeExtension<AppPalette> {
+  const AppPalette({
+    required this.page,
+    required this.card,
+    required this.cardRaised,
+    required this.ink,
+    required this.soft,
+    required this.line,
+    required this.goldLine,
+    required this.onNavy,
+    required this.onNavySoft,
+  });
+
+  final Color page, card, cardRaised, ink, soft, line, goldLine;
+  final Color onNavy, onNavySoft;
+
+  static const light = AppPalette(
+    page: PColors.ivorySoft,
+    card: PColors.cardLight,
+    cardRaised: PColors.ivory,
+    ink: PColors.ink,
+    soft: PColors.inkSoft,
+    line: PColors.line,
+    goldLine: Color(0x59C7A66A),
+    onNavy: PColors.ivory,
+    onNavySoft: Color(0xCCF3EFE5),
+  );
+  static const dark = AppPalette(
+    page: PColors.darkBg,
+    card: PColors.darkCard,
+    cardRaised: PColors.darkCardSoft,
+    ink: PColors.nightText,
+    soft: PColors.nightSoft,
+    line: PColors.nightLine,
+    goldLine: Color(0x47C7A66A),
+    onNavy: PColors.ivory,
+    onNavySoft: Color(0xCCF3EFE5),
+  );
+
+  @override
+  AppPalette copyWith({
+    Color? page,
+    Color? card,
+    Color? cardRaised,
+    Color? ink,
+    Color? soft,
+    Color? line,
+    Color? goldLine,
+    Color? onNavy,
+    Color? onNavySoft,
+  }) => AppPalette(
+    page: page ?? this.page,
+    card: card ?? this.card,
+    cardRaised: cardRaised ?? this.cardRaised,
+    ink: ink ?? this.ink,
+    soft: soft ?? this.soft,
+    line: line ?? this.line,
+    goldLine: goldLine ?? this.goldLine,
+    onNavy: onNavy ?? this.onNavy,
+    onNavySoft: onNavySoft ?? this.onNavySoft,
+  );
+
+  @override
+  AppPalette lerp(ThemeExtension<AppPalette>? other, double t) {
+    if (other is! AppPalette) return this;
+    Color c(Color a, Color b) => Color.lerp(a, b, t)!;
+    return AppPalette(
+      page: c(page, other.page),
+      card: c(card, other.card),
+      cardRaised: c(cardRaised, other.cardRaised),
+      ink: c(ink, other.ink),
+      soft: c(soft, other.soft),
+      line: c(line, other.line),
+      goldLine: c(goldLine, other.goldLine),
+      onNavy: c(onNavy, other.onNavy),
+      onNavySoft: c(onNavySoft, other.onNavySoft),
+    );
+  }
+}
+
+extension PaletteX on BuildContext {
+  AppPalette get palette =>
+      Theme.of(this).extension<AppPalette>() ??
+      (Theme.of(this).brightness == Brightness.dark
+          ? AppPalette.dark
+          : AppPalette.light);
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+}
+
+/// طبقة المكونات: مواصفات البطاقة/الزر/التنقّل.
+abstract final class CardTokens {
+  static const radius = Radii.lg;
+  static const padding = EdgeInsets.all(Space.lg);
+  static List<BoxShadow> shadow(bool dark) => [
+    BoxShadow(
+      color: PColors.navyDarkest.withValues(alpha: dark ? 0.42 : 0.09),
+      blurRadius: 26,
+      offset: const Offset(0, 12),
+    ),
+    BoxShadow(
+      color: PColors.gold.withValues(alpha: dark ? 0.10 : 0.06),
+      blurRadius: 34,
+      offset: const Offset(0, 4),
+    ),
+  ];
 }
 
 /// أسماء قديمة محفوظة للتوافق — قيمها بالهوية الجديدة.
@@ -72,7 +236,7 @@ class JColors {
   static const aiSoft = PColors.deepBlue;
   static const shu = PColors.gold; // لون التفعيل/التقدم الآن ذهبي
   static const gold = PColors.gold;
-  static const sakura = Color(0xFFEEE3CB);
+  static const sakura = PColors.sakuraSand;
   static const sakuraDeep = PColors.goldBright;
   static const sumi = PColors.darkBg;
   static const sumiCard = PColors.darkCard;
@@ -92,7 +256,7 @@ class MColors {
   static const emeraldDarkest = PColors.navyDarkest;
   static const sage = PColors.teal;
   static const warm = PColors.gold;
-  static const warmSoft = Color(0xFFF1E6CC);
+  static const warmSoft = PColors.goldContainerLight;
   static const mint = PColors.ivory;
   static const ivory = PColors.ivorySoft;
   static const darkBg = PColors.darkBg;
@@ -210,6 +374,7 @@ class FadeSlideIn extends StatefulWidget {
 class _FadeSlideInState extends State<FadeSlideIn>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  Timer? _delayTimer;
   bool _started = false;
 
   @override
@@ -217,7 +382,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: MotionTokens.enter,
     );
   }
 
@@ -231,7 +396,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
     } else if (widget.delay == Duration.zero) {
       _controller.forward();
     } else {
-      Future<void>.delayed(widget.delay, () {
+      _delayTimer = Timer(widget.delay, () {
         if (mounted) _controller.forward();
       });
     }
@@ -239,6 +404,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -260,6 +426,18 @@ class _FadeSlideInState extends State<FadeSlideIn>
       ),
     );
   }
+}
+
+/// دخول متدرّج (stagger) بترتيب العنصر — خطوة قصيرة ومقاطعة آمنة.
+class StaggerIn extends StatelessWidget {
+  const StaggerIn({super.key, required this.index, required this.child});
+  final int index;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => FadeSlideIn(
+    delay: MotionTokens.staggerStep * index.clamp(0, 7),
+    child: child,
+  );
 }
 
 /// Micro-interaction: انكماش طفيف عند اللمس دون سرقة نقرة الابن
@@ -287,7 +465,7 @@ class _PressableScaleState extends State<PressableScale> {
       onPointerCancel: (_) => setState(() => _pressed = false),
       child: AnimatedScale(
         scale: _pressed ? widget.scale : 1,
-        duration: const Duration(milliseconds: 140),
+        duration: MotionTokens.press,
         curve: Curves.easeOut,
         child: widget.child,
       ),
@@ -310,26 +488,28 @@ ThemeData buildTheme(Brightness brightness) {
     secondary: PColors.gold,
     onSecondary: PColors.navy,
     secondaryContainer: dark
-        ? const Color(0xFF3A3423)
-        : const Color(0xFFF1E6CC),
+        ? PColors.goldContainerDark
+        : PColors.goldContainerLight,
     onSecondaryContainer: dark ? PColors.goldBright : PColors.goldDeep,
     tertiary: PColors.teal,
     onTertiary: Colors.white,
-    error: dark ? const Color(0xFFF0B4A6) : const Color(0xFFB3261E),
-    onError: dark ? const Color(0xFF601410) : Colors.white,
+    error: dark ? PColors.errorDark : PColors.errorLight,
+    onError: dark ? PColors.onErrorDark : Colors.white,
     surface: dark ? PColors.darkCard : PColors.cardLight,
     onSurface: dark ? PColors.nightText : PColors.ink,
     surfaceContainerLowest: dark ? PColors.darkBg : PColors.ivorySoft,
     surfaceContainerLow: dark
-        ? const Color(0xFF16293C)
-        : const Color(0xFFF7F2E4),
+        ? PColors.surfaceLowDark
+        : PColors.surfaceLowLight,
     surfaceContainer: dark ? PColors.darkCard : PColors.ivory,
-    surfaceContainerHigh: dark ? PColors.darkCardSoft : const Color(0xFFEEE6D2),
+    surfaceContainerHigh: dark
+        ? PColors.darkCardSoft
+        : PColors.surfaceHighLight,
     surfaceContainerHighest: dark
-        ? const Color(0xFF2A4A66)
-        : const Color(0xFFE7DCC2),
+        ? PColors.surfaceHighestDark
+        : PColors.surfaceHighestLight,
     onSurfaceVariant: dark ? PColors.nightSoft : PColors.inkSoft,
-    outline: dark ? PColors.nightLine : const Color(0xFFC9BFA4),
+    outline: dark ? PColors.nightLine : PColors.outlineLight,
     outlineVariant: dark ? PColors.nightLine : PColors.line,
     shadow: PColors.navyDarkest,
     scrim: PColors.navyDarkest,
@@ -353,6 +533,7 @@ ThemeData buildTheme(Brightness brightness) {
     colorScheme: scheme,
     scaffoldBackgroundColor: dark ? PColors.darkBg : PColors.ivorySoft,
     fontFamily: 'Tajawal',
+    extensions: [dark ? AppPalette.dark : AppPalette.light],
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
         TargetPlatform.android: _PremiumPageTransitionsBuilder(),
@@ -363,15 +544,15 @@ ThemeData buildTheme(Brightness brightness) {
       },
     ),
     textTheme: TextTheme(
-      displaySmall: ts(34, FontWeight.w800),
+      displaySmall: ts(36, FontWeight.w800),
       headlineMedium: ts(26, FontWeight.w800),
       headlineSmall: ts(22, FontWeight.w800),
-      titleLarge: ts(21, FontWeight.w800),
+      titleLarge: ts(22, FontWeight.w800),
       titleMedium: ts(16.5, FontWeight.w700),
       titleSmall: ts(14.5, FontWeight.w700),
       bodyLarge: ts(16, FontWeight.w500),
       bodyMedium: ts(14.5, FontWeight.w500),
-      bodySmall: ts(12.5, FontWeight.w500, softColor),
+      bodySmall: ts(13, FontWeight.w500, softColor),
       labelLarge: ts(14.5, FontWeight.w700),
       labelMedium: ts(12.5, FontWeight.w700),
     ),
@@ -432,7 +613,7 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? const Color(0xFF16293C) : PColors.ivory,
+      fillColor: dark ? PColors.surfaceLowDark : PColors.ivory,
       hintStyle: TextStyle(fontFamily: 'Tajawal', color: softColor),
       labelStyle: TextStyle(fontFamily: 'Tajawal', color: softColor),
       border: OutlineInputBorder(
@@ -452,7 +633,7 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: dark ? PColors.navyDeep : PColors.cardLight,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      height: 72,
+      height: 78,
       indicatorColor: PColors.gold.withValues(alpha: dark ? 0.28 : 0.22),
       indicatorShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(999),
@@ -577,7 +758,7 @@ class PremiumCard extends StatelessWidget {
     this.onTap,
     this.gradient,
     this.borderColor,
-    this.radius = 24,
+    this.radius = CardTokens.radius,
   });
 
   final Widget child;
@@ -604,24 +785,38 @@ class PremiumCard extends StatelessWidget {
                   ? PColors.gold.withValues(alpha: 0.22)
                   : scheme.outlineVariant),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: PColors.navyDarkest.withValues(alpha: dark ? 0.38 : 0.08),
-            blurRadius: 22,
-            offset: const Offset(0, 9),
+        boxShadow: CardTokens.shadow(dark),
+      ),
+      child: Stack(
+        children: [
+          // إطار داخلي ذهبي شعري — توقيع المرجع البصري.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Container(
+                margin: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(
+                    (radius - 5).clamp(0, 999),
+                  ),
+                  border: Border.all(
+                    color: PColors.gold.withValues(alpha: dark ? 0.16 : 0.20),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: borderRadius,
+              onTap: onTap,
+              child: Padding(
+                padding: padding ?? CardTokens.padding,
+                child: child,
+              ),
+            ),
           ),
         ],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: borderRadius,
-          onTap: onTap,
-          child: Padding(
-            padding: padding ?? const EdgeInsets.all(16),
-            child: child,
-          ),
-        ),
       ),
     );
     return onTap == null ? card : PressableScale(child: card);
@@ -687,6 +882,79 @@ class WashiCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       PremiumCard(padding: padding, child: child);
+}
+
+/// بطاقة عاجية بإطار ذهبي (ذكر اليوم/السلسلة) — ثابتة في الوضعين
+/// كمرجع التصميم، ونصّها كحلي دائمًا لتباين مضمون.
+class IvoryCard extends StatelessWidget {
+  const IvoryCard({super.key, required this.child, this.padding, this.onTap});
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    return PremiumCard(
+      padding: padding ?? const EdgeInsets.all(Space.xl),
+      onTap: onTap,
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [PColors.ivorySoft, PColors.ivory, PColors.goldContainerLight],
+      ),
+      borderColor: PColors.gold.withValues(alpha: 0.75),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: PColors.ink),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// بطاقة كحلية بحدّ ذهبي خفيف (أقسام الأذكار/بلاطات المواقيت).
+class NavyCard extends StatelessWidget {
+  const NavyCard({
+    super.key,
+    required this.child,
+    this.padding,
+    this.onTap,
+    this.radius = CardTokens.radius,
+    this.highlight = false,
+  });
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  final VoidCallback? onTap;
+  final double radius;
+  final bool highlight;
+  @override
+  Widget build(BuildContext context) {
+    return PremiumCard(
+      padding: padding,
+      onTap: onTap,
+      radius: radius,
+      gradient: PColors.heroGradient,
+      borderColor: PColors.gold.withValues(alpha: highlight ? 0.95 : 0.38),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: PColors.ivory),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// نص بتدرّج ذهبي (وقت الصلاة الكبير).
+class GoldGradientText extends StatelessWidget {
+  const GoldGradientText(this.text, {super.key, required this.style});
+  final String text;
+  final TextStyle style;
+  @override
+  Widget build(BuildContext context) => ShaderMask(
+    shaderCallback: (bounds) => const LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [PColors.goldPale, PColors.goldBright, PColors.gold],
+    ).createShader(bounds),
+    child: Text(text, style: style.copyWith(color: Colors.white)),
+  );
 }
 
 /// عنوان قسم مع خط ذهبي قصير ونجمة ثمانية صغيرة.
@@ -777,14 +1045,27 @@ class HankoSeal extends StatelessWidget {
         ],
       ),
       alignment: Alignment.center,
-      child: Text(
-        'ذكر',
-        style: TextStyle(
-          fontFamily: 'Amiri',
-          fontWeight: FontWeight.w700,
-          fontSize: size * 0.4,
-          color: PColors.goldBright,
-          height: 1,
+      child: Container(
+        margin: EdgeInsets.all(size * 0.07),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(size * 0.44),
+            topRight: Radius.circular(size * 0.44),
+            bottomLeft: Radius.circular(size * 0.17),
+            bottomRight: Radius.circular(size * 0.17),
+          ),
+          border: Border.all(color: PColors.gold.withValues(alpha: 0.45)),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          AppBrand.name,
+          style: TextStyle(
+            fontFamily: 'Amiri',
+            fontWeight: FontWeight.w700,
+            fontSize: size * 0.4,
+            color: PColors.goldBright,
+            height: 1,
+          ),
         ),
       ),
     );
@@ -1053,6 +1334,17 @@ class CrescentStarsPainter extends CustomPainter {
           radius: radius * 0.86,
         ),
       );
+    canvas.drawCircle(
+      center,
+      radius * 2.1,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            crescentColor.withValues(alpha: 0.28),
+            crescentColor.withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: radius * 2.1)),
+    );
     canvas.drawPath(
       Path.combine(PathOperation.difference, crescent, bite),
       Paint()..color = crescentColor.withValues(alpha: 0.95),
@@ -1202,6 +1494,16 @@ class MosqueSkylinePainter extends CustomPainter {
     window(w * 0.5, base - h * 0.42, w * 0.04, h * 0.16);
     window(w * 0.1, base - h * 0.55, w * 0.02, h * 0.1);
     window(w * 0.9, base - h * 0.55, w * 0.02, h * 0.1);
+    // انعكاس ذهبي متموّج على الماء أسفل الأفق.
+    final refl = Paint()
+      ..color = windowColor.withValues(alpha: 0.10 + 0.22 * glow)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 5; i++) {
+      final y = base - 3 - i * 4.5;
+      final inset = w * (0.16 + i * 0.045);
+      canvas.drawLine(Offset(inset, y), Offset(w - inset, y), refl);
+    }
   }
 
   @override
@@ -1274,7 +1576,7 @@ class LanternPainter extends CustomPainter {
           end: Alignment.bottomCenter,
           colors: [
             PColors.goldBright.withValues(alpha: 0.55 + 0.4 * glow),
-            const Color(0xFFF6DFA6).withValues(alpha: 0.75 + 0.25 * glow),
+            PColors.goldPale.withValues(alpha: 0.75 + 0.25 * glow),
           ],
         ).createShader(Rect.fromLTWH(0, h * 0.34, w, h * 0.44)),
     );
@@ -1341,6 +1643,104 @@ class MihrabArchClipper extends CustomClipper<Path> {
   Path getClip(Size size) => mihrabArchPath(Offset.zero & size);
   @override
   bool shouldReclip(MihrabArchClipper old) => false;
+}
+
+/// قوس محراب مموج كالمرجع: قمة مركزية مدببة وفصّان جانبيان
+/// (سحابة إسلامية)، قاع مستدير الزوايا.
+Path scallopArchPath(Rect rect) {
+  final w = rect.width, h = rect.height;
+  final cx = rect.center.dx;
+  final shoulder = rect.top + h * 0.30;
+  return Path()
+    ..moveTo(rect.left, rect.bottom - 26)
+    ..lineTo(rect.left, shoulder)
+    // فصّ أيمن (بداية RTL بصريًا).
+    ..cubicTo(
+      rect.left,
+      rect.top + h * 0.16,
+      rect.left + w * 0.10,
+      rect.top + h * 0.13,
+      rect.left + w * 0.20,
+      rect.top + h * 0.145,
+    )
+    // صعود نحو القمة المركزية.
+    ..cubicTo(
+      rect.left + w * 0.30,
+      rect.top + h * 0.16,
+      cx - w * 0.13,
+      rect.top + h * 0.055,
+      cx,
+      rect.top,
+    )
+    ..cubicTo(
+      cx + w * 0.13,
+      rect.top + h * 0.055,
+      rect.right - w * 0.30,
+      rect.top + h * 0.16,
+      rect.right - w * 0.20,
+      rect.top + h * 0.145,
+    )
+    ..cubicTo(
+      rect.right - w * 0.10,
+      rect.top + h * 0.13,
+      rect.right,
+      rect.top + h * 0.16,
+      rect.right,
+      shoulder,
+    )
+    ..lineTo(rect.right, rect.bottom - 26)
+    ..quadraticBezierTo(rect.right, rect.bottom, rect.right - 26, rect.bottom)
+    ..lineTo(rect.left + 26, rect.bottom)
+    ..quadraticBezierTo(rect.left, rect.bottom, rect.left, rect.bottom - 26)
+    ..close();
+}
+
+class ScallopArchClipper extends CustomClipper<Path> {
+  const ScallopArchClipper({this.inset = 0});
+  final double inset;
+  @override
+  Path getClip(Size size) =>
+      scallopArchPath((Offset.zero & size).deflate(inset));
+  @override
+  bool shouldReclip(ScallopArchClipper old) => old.inset != inset;
+}
+
+/// حدّ ذهبي مزدوج حول قوس المحراب المموج + نجمة عند القمة.
+class ScallopArchBorderPainter extends CustomPainter {
+  ScallopArchBorderPainter({this.glow = 0.5});
+  final double glow;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawPath(
+      scallopArchPath(rect.deflate(1.2)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [PColors.goldBright, PColors.gold, PColors.goldDeep],
+        ).createShader(rect),
+    );
+    canvas.drawPath(
+      scallopArchPath(rect.deflate(7)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = PColors.gold.withValues(alpha: 0.35 + 0.3 * glow),
+    );
+    canvas.drawPath(
+      EightPointStarPainter.starPath(Offset(size.width / 2, 13), 8),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = PColors.goldBright,
+    );
+  }
+
+  @override
+  bool shouldRepaint(ScallopArchBorderPainter old) => old.glow != glow;
 }
 
 // ---------------------------------------------------------------------------

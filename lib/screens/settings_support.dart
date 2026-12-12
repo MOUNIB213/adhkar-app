@@ -41,7 +41,7 @@ class SettingsScreen extends StatelessWidget {
     final session = app.session;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+      padding: const EdgeInsets.fromLTRB(Space.page, 8, Space.page, 24),
       children: [
         Row(
           children: [
@@ -316,11 +316,11 @@ class SettingsScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'حول التطبيق',
+                          'حول ${AppBrand.name}',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
-                          '$appDisplayName • الإصدار $appVersion',
+                          '${AppBrand.name} • ${AppBrand.subtitle} • الإصدار $appVersion',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -342,7 +342,7 @@ class SettingsScreen extends StatelessWidget {
         const SizedBox(height: 14),
         Center(
           child: Text(
-            '$appDisplayName • الإصدار $appVersion',
+            '${AppBrand.name} • ${AppBrand.subtitle} • الإصدار $appVersion',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
@@ -643,7 +643,7 @@ class SupportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+      padding: const EdgeInsets.fromLTRB(Space.page, 8, Space.page, 24),
       children: [
         Row(
           children: [
