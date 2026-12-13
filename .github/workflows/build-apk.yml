@@ -12,7 +12,9 @@ name: Build Adhkar Android APK
 
 on:
   push:
-    branches: ["main"]
+    # main = نشر للمستخدمين. dev وtest/** = قناة تجربة: بناء APK
+    # تجريبي (Artifact) فقط، بلا نشر إصدار — انظر TESTING_AR.md.
+    branches: ["main", "dev", "test/**"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
@@ -152,7 +154,9 @@ jobs:
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Adhkar-APK
+          # بناء main يحمل الاسم الرسمي؛ أي بناء آخر (dev/test/PR/يدوي)
+          # يحمل اسمًا تجريبيًا واضحًا حتى لا يختلط بنسخة المستخدمين.
+          name: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'Adhkar-APK' || 'Adhkar-TEST-APK' }}
           path: build/app/outputs/flutter-apk/app-release.apk
 
   # نشر تلقائي: push إلى main فقط، إصدار جديد فقط، صلاحية كتابة
