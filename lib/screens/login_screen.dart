@@ -387,7 +387,11 @@ class _LoginScreenState extends State<LoginScreen>
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
             onPressed: _busy ? null : () => _run(_auth.signInWithGoogle),
-            icon: const FluentIcon('assets/icons/sparkles.png', size: 26),
+            icon: Image.asset(
+              'assets/branding/google_g.png',
+              width: 26,
+              height: 26,
+            ),
             label: const Text('الدخول بغوغل'),
           ),
           const SizedBox(height: 10),

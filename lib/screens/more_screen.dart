@@ -12,6 +12,7 @@ import '../config.dart';
 import '../theme.dart';
 import '../ui/game.dart';
 import '../ui/glass.dart';
+import 'prophets_screen.dart';
 import 'quran_screen.dart';
 import 'v2_screens.dart';
 
@@ -96,6 +97,13 @@ class MoreScreen extends StatelessWidget {
                   _push(context, const SurahReaderScreen(surah: 18)),
             ),
           ),
+        ),
+        _item(
+          context,
+          icon: Icons.menu_book_rounded,
+          title: 'قصص الأنبياء',
+          subtitle: 'خمسة وعشرون نبيًا — قصة وعبرة ومرجع من القرآن',
+          onTap: () => _push(context, const ProphetsScreen()),
         ),
         _item(
           context,

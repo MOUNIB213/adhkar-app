@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../auth.dart';
 import '../config.dart';
+import '../downloads.dart';
 import '../notifications.dart';
 import '../sync.dart';
 import '../prayer.dart';
@@ -562,7 +563,7 @@ class _ReminderCardState extends State<_ReminderCard> {
               'صوت الأذان',
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
-            for (final sound in adhanSounds)
+            for (final sound in allAdhanSounds)
               RadioListTile<String>(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
@@ -581,6 +582,67 @@ class _ReminderCardState extends State<_ReminderCard> {
                     await _testAdhanWithFeedback(selected);
                   }
                 },
+              ),
+            const SizedBox(height: 10),
+            const Text(
+              'تحميل أصوات أذان أخرى من الإنترنت',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+            const Text(
+              'أصوات حرة الترخيص من Wikimedia Commons؛ تُنزَّل مرة '
+              'واحدة ثم تعمل دون إنترنت كالأصوات المدمجة.',
+            ),
+            for (final catalog in adhanDownloadCatalog)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(catalog.name),
+                subtitle: Text(catalog.description),
+                trailing: downloadedAdhanSounds.any((s) => s.id == catalog.id)
+                    ? const Icon(Icons.check_circle_rounded)
+                    : IconButton(
+                        tooltip: 'تحميل',
+                        icon: const Icon(Icons.download_rounded),
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: Text('جارٍ تحميل ${catalog.name}…'),
+                            ),
+                          );
+                          try {
+                            final downloaded = await downloadAdhanSound(
+                              catalog,
+                            );
+                            await saveDownloadedAdhanSounds(app.prefs, [
+                              ...downloadedAdhanSounds,
+                              downloaded,
+                            ]);
+                            await _service.setAdhanSound(app.prefs, downloaded);
+                            await _apply(requestPermission: true);
+                            if (!mounted) return;
+                            messenger.hideCurrentSnackBar();
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'نُزّل ${catalog.name} واختير صوتًا للأذان',
+                                ),
+                              ),
+                            );
+                            await _testAdhanWithFeedback(downloaded);
+                          } catch (_) {
+                            if (!mounted) return;
+                            messenger.hideCurrentSnackBar();
+                            messenger.showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'تعذّر التحميل: تحقق من الإنترنت وحاول مجددًا',
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                      ),
               ),
             Wrap(
               spacing: 8,

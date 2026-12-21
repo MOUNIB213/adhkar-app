@@ -12,6 +12,7 @@ import 'features.dart';
 import 'location_data.dart';
 import 'prayer.dart';
 import 'prayer_times_source.dart';
+import 'downloads.dart';
 import 'recitation.dart';
 import 'theme.dart' show MotionPrefs;
 
@@ -85,6 +86,9 @@ class AppController extends ChangeNotifier {
     : _prayerTimesSync = PrayerTimesSync(prefs, fetcher: prayerTimesFetcher) {
     // تطبيق إعداد تعطيل الحركة المحفوظ على نظام الحركة فورًا.
     MotionPrefs.reduceMotion.value = reduceMotion;
+    // v5.2.0: تسجيل القرّاء/الأصوات المنزَّلة من الإنترنت.
+    loadDownloadedReciters(prefs);
+    loadDownloadedAdhanSounds(prefs);
   }
 
   final SharedPreferences prefs;

@@ -14,3 +14,15 @@
 نسبة صوت أندرولر: “Azan.ogg” by Andrewler, via Wikimedia Commons,
 licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 النسخة المعاد ترميزها منه متاحة بنفس الترخيص.
+| `res/raw/adhan_makkah.mp3` | أذان الحرم المكي | “Adhan, Great Mosque of Mecca - Jan 21, 2013” — Seyfula Islam — https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm (استُخرج الصوت وقُصّت أول 8 ثوانٍ) | CC BY 3.0 |
+| `res/raw/adhan_aishatu.mp3` | أذان قصير — عائشة | “Adhan” — Aishatu98 — https://commons.wikimedia.org/wiki/File:Adhan.ogg | CC0 1.0 |
+
+نسبة صوت الحرم: “Adhan, Great Mosque of Mecca - Jan 21, 2013” by
+Seyfula Islam, via Wikimedia Commons, licensed under CC BY 3.0
+(https://creativecommons.org/licenses/by/3.0/). قُصّت أول 8 ثوانٍ
+وأُعيد الترميز أحاديًا 64kbps.
+
+أصوات قابلة للتحميل عند الطلب (v5.2.0، لا تُضمَّن في APK):
+Maghrib Adhan at Masjid al Haram 2012 — 3omar Faruq (CC BY 3.0)،
+Eid al-Fitr Fajr azan at Malmö Mosque (CC BY 3.0)، كلاهما من
+Wikimedia Commons ويُحفظان على الجهاز بعد التحميل.

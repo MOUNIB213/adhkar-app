@@ -178,6 +178,8 @@ class AdhanSound {
     required this.description,
     required this.resource,
     required this.channelId,
+    this.filePath,
+    this.downloadUrl,
   });
   final String id;
   final String name;
@@ -188,7 +190,18 @@ class AdhanSound {
 
   /// قناة مستقلة لكل صوت (قنوات أندرويد لا تبدّل صوتها بعد الإنشاء).
   final String channelId;
-  bool get isSilent => resource == null;
+
+  /// مسار ملف منزَّل من الإنترنت (v5.2.0) داخل مستندات التطبيق.
+  final String? filePath;
+
+  /// رابط التحميل في الكتالوج (لأصوات لم تُنزَّل بعد).
+  final String? downloadUrl;
+
+  bool get isSilent => resource == null && filePath == null;
+  bool get isDownloaded => filePath != null;
+
+  /// ما يُمرَّر للخدمة الأصلية: مسار الملف أو اسم مورد raw.
+  String? get nativeKey => filePath ?? resource;
 
   /// نسخة asset المحلية للتشغيل الاحتياطي داخل التطبيق (v4.1.1):
   /// نفس ملف res/raw تمامًا، بلا أي شبكة.
@@ -248,6 +261,20 @@ const List<AdhanSound> adhanSounds = [
     channelId: 'adhan_at_time_v2_andrewler',
   ),
   AdhanSound(
+    id: 'makkah',
+    name: 'أذان الحرم المكي',
+    description: 'Adhan, Great Mosque of Mecca — Seyfula Islam (CC BY 3.0)',
+    resource: 'adhan_makkah',
+    channelId: 'adhan_at_time_v2_makkah',
+  ),
+  AdhanSound(
+    id: 'aishatu',
+    name: 'أذان قصير — عائشة',
+    description: 'Adhan — Aishatu98 (CC0)',
+    resource: 'adhan_aishatu',
+    channelId: 'adhan_at_time_v2_aishatu',
+  ),
+  AdhanSound(
     id: 'silent',
     name: 'بدون صوت — تنبيه فقط',
     description: 'إشعار عند دخول الوقت دون تشغيل أذان',
@@ -256,7 +283,24 @@ const List<AdhanSound> adhanSounds = [
   ),
 ];
 
-AdhanSound adhanSoundById(String? id) => adhanSounds.firstWhere(
+/// أصوات نزّلها المستخدم من الإنترنت (v5.2.0) — تُسجَّل عند
+/// الإقلاع من التفضيلات (انظر downloads.dart).
+final List<AdhanSound> downloadedAdhanSounds = [];
+
+void registerDownloadedAdhanSounds(List<AdhanSound> list) {
+  downloadedAdhanSounds
+    ..clear()
+    ..addAll(list.where((s) => !adhanSounds.any((b) => b.id == s.id)));
+}
+
+/// كل الأصوات: المدمجة + المنزَّلة.
+List<AdhanSound> get allAdhanSounds => [
+  ...adhanSounds.where((s) => !s.isSilent),
+  ...downloadedAdhanSounds,
+  ...adhanSounds.where((s) => s.isSilent),
+];
+
+AdhanSound adhanSoundById(String? id) => allAdhanSounds.firstWhere(
   (sound) => sound.id == id,
   orElse: () => adhanSounds.first,
 );
@@ -711,7 +755,11 @@ class PrayerNotificationService {
     try {
       final started = await _adhanChannel.invokeMapMethod<String, Object?>(
         'playNow',
-        {'sound': sound.resource, 'title': 'اختبار الأذان', 'body': sound.name},
+        {
+          'sound': sound.nativeKey,
+          'title': 'اختبار الأذان',
+          'body': sound.name,
+        },
       );
       if (started?['ok'] == true) {
         final deadline = DateTime.now().add(verifyDelay);
@@ -750,7 +798,7 @@ class PrayerNotificationService {
   /// مستوى صوت الوسائط منخفضًا. يعيد true إن ثبتت حالة التشغيل.
   Future<bool> _playFallback(AdhanSound sound) async {
     final asset = sound.assetPath;
-    if (asset == null) return false;
+    if (asset == null && sound.filePath == null) return false;
     final player = _fallbackPlayer ??= AudioPlayer();
     try {
       await player.setAudioContext(
@@ -767,7 +815,11 @@ class PrayerNotificationService {
       // سياق الصوت تحسين لا شرط: أكمل بالافتراضي إن رفضته المنصة.
       debugPrint('PrayerNotificationService.fallbackContext: $e');
     }
-    await player.play(AssetSource(asset));
+    await player.play(
+      sound.filePath != null
+          ? DeviceFileSource(sound.filePath!)
+          : AssetSource(asset!),
+    );
     await Future<void>.delayed(const Duration(milliseconds: 400));
     return player.state == PlayerState.playing;
   }
@@ -814,7 +866,7 @@ class PrayerNotificationService {
                   ).millisecondsSinceEpoch,
                   'title': n.title,
                   'body': n.body,
-                  'sound': sound.resource,
+                  'sound': sound.nativeKey,
                   'prayerKey': n.prayerKey,
                 },
             ],
@@ -923,7 +975,9 @@ class PrayerNotificationService {
           importance: Importance.max,
           priority: Priority.max,
           category: AndroidNotificationCategory.alarm,
-          sound: sound.resource == null
+          sound: sound.filePath != null
+              ? UriAndroidNotificationSound('file://${sound.filePath}')
+              : sound.resource == null
               ? null
               : RawResourceAndroidNotificationSound(sound.resource!),
           audioAttributesUsage: AudioAttributesUsage.alarm,

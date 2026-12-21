@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../downloads.dart';
 import '../quran_data.dart';
 import '../recitation.dart';
 import '../theme.dart';
@@ -136,6 +137,98 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// بحث في كتالوج mp3quran الرسمي وإضافة قارئ جديد (v5.2.0).
+  Future<void> _downloadReciter(AppController app) async {
+    final controller = TextEditingController();
+    final catalog = await showDialog<CatalogReciter>(
+      context: context,
+      builder: (dialogContext) {
+        var busy = false;
+        var results = <CatalogReciter>[];
+        String? error;
+        return StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('تحميل قارئ من الإنترنت'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: controller,
+                    decoration: const InputDecoration(
+                      hintText: 'اسم القارئ…',
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                    onSubmitted: (_) async {
+                      setDialogState(() {
+                        busy = true;
+                        error = null;
+                      });
+                      try {
+                        results = await searchCatalogReciters(
+                          controller.text.trim(),
+                        );
+                      } catch (_) {
+                        error = 'تعذّر البحث: تحقق من الإنترنت';
+                      }
+                      setDialogState(() => busy = false);
+                    },
+                  ),
+                  if (busy) const LinearProgressIndicator(),
+                  if (error != null) Text(error!),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final item in results)
+                          ListTile(
+                            title: Text(item.nameAr),
+                            trailing: const Icon(Icons.download_rounded),
+                            onTap: () => Navigator.of(dialogContext).pop(item),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('إلغاء'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    controller.dispose();
+    if (catalog == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final reciter = await fetchCatalogReciter(catalog);
+      await saveDownloadedReciters(app.prefs, [
+        ...downloadedReciters.where((r) => r.edition != reciter.edition),
+        reciter,
+      ]);
+      await app.setReciter(reciter);
+      configureRecitation(app);
+      if (!mounted) return;
+      setState(() {});
+      messenger.showSnackBar(
+        SnackBar(content: Text('أُضيف ${reciter.nameAr} واختير قارئًا')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('تعذّر إضافة القارئ: تحقق من الإنترنت وحاول مجددًا'),
+        ),
+      );
+    }
+  }
+
   Future<void> _close(AppController app) async {
     if (_controller.isPreview) {
       await _controller.stop();
@@ -150,8 +243,8 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
     final selected = app.reciter;
     final q = normalizeArabic(_query.trim());
     final results = q.isEmpty
-        ? reciters
-        : reciters
+        ? allReciters
+        : allReciters
               .where(
                 (r) =>
                     normalizeArabic(r.nameAr).contains(q) ||
@@ -183,7 +276,7 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           Text(
-                            '${reciters.length} قارئًا بمصادر متحقق منها • '
+                            '${allReciters.length} قارئًا بمصادر متحقق منها • '
                             'آية بآية مع التمييز أو سورة كاملة • '
                             'المعاينة تستعمل مشغّل التلاوة نفسه',
                             style: Theme.of(context).textTheme.bodySmall,
@@ -222,6 +315,15 @@ class _ReciterPickerSheetState extends State<ReciterPickerSheet> {
                       ),
                     ),
                   ),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                  onPressed: () => _downloadReciter(app),
+                  icon: const Icon(Icons.download_rounded),
+                  label: const Text('تحميل قارئ آخر من الإنترنت'),
                 ),
                 const SizedBox(height: 10),
               ],

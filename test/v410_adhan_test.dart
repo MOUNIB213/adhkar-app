@@ -76,7 +76,7 @@ void main() {
 
     test('قيمة صوت مجهولة ترجع للحالي', () {
       expect(adhanSoundById('???').id, 'beautiful');
-      expect(adhanSounds.where((s) => !s.isSilent).length, 3);
+      expect(adhanSounds.where((s) => !s.isSilent).length, 5);
       expect(
         adhanSounds.map((s) => s.channelId).toSet().length,
         adhanSounds.length,

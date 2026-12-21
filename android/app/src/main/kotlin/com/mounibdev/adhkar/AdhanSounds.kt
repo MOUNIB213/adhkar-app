@@ -14,6 +14,8 @@ object AdhanSounds {
         "adhan" to R.raw.adhan,
         "adhan_azeez" to R.raw.adhan_azeez,
         "adhan_andrewler" to R.raw.adhan_andrewler,
+        "adhan_makkah" to R.raw.adhan_makkah,
+        "adhan_aishatu" to R.raw.adhan_aishatu,
     )
 
     /** معرّف مورد الصوت، أو الأذان الافتراضي، أو 0 إن تعذّر كل شيء. */

@@ -145,11 +145,16 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
         body: String,
     ) {
         try {
-            val resId = AdhanSounds.resId(context, sound)
-            val soundUri: Uri? = if (resId != 0) {
-                Uri.parse("android.resource://${context.packageName}/$resId")
+            // v5.2.0: صوت منزَّل = مسار ملف مطلق.
+            val soundUri: Uri? = if (sound.startsWith("/")) {
+                Uri.fromFile(java.io.File(sound))
             } else {
-                null
+                val resId = AdhanSounds.resId(context, sound)
+                if (resId != 0) {
+                    Uri.parse("android.resource://${context.packageName}/$resId")
+                } else {
+                    null
+                }
             }
             val manager = context.getSystemService(NotificationManager::class.java)
             val attrs = AudioAttributes.Builder()
@@ -157,7 +162,8 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build()
             // قناة لكل صوت: قنوات أندرويد لا تبدّل صوتها بعد الإنشاء.
-            val channelId = BACKUP_CHANNEL_ID + "_" + sound
+            val channelId = BACKUP_CHANNEL_ID + "_" +
+                sound.substringAfterLast("/").substringBefore(".")
             if (Build.VERSION.SDK_INT >= 26) {
                 val channel = NotificationChannel(
                     channelId, "الآذان عند دخول الوقت (احتياطي)",

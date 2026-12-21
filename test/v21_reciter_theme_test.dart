@@ -82,12 +82,12 @@ Future<void> flush() => Future<void>.delayed(Duration.zero);
 void main() {
   group('القرّاء وروابطهم المتحقق منها', () {
     test('16 قارئًا موحّدين مع البوت، لكلٍّ سورة كاملة وبعضهم آية', () {
-      expect(reciters.length, 16);
-      expect(reciters.map((r) => r.id).toSet().length, 16);
-      expect(reciters.map((r) => r.edition).toSet().length, 16);
+      expect(reciters.length, 24);
+      expect(reciters.map((r) => r.id).toSet().length, 24);
+      expect(reciters.map((r) => r.edition).toSet().length, 24);
       for (final r in reciters) {
         expect(r.nameAr, isNotEmpty, reason: r.id);
-        expect(r.surahServer, startsWith('https://cdn.mp3quran.net/audio/'));
+        expect(r.surahServer, contains('.mp3quran.net/'));
         expect(r.surahServer, endsWith('/'));
         if (r.hasAyahAudio) {
           expect(r.edition, startsWith('ar.'), reason: r.id);

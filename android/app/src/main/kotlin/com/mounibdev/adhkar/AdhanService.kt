@@ -249,6 +249,40 @@ class AdhanService : Service() {
     /** يجرّب المسارات الثلاثة حتى يثبت isPlaying فعليًا. */
     private fun play(sound: String): Boolean {
         stopPlayerOnly()
+        // v5.2.0: صوت منزَّل من الإنترنت — مسار ملف مطلق داخل
+        // مستندات التطبيق؛ يُشغَّل من الملف مباشرة دون إنترنت.
+        if (sound.startsWith("/")) {
+            val file = File(sound)
+            if (!file.exists() || file.length() == 0L) {
+                lastError = "downloaded adhan file missing: $sound"
+                Log.e(TAG, lastError ?: "downloaded adhan missing")
+                return false
+            }
+            val attrs = alarmAttributes()
+            requestAudioFocus(attrs)
+            return try {
+                val p = MediaPlayer()
+                p.setAudioAttributes(attrs)
+                p.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
+                p.setDataSource(file.absolutePath)
+                attachListeners(p)
+                p.prepare()
+                p.start()
+                if (p.isPlaying) {
+                    player = p
+                    Log.d(TAG, "playing downloaded adhan file")
+                    true
+                } else {
+                    lastError = "downloaded file not playing after start"
+                    p.release()
+                    false
+                }
+            } catch (e: Exception) {
+                lastError = "downloaded file: ${e.javaClass.simpleName}: ${e.message}"
+                Log.e(TAG, "downloaded adhan failed", e)
+                false
+            }
+        }
         // إشارة مباشرة R.raw.* عبر AdhanSounds: getIdentifier وحده
         // جعل تقليص الموارد يحذف ملفات الأذان من بناء الإصدار.
         val resId = AdhanSounds.resId(this, sound)

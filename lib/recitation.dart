@@ -233,6 +233,56 @@ const List<Reciter> reciters = [
     surahServer: 'https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/',
     bitrate: 128,
   ),
+  // v5.2.0: ثمانية قرّاء جدد، خوادمهم من API mp3quran الرسمي
+  // (v4/recitations) المتحقق منه بتاريخ 2026-12-21؛ سورة كاملة.
+  Reciter(
+    id: 'juhani',
+    edition: 'mp3quran.juhani',
+    nameAr: 'عبد الله عواد الجهني',
+    surahServer: 'https://server13.mp3quran.net/jhn/',
+  ),
+  Reciter(
+    id: 'baleela',
+    edition: 'mp3quran.baleela',
+    nameAr: 'بندر بليلة',
+    surahServer: 'https://server6.mp3quran.net/balilah/',
+  ),
+  Reciter(
+    id: 'islamsobhi',
+    edition: 'mp3quran.islamsobhi',
+    nameAr: 'إسلام صبحي',
+    surahServer: 'https://server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/',
+  ),
+  Reciter(
+    id: 'faresabbad',
+    edition: 'mp3quran.faresabbad',
+    nameAr: 'فارس عباد',
+    surahServer: 'https://server8.mp3quran.net/frs_a/',
+  ),
+  Reciter(
+    id: 'raadkurdi',
+    edition: 'mp3quran.raadkurdi',
+    nameAr: 'رعد محمد الكردي',
+    surahServer: 'https://server6.mp3quran.net/kurdi/',
+  ),
+  Reciter(
+    id: 'khalidjalil',
+    edition: 'mp3quran.khalidjalil',
+    nameAr: 'خالد الجليل',
+    surahServer: 'https://server10.mp3quran.net/jleel/',
+  ),
+  Reciter(
+    id: 'hanirifai',
+    edition: 'mp3quran.hanirifai',
+    nameAr: 'هاني الرفاعي',
+    surahServer: 'https://server8.mp3quran.net/hani/',
+  ),
+  Reciter(
+    id: 'abdulrahmanoosi',
+    edition: 'mp3quran.abdulrahmanoosi',
+    nameAr: 'عبد الرحمن العوسي',
+    surahServer: 'https://server6.mp3quran.net/aloosi/',
+  ),
 ];
 
 /// القارئ الافتراضي (كما كان قبل التوحيد).
@@ -255,9 +305,22 @@ const Map<String, String> _removedEditionMigration = {
 
 /// بحث بالقيمة المحفوظة (طبعة آية أو `mp3quran.<id>` أو id البوت)
 /// مع ترحيل المحذوف ورجوع آمن للعفاسي عند قيمة مجهولة/تالفة.
+/// قرّاء نزّلهم المستخدم من كتالوج mp3quran (v5.2.0) — تُسجَّل
+/// عند الإقلاع من التفضيلات (انظر downloads.dart).
+final List<Reciter> downloadedReciters = [];
+
+void registerDownloadedReciters(List<Reciter> list) {
+  downloadedReciters
+    ..clear()
+    ..addAll(list.where((r) => !reciters.any((b) => b.edition == r.edition)));
+}
+
+/// كل القرّاء: المدمجون + المنزَّلون من الإنترنت.
+List<Reciter> get allReciters => [...reciters, ...downloadedReciters];
+
 Reciter reciterByEdition(String? edition) {
   final migrated = _removedEditionMigration[edition] ?? edition;
-  for (final r in reciters) {
+  for (final r in allReciters) {
     if (r.edition == migrated || r.id == migrated) return r;
   }
   return defaultReciter;

@@ -68,7 +68,7 @@ Future<void> flush() => Future<void>.delayed(Duration.zero);
 void main() {
   group('قائمة الستة عشر الموحّدة مع البوت', () {
     test('الأسماء والترتيب كما البوت v6.1 تمامًا', () {
-      expect(reciters.map((r) => r.nameAr).toList(), [
+      expect(reciters.take(16).map((r) => r.nameAr).toList(), [
         'عبد الباسط عبد الصمد',
         'محمد صديق المنشاوي',
         'محمود خليل الحصري',
@@ -86,7 +86,7 @@ void main() {
         'علي الحذيفي',
         'محمد أيوب',
       ]);
-      expect(reciters.map((r) => r.id).toList(), [
+      expect(reciters.take(16).map((r) => r.id).toList(), [
         'abdulbasit',
         'minshawi',
         'husary',
@@ -145,13 +145,14 @@ void main() {
         'hudhaify',
         'muhammadayyoub',
       ]);
-      expect(reciters.where((r) => !r.hasAyahAudio).map((r) => r.id).toList(), [
-        'saadghamdi',
-        'yasserdosari',
-        'qatami',
-        'idreesabkar',
-        'luhaidan',
-      ]);
+      expect(
+        reciters
+            .take(16)
+            .where((r) => !r.hasAyahAudio)
+            .map((r) => r.id)
+            .toList(),
+        ['saadghamdi', 'yasserdosari', 'qatami', 'idreesabkar', 'luhaidan'],
+      );
       // رابط آية لقارئ سورة كاملة خطأ صريح لا رابط مكسور صامت.
       expect(
         () => reciterByEdition('mp3quran.qatami').ayahUrl(1),
